@@ -639,7 +639,7 @@ bool CPythonSystem::IsUseDefaultIME()
 #ifdef __ANDROID__
 static const char* kSystemConfigFileName = "worldonline.cfg";
 #else
-static const char* kSystemConfigFileName = "metin2.cfg";
+static const char* kSystemConfigFileName = "worldonline.cfg";
 #endif
 
 bool CPythonSystem::LoadConfig()

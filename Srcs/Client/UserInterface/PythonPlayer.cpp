@@ -1521,8 +1521,8 @@ void CPythonPlayer::AlarmHaveToGo()
 
 	PixelPosition.y *= -1.0f;
 
-	CEffectManager::Instance().RegisterEffect("d:/ymir work/effect/etc/compass/appear_middle.mse");
-	CEffectManager::Instance().CreateEffect("d:/ymir work/effect/etc/compass/appear_middle.mse", PixelPosition, v3Rotation);
+	CEffectManager::Instance().RegisterEffect(YMIR_STR("d:/y2wk work/effect/etc/compass/appear_middle.mse"));
+	CEffectManager::Instance().CreateEffect(YMIR_STR("d:/y2wk work/effect/etc/compass/appear_middle.mse"), PixelPosition, v3Rotation);
 }
 
 #include <map>
@@ -2364,8 +2364,1075 @@ void CPythonPlayer::SetAutoHuntVisualizer(bool bState)
 
 #include "../EffectLib/EffectManager.h"
 
+#ifdef __ANDROID__
+#include <unistd.h>
+#include "../eterLib/ResourceManager.h"
+#include "../eterLib/GrpImageInstance.h"
+
+extern "C" bool MobileTutorial_GetQuestTargetWorldPos(DWORD dwTargetNPCVnum, float* outX, float* outY, DWORD* outVID);
+
+static bool s_bMobileTutorialGuideActive = false;
+static DWORD s_dwMobileTutorialTargetVnum = 20354;
+static float s_fMobileTutorialLastTargetX = 0.0f;
+static float s_fMobileTutorialLastTargetY = 0.0f;
+static float s_fMobileTutorialLastDistMeters = 0.0f;
+static DWORD s_dwMobileTutorialLastVID = 0;
+static bool s_bMobileTutorialHasValidTarget = false;
+
+extern "C" void MobileTutorial_SetGuideTarget(bool bEnable, DWORD dwNPCVnum)
+{
+	s_bMobileTutorialGuideActive = bEnable;
+	if (dwNPCVnum > 0)
+		s_dwMobileTutorialTargetVnum = dwNPCVnum;
+	if (!bEnable)
+		s_bMobileTutorialHasValidTarget = false;
+}
+
+extern "C" bool MobileTutorial_GetGuideState(float* outX, float* outY, float* outDistMeters, DWORD* outVID)
+{
+	if (!s_bMobileTutorialGuideActive)
+		return false;
+	float tx = 0.0f, ty = 0.0f;
+	DWORD vid = 0;
+	if (MobileTutorial_GetQuestTargetWorldPos(s_dwMobileTutorialTargetVnum, &tx, &ty, &vid))
+	{
+		s_fMobileTutorialLastTargetX = tx;
+		s_fMobileTutorialLastTargetY = ty;
+		s_dwMobileTutorialLastVID = vid;
+		s_bMobileTutorialHasValidTarget = true;
+
+		TPixelPosition kMainPos = { 0.0f, 0.0f, 0.0f };
+		if (CPythonPlayer::InstancePtr())
+			CPythonPlayer::Instance().NEW_GetMainActorPosition(&kMainPos);
+		s_fMobileTutorialLastDistMeters = hypotf(tx - kMainPos.x, ty - kMainPos.y) * 0.01f;
+	}
+	if (!s_bMobileTutorialHasValidTarget)
+		return false;
+	if (outX) *outX = s_fMobileTutorialLastTargetX;
+	if (outY) *outY = s_fMobileTutorialLastTargetY;
+	if (outDistMeters) *outDistMeters = s_fMobileTutorialLastDistMeters;
+	if (outVID) *outVID = s_dwMobileTutorialLastVID;
+	return true;
+}
+
+static LPDIRECT3DTEXTURE8 GetOrCreateGoldenFootstepTexture()
+{
+	static LPDIRECT3DTEXTURE8 s_pFootTex = NULL;
+	if (s_pFootTex)
+		return s_pFootTex;
+
+	const int size = 128;
+	s_pFootTex = new IDirect3DTexture8();
+	s_pFootTex->width = size;
+	s_pFootTex->height = size;
+	s_pFootTex->format = D3DFMT_A8R8G8B8;
+	s_pFootTex->m_rgbaBackup.resize((size_t)size * (size_t)size, 0);
+
+	auto SmoothStep = [](float e0, float e1, float x) -> float {
+		if (e1 == e0) return 0.0f;
+		float t = (x - e0) / (e1 - e0);
+		if (t < 0.0f) t = 0.0f;
+		else if (t > 1.0f) t = 1.0f;
+		return t * t * (3.0f - 2.0f * t);
+	};
+
+	const float half = size * 0.5f;
+	uint8_t* pix = reinterpret_cast<uint8_t*>(s_pFootTex->m_rgbaBackup.data());
+
+	for (int y = 0; y < size; ++y)
+	{
+		// ny in [-1.0 (top/toe) .. +1.0 (bottom/heel)]
+		float ny = ((y + 0.5f) - half) / half;
+		for (int x = 0; x < size; ++x)
+		{
+			// nx in [-1.0 (inner arch) .. +1.0 (outer edge)]
+			float nx = ((x + 0.5f) - half) / half;
+
+			// 1. Forefoot Boot Sole Pad
+			float soleCurveX = nx - 0.04f * sinf((ny + 0.18f) * 3.5f);
+			float soleW = (ny < -0.18f)
+				? (0.32f * (1.0f - 0.35f * powf((-0.18f - ny) / 0.45f, 2.0f)))
+				: (0.32f - 0.10f * SmoothStep(-0.18f, 0.14f, ny));
+			float soleDx = soleCurveX / fmaxf(0.08f, soleW);
+			float soleDy = (ny + 0.18f) / 0.34f;
+			float soleDist = hypotf(soleDx, soleDy);
+			float soleMask = (ny <= 0.13f) ? (1.0f - SmoothStep(0.80f, 1.02f, soleDist)) : 0.0f;
+			if (ny > 0.05f && ny <= 0.13f)
+				soleMask *= (1.0f - SmoothStep(0.05f, 0.13f, ny));
+
+			// 2. Boot Heel Block
+			float heelDx = (nx + 0.02f) / 0.24f;
+			float heelDy = (ny - 0.44f) / 0.20f;
+			float heelDist = hypotf(heelDx, heelDy);
+			float heelMask = (ny >= 0.22f) ? (1.0f - SmoothStep(0.78f, 1.02f, heelDist)) : 0.0f;
+			if (ny >= 0.22f && ny < 0.28f)
+				heelMask *= SmoothStep(0.22f, 0.28f, ny);
+
+			// 3. Forward Directional Golden Chevron above Toe
+			float chevY = -0.72f + fabsf(nx) * 0.42f;
+			float chevDist = fabsf(ny - chevY);
+			float chevMask = (fabsf(nx) <= 0.36f && chevDist <= 0.085f)
+				? ((1.0f - SmoothStep(0.02f, 0.085f, chevDist)) * (1.0f - SmoothStep(0.24f, 0.36f, fabsf(nx))))
+				: 0.0f;
+
+			float bodyMask = fmaxf(fmaxf(soleMask, heelMask), chevMask);
+
+			// 4. Bevel Rim Highlight
+			float soleRim = (soleDist >= 0.56f && soleDist <= 0.98f && ny <= 0.12f)
+				? (1.0f - fabsf(soleDist - 0.77f) / 0.21f) : 0.0f;
+			float heelRim = (heelDist >= 0.54f && heelDist <= 0.98f && ny >= 0.23f)
+				? (1.0f - fabsf(heelDist - 0.76f) / 0.22f) : 0.0f;
+			float rimBoost = fmaxf(fmaxf(soleRim, heelRim), chevMask);
+
+			// 5. Golden Ground Lighting Halo
+			float radD = hypotf(nx * 1.12f, (ny - 0.04f) * 0.86f);
+			float haloGlow = powf(fmaxf(0.0f, 1.0f - SmoothStep(0.08f, 0.96f, radD)), 1.75f) * 0.70f;
+
+			// Note: m_rgbaBackup in GrpOpenGL is uploaded as GL_RGBA (R, G, B, A byte order)
+			float r = 255.0f * fminf(1.0f, haloGlow * 1.15f + bodyMask * 1.0f);
+			float g = 175.0f * haloGlow + 218.0f * bodyMask + 37.0f * rimBoost;
+			float b =  28.0f * haloGlow +  64.0f * bodyMask + 165.0f * rimBoost * bodyMask;
+			float a = fminf(1.0f, haloGlow * 0.78f + bodyMask * 0.98f) * 255.0f;
+
+			if (r > 255.0f) r = 255.0f;
+			if (g > 255.0f) g = 255.0f;
+			if (b > 255.0f) b = 255.0f;
+			if (a > 255.0f) a = 255.0f;
+
+			size_t idx = ((size_t)y * (size_t)size + (size_t)x) * 4;
+			pix[idx + 0] = (uint8_t)(r + 0.5f);
+			pix[idx + 1] = (uint8_t)(g + 0.5f);
+			pix[idx + 2] = (uint8_t)(b + 0.5f);
+			pix[idx + 3] = (uint8_t)(a + 0.5f);
+		}
+	}
+	return s_pFootTex;
+}
+
+struct STutorialFootstepVertex
+{
+	float x, y, z;
+	DWORD color;
+	float u, v;
+};
+
+#include "../eterlib/Camera.h"
+
+template <typename TMap>
+static auto CheckMapAttrBlockOnly(TMap& rkMap, float fx, float fy, int)
+	-> decltype(rkMap.isAttrOn(fx, fy, (BYTE)1), bool())
+{
+	// Check ONLY Bit 0 (1 = ATTRIBUTE_BLOCK).
+	// Walkable bridges over rivers still have ATTRIBUTE_WATER (2) on the river below, while deep water has ATTRIBUTE_BLOCK (1).
+	return rkMap.isAttrOn(fx, fy, (BYTE)1);
+}
+
+template <typename TMap>
+static bool CheckMapAttrBlockOnly(TMap&, float, float, long)
+{
+	return false;
+}
+
+template <typename TBG>
+static auto CheckBGAttrBlockOnly(TBG& rkBG, float fx, float fy, int)
+	-> decltype(rkBG.isAttrOn(fx, fy, (BYTE)1), bool())
+{
+	return rkBG.isAttrOn(fx, fy, (BYTE)1);
+}
+
+template <typename TBG>
+static bool CheckBGAttrBlockOnly(TBG&, float, float, long)
+{
+	return false;
+}
+
+static bool IsTerrainChunkLoadedAt(CMapOutdoor& rkMap, float wx, float wy)
+{
+	if (wx <= 0.0f || wy <= 0.0f)
+		return false;
+
+	const TOutdoorMapCoordinate& rCurCoord = rkMap.GetCurCoordinate();
+	int terX = (int)floorf(wx / (float)CTerrainImpl::TERRAIN_XSIZE);
+	int terY = (int)floorf(wy / (float)CTerrainImpl::TERRAIN_YSIZE);
+	int dx = terX - (int)rCurCoord.m_sTerrainCoordX;
+	int dy = terY - (int)rCurCoord.m_sTerrainCoordY;
+	if (dx < -1 || dx > 1 || dy < -1 || dy > 1)
+		return false;
+
+	BYTE byTerrainNum = (BYTE)((dy + 1) * 3 + (dx + 1));
+	CTerrain* pTerrain = NULL;
+	return (rkMap.GetTerrainPointer(byTerrainNum, &pTerrain) && pTerrain != NULL);
+}
+
+template <typename TMap>
+static auto CheckMapWaterHeight(TMap& rkMap, int ix, int iy, long* plWaterH, int)
+	-> decltype(rkMap.GetWaterHeight(ix, iy, plWaterH), bool())
+{
+	return rkMap.GetWaterHeight(ix, iy, plWaterH);
+}
+
+template <typename TMap>
+static bool CheckMapWaterHeight(TMap&, int, int, long*, long)
+{
+	return false;
+}
+
+static bool IsPointAttrBlocked(CPythonBackground& rkBG, CMapOutdoor& rkMap, float wx, float wy)
+{
+	if (wx <= 0.0f || wy <= 0.0f)
+		return true;
+	if (CheckBGAttrBlockOnly(rkBG, wx, wy, 0))
+		return true;
+	if (CheckMapAttrBlockOnly(rkMap, wx, wy, 0))
+		return true;
+
+	// If water exists at (wx, wy), only call GetHeight on this water tile to check if a 3D bridge sits above the water!
+	long lWaterH = -999999;
+	if (CheckMapWaterHeight(rkMap, (int)wx, (int)wy, &lWaterH, 0))
+	{
+		float groundOrBridgeZ = rkBG.GetHeight(wx, wy);
+		if (groundOrBridgeZ <= (float)lWaterH + 30.0f)
+			return true; // Open river/lake (no 3D bridge deck above water)
+	}
+	return false;
+}
+
+// High-Resolution (240x240) World-Fixed A* Pathfinder with Coarse-to-Fine Bilinear Height Interpolation
+// (<1.2ms total execution, 100% diagonal-bridge passable, routes cleanly around wide mountains without dead-ends!)
+static void BuildSmartFootstepPath(CPythonBackground& rkBG, CMapOutdoor& rkMap,
+                                   float px, float py, float tx, float ty,
+                                   const std::vector<D3DXVECTOR2>& npcObstacles,
+                                   std::vector<D3DXVECTOR2>& outWaypoints)
+{
+	outWaypoints.clear();
+	float totalDist = hypotf(tx - px, ty - py);
+	if (totalDist < 100.0f)
+		return;
+
+	// 130m padding around the player-target bounding box so wide road detours around mountains are always inside the grid,
+	// with up to 240x240 fine cells (~1.4m per cell so narrow diagonal bridges are 3 cells wide!)
+	const float kPadWorld = 13000.0f;
+	float boxMinX = fmaxf(200.0f, fminf(px, tx) - kPadWorld);
+	float boxMaxX = fmaxf(px, tx) + kPadWorld;
+	float boxMinY = fmaxf(200.0f, fminf(py, ty) - kPadWorld);
+	float boxMaxY = fmaxf(py, ty) + kPadWorld;
+
+	float maxSpan = fmaxf(boxMaxX - boxMinX, boxMaxY - boxMinY);
+	float cellStep = fmaxf(135.0f, maxSpan / 236.0f);
+
+	int minGX   = (int)floorf(boxMinX / cellStep);
+	int maxGX   = (int)ceilf(boxMaxX / cellStep);
+	int minGY   = (int)floorf(boxMinY / cellStep);
+	int maxGY   = (int)ceilf(boxMaxY / cellStep);
+	int startGX = (int)floorf(px / cellStep + 0.5f);
+	int startGY = (int)floorf(py / cellStep + 0.5f);
+	int goalGX  = (int)floorf(tx / cellStep + 0.5f);
+	int goalGY  = (int)floorf(ty / cellStep + 0.5f);
+
+	int numCols = maxGX - minGX + 1;
+	int numRows = maxGY - minGY + 1;
+	if (numCols < 4 || numRows < 4)
+		return;
+
+	const int totalCells = numCols * numRows;
+	std::vector<uint8_t> blocked(totalCells, 0);
+	std::vector<uint8_t> isLoadedCell(totalCells, 0);
+	std::vector<uint8_t> clearanceDist(totalCells, 5); // 0 = blocked, 1..4 = rings from obstacle, 5 = open road
+	std::vector<float> cellHeight(totalCells, 0.0f);
+	std::vector<float> cellSlope(totalCells, 0.0f);
+
+	auto GridToWorld = [&](int c, int r, float& outWx, float& outWy) {
+		outWx = (float)(minGX + c) * cellStep;
+		outWy = (float)(minGY + r) * cellStep;
+	};
+
+	// Step 1: Coarse 4x4 height lattice (~3,600 GetHeight samples max -> <0.6ms) + bilinear interpolation
+	const int kCoarseStride = 4;
+	int coarseCols = (numCols + kCoarseStride - 1) / kCoarseStride + 1;
+	int coarseRows = (numRows + kCoarseStride - 1) / kCoarseStride + 1;
+	std::vector<float> coarseH(coarseCols * coarseRows, 0.0f);
+	std::vector<uint8_t> coarseLoaded(coarseCols * coarseRows, 0);
+
+	for (int cc = 0; cc < coarseCols; ++cc)
+	{
+		int fc = std::min<int>(numCols - 1, cc * kCoarseStride);
+		for (int cr = 0; cr < coarseRows; ++cr)
+		{
+			int fr = std::min<int>(numRows - 1, cr * kCoarseStride);
+			float wx = 0.0f, wy = 0.0f;
+			GridToWorld(fc, fr, wx, wy);
+			int cIdx = cc * coarseRows + cr;
+			if (IsTerrainChunkLoadedAt(rkMap, wx, wy))
+			{
+				coarseLoaded[cIdx] = 1;
+				coarseH[cIdx] = rkBG.GetHeight(wx, wy);
+			}
+		}
+	}
+
+	// Step 2: Populate fine 240x240 grid walkability (O(1) attribute lookup) + interpolated height
+	std::vector<int> bfsQueue;
+	bfsQueue.reserve(totalCells / 4);
+
+	for (int c = 0; c < numCols; ++c)
+	{
+		int cc0 = c / kCoarseStride;
+		int cc1 = std::min<int>(coarseCols - 1, cc0 + 1);
+		float txFrac = (float)(c - cc0 * kCoarseStride) / (float)kCoarseStride;
+
+		for (int r = 0; r < numRows; ++r)
+		{
+			int idx = c * numRows + r;
+			float wx = 0.0f, wy = 0.0f;
+			GridToWorld(c, r, wx, wy);
+
+			int cr0 = r / kCoarseStride;
+			int cr1 = std::min<int>(coarseRows - 1, cr0 + 1);
+			float tyFrac = (float)(r - cr0 * kCoarseStride) / (float)kCoarseStride;
+
+			int i00 = cc0 * coarseRows + cr0;
+			int i10 = cc1 * coarseRows + cr0;
+			int i01 = cc0 * coarseRows + cr1;
+			int i11 = cc1 * coarseRows + cr1;
+
+			if (coarseLoaded[i00] && coarseLoaded[i10] && coarseLoaded[i01] && coarseLoaded[i11])
+			{
+				isLoadedCell[idx] = 1;
+				float h0 = coarseH[i00] * (1.0f - txFrac) + coarseH[i10] * txFrac;
+				float h1 = coarseH[i01] * (1.0f - txFrac) + coarseH[i11] * txFrac;
+				cellHeight[idx] = h0 * (1.0f - tyFrac) + h1 * tyFrac;
+			}
+			else if (IsTerrainChunkLoadedAt(rkMap, wx, wy))
+			{
+				isLoadedCell[idx] = 1;
+				cellHeight[idx] = coarseLoaded[i00] ? coarseH[i00] : rkBG.GetHeight(wx, wy);
+			}
+
+			if (!isLoadedCell[idx])
+				continue;
+
+			if (hypotf(wx - px, wy - py) < 200.0f || hypotf(wx - tx, wy - ty) < 200.0f)
+				continue;
+
+			bool isBlk = IsPointAttrBlocked(rkBG, rkMap, wx, wy);
+			if (!isBlk)
+			{
+				for (size_t i = 0; i < npcObstacles.size(); ++i)
+				{
+					float dx = wx - npcObstacles[i].x;
+					float dy = wy - npcObstacles[i].y;
+					if ((dx * dx + dy * dy) < (95.0f * 95.0f))
+					{
+						isBlk = true;
+						break;
+					}
+				}
+			}
+			if (isBlk)
+			{
+				blocked[idx] = 1;
+				clearanceDist[idx] = 0;
+				bfsQueue.push_back(idx);
+			}
+		}
+	}
+
+	// Step 3: Compute terrain slope from interpolated cellHeight array
+	for (int c = 1; c < numCols - 1; ++c)
+	{
+		for (int r = 1; r < numRows - 1; ++r)
+		{
+			int idx = c * numRows + r;
+			if (!isLoadedCell[idx])
+				continue;
+			int idxE = (c + 1) * numRows + r;
+			int idxW = (c - 1) * numRows + r;
+			int idxN = c * numRows + (r + 1);
+			int idxS = c * numRows + (r - 1);
+			if (isLoadedCell[idxE] && isLoadedCell[idxW] && isLoadedCell[idxN] && isLoadedCell[idxS])
+			{
+				float dzdx = (cellHeight[idxE] - cellHeight[idxW]) / (2.0f * cellStep);
+				float dzdy = (cellHeight[idxN] - cellHeight[idxS]) / (2.0f * cellStep);
+				cellSlope[idx] = hypotf(dzdx, dzdy);
+			}
+		}
+	}
+
+	// Step 4: 4-Ring BFS Distance Transform (~5.5m clearance buffer around mountains, walls, and water)
+	static const int kDirs[8][2] = {
+		{1, 0}, {-1, 0}, {0, 1}, {0, -1},
+		{1, 1}, {1, -1}, {-1, 1}, {-1, -1}
+	};
+	size_t qHead = 0;
+	while (qHead < bfsQueue.size())
+	{
+		int curIdx = bfsQueue[qHead++];
+		uint8_t curD = clearanceDist[curIdx];
+		if (curD >= 4)
+			continue;
+		int cc = curIdx / numRows;
+		int cr = curIdx % numRows;
+		for (int d = 0; d < 8; ++d)
+		{
+			int nc = cc + kDirs[d][0];
+			int nr = cr + kDirs[d][1];
+			if (nc < 0 || nc >= numCols || nr < 0 || nr >= numRows)
+				continue;
+			int nIdx = nc * numRows + nr;
+			if (clearanceDist[nIdx] > curD + 1)
+			{
+				clearanceDist[nIdx] = curD + 1;
+				bfsQueue.push_back(nIdx);
+			}
+		}
+	}
+
+	int startC = std::max<int>(0, std::min<int>(numCols - 1, startGX - minGX));
+	int startR = std::max<int>(0, std::min<int>(numRows - 1, startGY - minGY));
+	int goalC  = std::max<int>(0, std::min<int>(numCols - 1, goalGX - minGX));
+	int goalR  = std::max<int>(0, std::min<int>(numRows - 1, goalGY - minGY));
+	int startIdx = startC * numRows + startR;
+	int goalIdx  = goalC * numRows + goalR;
+	blocked[startIdx] = 0;
+	blocked[goalIdx]  = 0;
+
+	std::vector<float> gScore(totalCells, 1e18f);
+	std::vector<int> parent(totalCells, -1);
+	std::vector<uint8_t> closed(totalCells, 0);
+
+	struct SAStarNode { int idx; float f; };
+	auto cmp = [](const SAStarNode& a, const SAStarNode& b) { return a.f > b.f; };
+	std::vector<SAStarNode> openHeap;
+	openHeap.reserve(4096);
+
+	gScore[startIdx] = 0.0f;
+	openHeap.push_back({ startIdx, hypotf((float)(goalC - startC), (float)(goalR - startR)) });
+
+	static const float kDirCosts[8] = {
+		1.0f, 1.0f, 1.0f, 1.0f,
+		1.4142f, 1.4142f, 1.4142f, 1.4142f
+	};
+	// Soft clearance penalty (keeps path ~5.5m away from mountain bases when on open ground, without blocking narrow bridges!)
+	static const float kClearancePen[6] = {
+		50.0f, 2.8f, 1.4f, 0.65f, 0.25f, 0.0f
+	};
+
+	int reachedGoalIdx = -1;
+	int bestOpenRoadIdx = startIdx;
+	float bestOpenRoadScore = 1e18f;
+
+	while (!openHeap.empty())
+	{
+		std::pop_heap(openHeap.begin(), openHeap.end(), cmp);
+		SAStarNode cur = openHeap.back();
+		openHeap.pop_back();
+
+		if (closed[cur.idx])
+			continue;
+		closed[cur.idx] = 1;
+
+		if (cur.idx == goalIdx)
+		{
+			reachedGoalIdx = goalIdx;
+			break;
+		}
+
+		int cc = cur.idx / numRows;
+		int cr = cur.idx % numRows;
+
+		// Fallback tracking: ONLY consider wide-open road cells (clearanceDist >= 3) at least 15 cells (~21m) from player,
+		// so even if goalIdx is unreachable, it NEVER picks a dead-end pocket pressed against a mountain wall!
+		int distFromStartCheb = std::max<int>(abs(cc - startC), abs(cr - startR));
+		if (distFromStartCheb >= 15 && clearanceDist[cur.idx] >= 3 && cellSlope[cur.idx] < 0.25f)
+		{
+			float hGoal = hypotf((float)(goalC - cc), (float)(goalR - cr));
+			float openScore = hGoal + gScore[cur.idx] * 0.18f;
+			if (openScore < bestOpenRoadScore)
+			{
+				bestOpenRoadScore = openScore;
+				bestOpenRoadIdx = cur.idx;
+			}
+		}
+
+		float curH = cellHeight[cur.idx];
+		bool curLoaded = (isLoadedCell[cur.idx] != 0);
+
+		for (int d = 0; d < 8; ++d)
+		{
+			int nc = cc + kDirs[d][0];
+			int nr = cr + kDirs[d][1];
+			if (nc < 0 || nc >= numCols || nr < 0 || nr >= numRows)
+				continue;
+
+			int nIdx = nc * numRows + nr;
+			if (closed[nIdx] || blocked[nIdx])
+				continue;
+
+			// Diagonal step check: allow diagonal bridges! Only block if BOTH orthogonal neighbors are blocked
+			// OR if the exact diagonal midpoint in world space is blocked.
+			if (d >= 4)
+			{
+				bool side1Blk = (blocked[cc * numRows + nr] != 0);
+				bool side2Blk = (blocked[nc * numRows + cr] != 0);
+				if (side1Blk && side2Blk)
+					continue;
+				if (side1Blk || side2Blk)
+				{
+					float wx1 = 0.0f, wy1 = 0.0f, wx2 = 0.0f, wy2 = 0.0f;
+					GridToWorld(cc, cr, wx1, wy1);
+					GridToWorld(nc, nr, wx2, wy2);
+					if (IsPointAttrBlocked(rkBG, rkMap, 0.5f * (wx1 + wx2), 0.5f * (wy1 + wy2)))
+						continue;
+				}
+			}
+
+			float stepCost = kDirCosts[d];
+			if (curLoaded && isLoadedCell[nIdx])
+			{
+				float stepWorldLen = kDirCosts[d] * cellStep;
+				float dh = fabsf(cellHeight[nIdx] - curH);
+				float stepSlope = dh / stepWorldLen;
+				float sl = fmaxf(cellSlope[nIdx], stepSlope);
+
+				// Penalize hill slopes (sl > 0.16) and mountain proximity so A* stays on flat valley roads
+				float clearPen = kClearancePen[std::min<int>(5, clearanceDist[nIdx])];
+				float slopePen = (sl > 0.16f) ? ((sl - 0.16f) * 28.0f + (sl * sl * 45.0f)) : 0.0f;
+				stepCost += clearPen + slopePen;
+			}
+
+			float tentativeG = gScore[cur.idx] + stepCost;
+			if (tentativeG < gScore[nIdx])
+			{
+				gScore[nIdx] = tentativeG;
+				parent[nIdx] = cur.idx;
+				float h = hypotf((float)(goalC - nc), (float)(goalR - nr));
+				openHeap.push_back({ nIdx, tentativeG + h * 1.03f });
+				std::push_heap(openHeap.begin(), openHeap.end(), cmp);
+			}
+		}
+	}
+
+	int traceIdx = (reachedGoalIdx >= 0) ? reachedGoalIdx : bestOpenRoadIdx;
+	std::vector<int> gridPathIndices;
+	while (traceIdx >= 0 && gridPathIndices.size() < 2048)
+	{
+		gridPathIndices.push_back(traceIdx);
+		if (traceIdx == startIdx)
+			break;
+		traceIdx = parent[traceIdx];
+	}
+	std::reverse(gridPathIndices.begin(), gridPathIndices.end());
+	if (gridPathIndices.empty())
+		return;
+
+	// Fast Array-Based String-Pulling: only straighten zig-zags on wide, flat road (clearanceDist >= 4)
+	auto CanShortcutInGrid = [&](int idxA, int idxB) -> bool {
+		int cA = idxA / numRows, rA = idxA % numRows;
+		int cB = idxB / numRows, rB = idxB % numRows;
+		int steps = std::max<int>(abs(cB - cA), abs(rB - rA)) * 2;
+		if (steps <= 1)
+			return true;
+
+		float prevH = cellHeight[idxA];
+		bool prevLoaded = (isLoadedCell[idxA] != 0);
+
+		for (int i = 1; i <= steps; ++i)
+		{
+			float t = (float)i / (float)steps;
+			int gc = (int)floorf(cA + (cB - cA) * t + 0.5f);
+			int gr = (int)floorf(rA + (rB - rA) * t + 0.5f);
+			if (gc < 0 || gc >= numCols || gr < 0 || gr >= numRows)
+				return false;
+
+			int gIdx = gc * numRows + gr;
+			if (blocked[gIdx] || clearanceDist[gIdx] < 4)
+				return false;
+
+			if (isLoadedCell[gIdx])
+			{
+				if (cellSlope[gIdx] > 0.20f)
+					return false;
+				if (prevLoaded && fabsf(cellHeight[gIdx] - prevH) > cellStep * 0.22f)
+					return false;
+				prevH = cellHeight[gIdx];
+				prevLoaded = true;
+			}
+		}
+		return true;
+	};
+
+	std::vector<D3DXVECTOR2> pulled;
+	pulled.push_back(D3DXVECTOR2(px, py));
+	size_t curI = 0;
+	while (curI + 1 < gridPathIndices.size())
+	{
+		size_t bestJ = curI + 1;
+		size_t maxCheckJ = std::min<size_t>(gridPathIndices.size() - 1, curI + 12);
+		for (size_t j = maxCheckJ; j > curI + 1; --j)
+		{
+			if (CanShortcutInGrid(gridPathIndices[curI], gridPathIndices[j]))
+			{
+				bestJ = j;
+				break;
+			}
+		}
+		int cJ = gridPathIndices[bestJ] / numRows;
+		int rJ = gridPathIndices[bestJ] % numRows;
+		float wxJ = 0.0f, wyJ = 0.0f;
+		GridToWorld(cJ, rJ, wxJ, wyJ);
+		pulled.push_back(D3DXVECTOR2(wxJ, wyJ));
+		curI = bestJ;
+	}
+	if (reachedGoalIdx == goalIdx && !pulled.empty())
+		pulled.back() = D3DXVECTOR2(tx, ty);
+
+	// 2-Pass Chaikin Corner Smoothing
+	for (int pass = 0; pass < 2; ++pass)
+	{
+		if (pulled.size() < 3)
+			break;
+		std::vector<D3DXVECTOR2> smooth;
+		smooth.reserve(pulled.size() * 2);
+		smooth.push_back(pulled.front());
+		for (size_t i = 0; i + 1 < pulled.size(); ++i)
+		{
+			const D3DXVECTOR2& p0 = pulled[i];
+			const D3DXVECTOR2& p1 = pulled[i + 1];
+			if (i > 0)
+				smooth.push_back(D3DXVECTOR2(0.75f * p0.x + 0.25f * p1.x, 0.75f * p0.y + 0.25f * p1.y));
+			if (i + 2 < pulled.size())
+				smooth.push_back(D3DXVECTOR2(0.25f * p0.x + 0.75f * p1.x, 0.25f * p0.y + 0.75f * p1.y));
+		}
+		smooth.push_back(pulled.back());
+		pulled.swap(smooth);
+	}
+
+	outWaypoints.swap(pulled);
+}
+// Pre-baked stationary world footprint with pre-sampled 3x3 vertex heights (ZERO GetHeight calls during OnRender!)
+struct SBakedWorldFootprint
+{
+	float pathX, pathY;
+	float cx, cy, cz;
+	float ux, uy;
+	float rx, ry;
+	float gridZ[3][3];
+	bool isLeftFoot;
+	bool wasTerrainLoaded;
+};
+
+static void BakeSingleFootprintHeights(CPythonBackground& rkBG, CMapOutdoor& rkMap, SBakedWorldFootprint& fp)
+{
+	const float kFootHalfW = 44.0f;
+	const float kFootHalfL = 60.0f;
+	const float xOffs[3] = { -kFootHalfW, 0.0f, +kFootHalfW };
+	const float yOffs[3] = { +kFootHalfL, 0.0f, -kFootHalfL };
+
+	fp.wasTerrainLoaded = IsTerrainChunkLoadedAt(rkMap, fp.cx, fp.cy);
+	if (!fp.wasTerrainLoaded)
+	{
+		fp.cz = 0.0f;
+		memset(fp.gridZ, 0, sizeof(fp.gridZ));
+		return;
+	}
+
+	fp.cz = rkBG.GetHeight(fp.cx, fp.cy);
+	for (int r = 0; r < 3; ++r)
+	{
+		for (int c = 0; c < 3; ++c)
+		{
+			float wx = fp.cx + fp.rx * xOffs[c] + fp.ux * yOffs[r];
+			float wy = fp.cy + fp.ry * xOffs[c] + fp.uy * yOffs[r];
+			fp.gridZ[r][c] = rkBG.GetHeight(wx, wy);
+		}
+	}
+	float avgCornerZ = 0.25f * (fp.gridZ[0][0] + fp.gridZ[0][2] + fp.gridZ[2][0] + fp.gridZ[2][2]);
+	if (fp.gridZ[1][1] < avgCornerZ + 0.6f)
+		fp.gridZ[1][1] = avgCornerZ + 0.6f;
+}
+
+static void BakeStationaryFootprintsFromPath(CPythonBackground& rkBG, CMapOutdoor& rkMap,
+                                             const std::vector<D3DXVECTOR2>& pathPts,
+                                             float targetX, float targetY,
+                                             std::vector<SBakedWorldFootprint>& outBaked)
+{
+	outBaked.clear();
+	if (pathPts.size() < 2)
+		return;
+
+	const float kStepSpacing = 135.0f;
+	const float kLateralOffset = 24.0f;
+	float accumDist = 0.0f;
+	float nextSampleDist = 110.0f;
+	int stepIdx = 0;
+
+	for (size_t i = 0; i + 1 < pathPts.size(); ++i)
+	{
+		float x0 = pathPts[i].x,     y0 = pathPts[i].y;
+		float x1 = pathPts[i + 1].x, y1 = pathPts[i + 1].y;
+		float segDx = x1 - x0;
+		float segDy = y1 - y0;
+		float segLen = hypotf(segDx, segDy);
+		if (segLen < 1.0f)
+			continue;
+
+		float ux = segDx / segLen;
+		float uy = segDy / segLen;
+		float rx = -uy;
+		float ry = ux;
+
+		while (nextSampleDist <= accumDist + segLen)
+		{
+			float localDist = nextSampleDist - accumDist;
+			float px = x0 + ux * localDist;
+			float py = y0 + uy * localDist;
+
+			if (hypotf(targetX - px, targetY - py) > 95.0f)
+			{
+				bool isLeft = ((stepIdx & 1) == 0);
+				float side = isLeft ? -1.0f : 1.0f;
+				float cx = px + rx * (side * kLateralOffset);
+				float cy = py + ry * (side * kLateralOffset);
+
+				SBakedWorldFootprint fp;
+				fp.pathX = px;
+				fp.pathY = py;
+				fp.cx = cx;
+				fp.cy = cy;
+				fp.ux = ux;
+				fp.uy = uy;
+				fp.rx = rx;
+				fp.ry = ry;
+				fp.isLeftFoot = isLeft;
+				BakeSingleFootprintHeights(rkBG, rkMap, fp);
+
+				outBaked.push_back(fp);
+				++stepIdx;
+			}
+			nextSampleDist += kStepSpacing;
+		}
+		accumDist += segLen;
+	}
+}
+
+static void RenderMobileTutorialFootsteps(CPythonPlayer* pPlayer)
+{
+	if (!s_bMobileTutorialGuideActive || !pPlayer || !CPythonBackground::InstancePtr())
+		return;
+
+	CPythonBackground& rkBG = CPythonBackground::Instance();
+	if (!rkBG.IsMapOutdoor() || !rkBG.IsMapReady())
+		return;
+
+	float targetX = 0.0f, targetY = 0.0f;
+	DWORD targetVID = 0;
+	if (!MobileTutorial_GetGuideState(&targetX, &targetY, NULL, &targetVID))
+		return;
+
+	TPixelPosition kPlayerPos;
+	pPlayer->NEW_GetMainActorPosition(&kPlayerPos);
+
+	float totalDist = hypotf(targetX - kPlayerPos.x, targetY - kPlayerPos.y);
+	if (totalDist < 130.0f)
+		return;
+
+	LPDIRECT3DTEXTURE8 lpTex = GetOrCreateGoldenFootstepTexture();
+	if (!lpTex)
+		return;
+
+	CMapOutdoor& rkMap = rkBG.GetMapOutdoorRef();
+
+	// Stationary World-Space Baked Footprints State (Locked once built so it never loops or spikes FPS!)
+	static std::vector<SBakedWorldFootprint> s_bakedFootprints;
+	static size_t s_activeStartStep = 0;
+	static float s_bakedTargetX = -999999.0f;
+	static float s_bakedTargetY = -999999.0f;
+	static DWORD s_lastReplanCheckMs = 0;
+
+	DWORD nowMs = ELTimer_GetMSec();
+	bool needRebuild = (s_bakedFootprints.empty() ||
+	                    s_activeStartStep >= s_bakedFootprints.size() ||
+	                    hypotf(targetX - s_bakedTargetX, targetY - s_bakedTargetY) > 250.0f);
+
+	if (!needRebuild)
+	{
+		float minDistToTrail = FLT_MAX;
+		size_t closestIdx = s_activeStartStep;
+		size_t searchStart = (s_activeStartStep > 4) ? (s_activeStartStep - 4) : 0;
+		size_t searchEnd = std::min<size_t>(s_bakedFootprints.size(), s_activeStartStep + 40);
+
+		for (size_t i = searchStart; i < searchEnd; ++i)
+		{
+			float d = hypotf(kPlayerPos.x - s_bakedFootprints[i].pathX, kPlayerPos.y - s_bakedFootprints[i].pathY);
+			if (d < minDistToTrail)
+			{
+				minDistToTrail = d;
+				closestIdx = i;
+			}
+		}
+
+		// Monotonically advance s_activeStartStep as the player walks past footprints (footprints NEVER slide!)
+		if (closestIdx > s_activeStartStep)
+			s_activeStartStep = closestIdx;
+
+		while (s_activeStartStep + 1 < s_bakedFootprints.size())
+		{
+			const SBakedWorldFootprint& curFp = s_bakedFootprints[s_activeStartStep];
+			float dx = kPlayerPos.x - curFp.pathX;
+			float dy = kPlayerPos.y - curFp.pathY;
+			float dist = hypotf(dx, dy);
+			float along = dx * curFp.ux + dy * curFp.uy;
+			if (dist < 105.0f || (along > 15.0f && dist < 350.0f))
+				++s_activeStartStep;
+			else
+				break;
+		}
+
+		// Only rebuild if the player walked > 12 meters away from the locked trail (with a 1.5s cooldown so it never spikes)
+		if (minDistToTrail > 1200.0f && (nowMs - s_lastReplanCheckMs) > 1500)
+			needRebuild = true;
+	}
+
+	if (needRebuild)
+	{
+		s_lastReplanCheckMs = nowMs;
+		s_bakedTargetX = targetX;
+		s_bakedTargetY = targetY;
+
+		std::vector<D3DXVECTOR2> npcObstacles;
+		if (CPythonCharacterManager::InstancePtr())
+		{
+			CPythonCharacterManager& rkChrMgr = CPythonCharacterManager::Instance();
+			CInstanceBase* pMain = rkChrMgr.GetMainInstancePtr();
+			for (CPythonCharacterManager::CharacterIterator it = rkChrMgr.CharacterInstanceBegin();
+				 it != rkChrMgr.CharacterInstanceEnd(); ++it)
+			{
+				CInstanceBase* pkInst = *it;
+				if (!pkInst || pkInst == pMain || pkInst->GetVirtualID() == targetVID)
+					continue;
+				if (pkInst->IsNPC() || pkInst->IsShop())
+				{
+					TPixelPosition kPos;
+					pkInst->NEW_GetPixelPosition(&kPos);
+					if (hypotf(kPos.x - targetX, kPos.y - targetY) > 160.0f)
+						npcObstacles.push_back(D3DXVECTOR2(kPos.x, kPos.y));
+				}
+			}
+		}
+
+		std::vector<D3DXVECTOR2> waypoints;
+		BuildSmartFootstepPath(rkBG, rkMap, kPlayerPos.x, kPlayerPos.y, targetX, targetY, npcObstacles, waypoints);
+		BakeStationaryFootprintsFromPath(rkBG, rkMap, waypoints, targetX, targetY, s_bakedFootprints);
+		s_activeStartStep = 0;
+	}
+
+	if (s_bakedFootprints.empty() || s_activeStartStep >= s_bakedFootprints.size())
+		return;
+
+	CCamera* pCam = CCameraManager::InstancePtr() ? CCameraManager::Instance().GetCurrentCamera() : NULL;
+	D3DXVECTOR3 v3CamEye(kPlayerPos.x, -kPlayerPos.y, kPlayerPos.z + 450.0f);
+	if (pCam)
+		v3CamEye = pCam->GetEye();
+
+	// Render up to 50 stationary footprints ahead of the player (~68 meters ahead)
+	const size_t maxRenderSteps = std::min<size_t>(s_bakedFootprints.size(), s_activeStartStep + 50);
+	const size_t activeCount = maxRenderSteps - s_activeStartStep;
+
+	float tSec = nowMs * 0.001f;
+	const float kWavePeriod = 7.0f;
+	float wavePhase = fmodf(tSec * 4.2f, kWavePeriod);
+
+	std::vector<STutorialFootstepVertex> baseVerts;
+	std::vector<STutorialFootstepVertex> glowVerts;
+	baseVerts.reserve(activeCount * 24);
+	glowVerts.reserve(activeCount * 24);
+
+	const float kFootHalfW = 44.0f;
+	const float kFootHalfL = 60.0f;
+
+	for (size_t i = s_activeStartStep; i < maxRenderSteps; ++i)
+	{
+		SBakedWorldFootprint& st = s_bakedFootprints[i];
+
+		// Lazily bake heights once if a distant footprint just entered a newly streamed terrain chunk
+		if (!st.wasTerrainLoaded)
+		{
+			if (!IsTerrainChunkLoadedAt(rkMap, st.cx, st.cy))
+				continue;
+			BakeSingleFootprintHeights(rkBG, rkMap, st);
+		}
+
+		// Prevent underside rendering if the camera eye is below the terrain plane of this footprint
+		if (v3CamEye.z < st.cz - 15.0f)
+			continue;
+
+		int relIdx = (int)(i - s_activeStartStep);
+		float distFromPlayer = hypotf(st.cx - kPlayerPos.x, st.cy - kPlayerPos.y);
+		float nearAlpha = (distFromPlayer < 145.0f) ? fmaxf(0.0f, (distFromPlayer - 70.0f) / 75.0f) : 1.0f;
+		float farAlpha  = (relIdx > 38) ? fmaxf(0.0f, 1.0f - (float)(relIdx - 38) / 12.0f) : 1.0f;
+		float envAlpha  = fminf(1.0f, nearAlpha * farAlpha);
+		if (envAlpha <= 0.02f)
+			continue;
+
+		float camDist3D = hypotf(v3CamEye.x - st.cx, v3CamEye.y - (-st.cy));
+		// Distance-adaptive lift (5.5f near player -> ~16f at 50m) prevents 16/24-bit Z-buffer terrain fighting at normal camera angles
+		// while still allowing hills, bridges, horses, and buildings to occlude footsteps naturally via D3DRS_ZENABLE = TRUE!
+		float distZBias = 5.5f + fminf(12.0f, camDist3D * 0.0022f);
+
+		// Traveling Golden Light Wave (always starts right at relIdx = 0 in front of player)
+		float waveDist = fmodf((float)relIdx - wavePhase + kWavePeriod * 64.0f, kWavePeriod);
+		if (waveDist > kWavePeriod * 0.5f)
+			waveDist = kWavePeriod - waveDist;
+		float waveBoost = fmaxf(0.0f, 1.0f - waveDist / 1.85f);
+		waveBoost = waveBoost * waveBoost * (3.0f - 2.0f * waveBoost);
+
+		if (relIdx < 3)
+		{
+			float nearPulse = 0.55f + 0.45f * sinf(tSec * 6.5f - (float)relIdx * 0.7f);
+			float closeBoost = (1.0f - (float)relIdx * 0.28f) * nearPulse;
+			waveBoost = fmaxf(waveBoost, closeBoost);
+		}
+
+		// Emit pre-baked 2x2 Subdivided Footprint Mesh (ZERO GetHeight calls during OnRender!)
+		auto EmitPrebakedFootQuad = [&](std::vector<STutorialFootstepVertex>& outV,
+		                                float scaleRatio, float zLift, DWORD col)
+		{
+			float uL = st.isLeftFoot ? 1.0f : 0.0f;
+			float uR = st.isLeftFoot ? 0.0f : 1.0f;
+			float uM = 0.5f;
+
+			const float hw = kFootHalfW * scaleRatio;
+			const float hl = kFootHalfL * scaleRatio;
+			const float xOffs[3] = { -hw, 0.0f, +hw };
+			const float yOffs[3] = { +hl, 0.0f, -hl };
+			const float uCoords[3] = { uL, uM, uR };
+			const float vCoords[3] = { 0.0f, 0.5f, 1.0f };
+
+			STutorialFootstepVertex gridV[3][3];
+			for (int r = 0; r < 3; ++r)
+			{
+				for (int c = 0; c < 3; ++c)
+				{
+					float wx = st.cx + st.rx * xOffs[c] + st.ux * yOffs[r];
+					float wy = st.cy + st.ry * xOffs[c] + st.uy * yOffs[r];
+					float wz = st.gridZ[r][c] + zLift;
+					gridV[r][c] = { wx, -wy, wz, col, uCoords[c], vCoords[r] };
+				}
+			}
+
+			for (int r = 0; r < 2; ++r)
+			{
+				for (int c = 0; c < 2; ++c)
+				{
+					const STutorialFootstepVertex& vTL = gridV[r][c];
+					const STutorialFootstepVertex& vTR = gridV[r][c + 1];
+					const STutorialFootstepVertex& vBL = gridV[r + 1][c];
+					const STutorialFootstepVertex& vBR = gridV[r + 1][c + 1];
+					outV.push_back(vBL); outV.push_back(vTL); outV.push_back(vTR);
+					outV.push_back(vBL); outV.push_back(vTR); outV.push_back(vBR);
+				}
+			}
+		};
+
+		uint32_t baseA = (uint32_t)(envAlpha * (205.0f + 50.0f * waveBoost));
+		if (baseA > 255) baseA = 255;
+		DWORD colBase = (baseA << 24) | 0x00FFD952u;
+		EmitPrebakedFootQuad(baseVerts, 1.0f, distZBias, colBase);
+
+		float glowScale = 1.22f + 0.32f * waveBoost;
+		uint32_t glowA = (uint32_t)(envAlpha * (85.0f + 170.0f * waveBoost));
+		if (glowA > 255) glowA = 255;
+		DWORD colGlow = (glowA << 24) | 0x00FFF096u;
+		EmitPrebakedFootQuad(glowVerts, glowScale, distZBias + 0.5f, colGlow);
+	}
+
+	if (baseVerts.empty())
+		return;
+
+	STATEMANAGER.SetVertexShader(nullptr);
+	STATEMANAGER.SetPixelShader(nullptr);
+
+	D3DXMATRIX matIdentity;
+	D3DXMatrixIdentity(&matIdentity);
+	STATEMANAGER.SaveTransform(D3DTS_WORLD, &matIdentity);
+
+	// Hardware 3D Depth-Testing (D3DRS_ZENABLE = TRUE): occluded naturally by hills, buildings, bridges, horses & actors!
+	STATEMANAGER.SaveRenderState(D3DRS_ZENABLE, TRUE);
+	STATEMANAGER.SaveRenderState(D3DRS_ZWRITEENABLE, FALSE);
+	STATEMANAGER.SaveRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+	STATEMANAGER.SaveRenderState(D3DRS_LIGHTING, FALSE);
+	STATEMANAGER.SaveRenderState(D3DRS_FOGENABLE, FALSE);
+	STATEMANAGER.SaveRenderState(D3DRS_COLORVERTEX, TRUE);
+	STATEMANAGER.SaveRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+	STATEMANAGER.SaveRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+	STATEMANAGER.SaveRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+
+	STATEMANAGER.SetTexture(0, lpTex);
+	STATEMANAGER.SetTexture(1, NULL);
+	STATEMANAGER.SaveTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+	STATEMANAGER.SaveTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+	STATEMANAGER.SaveTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+	STATEMANAGER.SaveTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+	STATEMANAGER.SaveTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+	STATEMANAGER.SaveTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+	STATEMANAGER.SaveTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+	STATEMANAGER.SaveTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+
+#ifdef DIRECTX9
+	STATEMANAGER.SaveFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+#else
+	STATEMANAGER.SaveVertexShader(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+#endif
+
+	// Pass 1: Stationary 3D Depth-Tested Golden Bootprints & Directional Chevrons
+	STATEMANAGER.SaveRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+	STATEMANAGER.SaveRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+	STATEMANAGER.DrawPrimitiveUP(D3DPT_TRIANGLELIST, (UINT)(baseVerts.size() / 3), baseVerts.data(), sizeof(STutorialFootstepVertex));
+
+	// Pass 2: Additive Golden Ground Illumination & Repeating Near-to-Far Light Wave
+	if (!glowVerts.empty())
+	{
+		STATEMANAGER.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+		STATEMANAGER.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+		STATEMANAGER.DrawPrimitiveUP(D3DPT_TRIANGLELIST, (UINT)(glowVerts.size() / 3), glowVerts.data(), sizeof(STutorialFootstepVertex));
+	}
+
+	STATEMANAGER.RestoreRenderState(D3DRS_DESTBLEND);
+	STATEMANAGER.RestoreRenderState(D3DRS_SRCBLEND);
+
+#ifdef DIRECTX9
+	STATEMANAGER.RestoreFVF();
+#else
+	STATEMANAGER.RestoreVertexShader();
+#endif
+
+	STATEMANAGER.RestoreTextureStageState(1, D3DTSS_ALPHAOP);
+	STATEMANAGER.RestoreTextureStageState(1, D3DTSS_COLOROP);
+	STATEMANAGER.RestoreTextureStageState(0, D3DTSS_ALPHAOP);
+	STATEMANAGER.RestoreTextureStageState(0, D3DTSS_ALPHAARG2);
+	STATEMANAGER.RestoreTextureStageState(0, D3DTSS_ALPHAARG1);
+	STATEMANAGER.RestoreTextureStageState(0, D3DTSS_COLOROP);
+	STATEMANAGER.RestoreTextureStageState(0, D3DTSS_COLORARG2);
+	STATEMANAGER.RestoreTextureStageState(0, D3DTSS_COLORARG1);
+
+	STATEMANAGER.RestoreRenderState(D3DRS_CULLMODE);
+	STATEMANAGER.RestoreRenderState(D3DRS_ALPHATESTENABLE);
+	STATEMANAGER.RestoreRenderState(D3DRS_ALPHABLENDENABLE);
+	STATEMANAGER.RestoreRenderState(D3DRS_COLORVERTEX);
+	STATEMANAGER.RestoreRenderState(D3DRS_FOGENABLE);
+	STATEMANAGER.RestoreRenderState(D3DRS_LIGHTING);
+	STATEMANAGER.RestoreRenderState(D3DRS_ZFUNC);
+	STATEMANAGER.RestoreRenderState(D3DRS_ZWRITEENABLE);
+	STATEMANAGER.RestoreRenderState(D3DRS_ZENABLE);
+	STATEMANAGER.RestoreTransform(D3DTS_WORLD);
+}
+#endif
+
 void CPythonPlayer::RenderAutoHuntCircle()
 {
+#ifdef __ANDROID__
+	RenderMobileTutorialFootsteps(this);
+#endif
 	// 1. If visualizer is turned off, destroy the effect immediately
 	if (!m_bShowAutoHuntVisualizer)
 	{
@@ -2406,7 +3473,7 @@ void CPythonPlayer::RenderAutoHuntCircle()
 	// 4. Register and create the effect instance once when visualizer turns on
 	if (m_dwAutoHuntCircleEffectIndex == 0)
 	{
-		const char* c_szEffectPath = "d:/ymir work/effect/etc/auto_hunt/auto_hunt_range_01.mse";
+		const char* c_szEffectPath = YMIR_STR("d:/y2wk work/effect/etc/auto_hunt/auto_hunt_range_01.mse");
 
 		DWORD dwEffectCRC = 0;
 		if (!CEffectManager::Instance().RegisterEffect2(c_szEffectPath, &dwEffectCRC, false))

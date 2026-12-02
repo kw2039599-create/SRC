@@ -1,7 +1,7 @@
 import hashlib, json, os, shutil, sys, time
 
 DB = 'build_ios/file_mtimes.json'
-CACHE_EPOCH = 'v3_worldonline_rebuild_20261114'
+CACHE_EPOCH = 'v4_worldonline_clean_20261202'
 mode = sys.argv[1]
 
 old_db = {}
@@ -20,7 +20,7 @@ hdr_hasher = hashlib.md5()
 changed_sources = set()
 
 for root, dirs, files in os.walk('..'):
-    if 'build_ios' in root or '.git' in root:
+    if 'build_ios' in root or '.git' in root or 'clean_lib' in root:
         continue
     for fn in sorted(files):
         p = os.path.join(root, fn).replace('\\', '/')
@@ -43,21 +43,19 @@ if mode == 'restore':
     shutil.rmtree('build_ios/Release-iphoneos/M2WorldOnline.app', ignore_errors=True)
     shutil.rmtree('build_ios/Release-iphoneos/WorldOnline.app', ignore_errors=True)
     now_ts = time.time() + 5.0
-    for p, (h, mt) in cur_files.items():
-        if p in old_files and old_files[p][0] == h:
-            os.utime(p, (old_files[p][1], old_files[p][1]))
-        else:
-            os.utime(p, (now_ts, now_ts))
 
-    if old_epoch != CACHE_EPOCH:
-        print(f'[ios_cache_helper] Cache epoch updated ({old_epoch} -> {CACHE_EPOCH}). Performing clean rebuild of build_ios...')
-        shutil.rmtree('build_ios/build/world_mobile.build', ignore_errors=True)
-        shutil.rmtree('build_ios/build/XCBuildData', ignore_errors=True)
-    elif old_hdr_hash != cur_hdr_hash:
-        print('[ios_cache_helper] Header/CMakeLists change detected! Clearing world_mobile object files (keeping Extern cache)...')
-        shutil.rmtree('build_ios/build/world_mobile.build', ignore_errors=True)
-        shutil.rmtree('build_ios/build/XCBuildData', ignore_errors=True)
+    if old_epoch != CACHE_EPOCH or old_hdr_hash != cur_hdr_hash:
+        print(f'[ios_cache_helper] Clean rebuild triggered (epoch={CACHE_EPOCH}). Clearing old object files...')
+        shutil.rmtree('build_ios/build', ignore_errors=True)
+        shutil.rmtree('build_ios/Release-iphoneos', ignore_errors=True)
+        for p in cur_files:
+            os.utime(p, (now_ts, now_ts))
     else:
+        for p, (h, mt) in cur_files.items():
+            if p in old_files and old_files[p][0] == h:
+                os.utime(p, (old_files[p][1], old_files[p][1]))
+            else:
+                os.utime(p, (now_ts, now_ts))
         if changed_sources and os.path.exists('build_ios/build'):
             for r, d, fls in os.walk('build_ios/build'):
                 for f in fls:

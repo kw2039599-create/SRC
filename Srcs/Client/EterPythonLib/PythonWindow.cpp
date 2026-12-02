@@ -1620,13 +1620,13 @@ struct SWindowBaseLayout
 
 	CNumberLine::CNumberLine(PyObject * ppyObject) : CWindow(ppyObject)
 	{
-		m_strPath = "d:/ymir work/ui/game/taskbar/";
+		m_strPath = YMIR_STR("d:/y2wk work/ui/game/taskbar/");
 		m_iHorizontalAlign = HORIZONTAL_ALIGN_LEFT;
 		m_dwWidthSummary = 0;
 	}
 	CNumberLine::CNumberLine(CWindow * pParent) : CWindow(NULL)
 	{
-		m_strPath = "d:/ymir work/ui/game/taskbar/";
+		m_strPath = YMIR_STR("d:/y2wk work/ui/game/taskbar/");
 		m_iHorizontalAlign = HORIZONTAL_ALIGN_LEFT;
 		m_dwWidthSummary = 0;
 

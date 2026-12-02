@@ -59,7 +59,7 @@ HRESULT CMovieMan::BuildFilterGraphManually(WCHAR* wpFilename, IAMMultiMediaStre
 #include "dmodshow.h"
 #include "dmoreg.h"
 
-#define LOGO_PMANG_FILE			"ymir.mpg"
+#define LOGO_PMANG_FILE			"logo.mpg"
 #define LOGO_NW_FILE			"logoNW.mpg"
 #define LOGO_EA_FILE			"logoEA.mpg"
 #define LOGO_EA_ENGLISH_FILE	"logoEA_english.mpg"

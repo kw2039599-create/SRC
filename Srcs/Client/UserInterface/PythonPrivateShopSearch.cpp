@@ -241,7 +241,7 @@ void initprivateShopSearch()
 		{ "GetSearchItemVnum",			privateShopSearchGetSearchItemVnum,				METH_VARARGS },
 		{ "GetSearchItemShopVID",			privateShopSearchGetSearchItemShopVID,				METH_VARARGS },
 		{ "ClearSearchItems", privateShopSearchClearSearchItems, METH_VARARGS },
-		{ "GetSearchItemMetinSocket",		privateShopSearchGetSearchItemMetinSocket,			METH_VARARGS },
+		{ YMIR_STR("GetSearchItemW2resSocket"),		privateShopSearchGetSearchItemMetinSocket,			METH_VARARGS },
 		{ "GetSearchItemAttribute",		privateShopSearchGetSearchItemAttribute,			METH_VARARGS },
 #ifdef WJ_CHANGELOOK_SYSTEM
 		{ "GetSearchItemTransmutation",	privateShopSearchGetSearchItemTransmutation,		METH_VARARGS },

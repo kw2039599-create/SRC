@@ -32,7 +32,7 @@ inline BOOL EnumProcessModules(HANDLE hProcess, HMODULE *lphModule, DWORD cb, LP
 
 inline DWORD GetModuleBaseNameA(HANDLE hProcess, HMODULE hModule, LPSTR lpBaseName, DWORD nSize) {
     if (lpBaseName && nSize > 0) {
-        strncpy(lpBaseName, "metin2_mobile.so", nSize);
+        strncpy(lpBaseName, "libworldonline.so", nSize);
         return (DWORD)strlen(lpBaseName);
     }
     return 0;

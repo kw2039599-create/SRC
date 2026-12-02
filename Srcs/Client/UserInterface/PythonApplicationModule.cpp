@@ -450,7 +450,7 @@ PyObject* appCreate(PyObject* poSelf, PyObject* poArgs)
 		return Py_BuildException();
 
 	CPythonApplication& rkApp=CPythonApplication::Instance();
-	if (!rkApp.Create(poSelf, "WorldofMetin2", width, height, Windowed))
+	if (!rkApp.Create(poSelf, "WorldOnline", width, height, Windowed))
 	{
 		//return Py_BuildNone();
 		return NULL;

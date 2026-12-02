@@ -42,13 +42,13 @@ void __GetRaceResourcePathes(unsigned race, std::vector <std::string> & vec_stPa
 {
 	if (__IsGuildRace(race))
 	{
-		vec_stPathes.emplace_back("d:/ymir work/guild/");
-		vec_stPathes.emplace_back("d:/ymir work/npc/");
-		vec_stPathes.emplace_back("d:/ymir work/npc2/");
-		vec_stPathes.emplace_back("d:/ymir work/npc_pet/");
-		vec_stPathes.emplace_back("d:/ymir work/npc_mount/");
-		vec_stPathes.emplace_back("d:/ymir work/monster/");
-		vec_stPathes.emplace_back("d:/ymir work/monster2/");
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/guild/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc2/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_pet/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_mount/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster2/"));
 	}
 	else if (__IsNPCRace(race))
 	{
@@ -56,88 +56,88 @@ void __GetRaceResourcePathes(unsigned race, std::vector <std::string> & vec_stPa
 		{
 			if (race>=34028 && race<=34099) // last known 34072
 			{
-				vec_stPathes.emplace_back("d:/ymir work/npc_pet/");
-				vec_stPathes.emplace_back("d:/ymir work/npc2/");
+				vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_pet/"));
+				vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc2/"));
 			}
 			else
 			{
-				vec_stPathes.emplace_back("d:/ymir work/npc2/");
-				vec_stPathes.emplace_back("d:/ymir work/npc_pet/");
+				vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc2/"));
+				vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_pet/"));
 			}
-			vec_stPathes.emplace_back("d:/ymir work/npc/");
-			vec_stPathes.emplace_back("d:/ymir work/npc_mount/");
-			vec_stPathes.emplace_back("d:/ymir work/monster/");
-			vec_stPathes.emplace_back("d:/ymir work/monster2/");
-			vec_stPathes.emplace_back("d:/ymir work/guild/");
+			vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc/"));
+			vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_mount/"));
+			vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster/"));
+			vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster2/"));
+			vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/guild/"));
 		}
 		else
 		{
 			if (race>=20233 && race<=20299) // last known 20247
 			{
-				vec_stPathes.emplace_back("d:/ymir work/npc_mount/");
-				vec_stPathes.emplace_back("d:/ymir work/npc/");
+				vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_mount/"));
+				vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc/"));
 			}
 			else
 			{
-				vec_stPathes.emplace_back("d:/ymir work/npc/");
-				vec_stPathes.emplace_back("d:/ymir work/npc_mount/");
+				vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc/"));
+				vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_mount/"));
 			}
-			vec_stPathes.emplace_back("d:/ymir work/npc2/");
-			vec_stPathes.emplace_back("d:/ymir work/npc_pet/");
-			vec_stPathes.emplace_back("d:/ymir work/monster/");
-			vec_stPathes.emplace_back("d:/ymir work/monster2/");
-			vec_stPathes.emplace_back("d:/ymir work/guild/");
+			vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc2/"));
+			vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_pet/"));
+			vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster/"));
+			vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster2/"));
+			vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/guild/"));
 		}
 	}
 	else if (8507 == race || 8510 == race)
 	{
-		vec_stPathes.emplace_back("d:/ymir work/monster2/");
-		vec_stPathes.emplace_back("d:/ymir work/monster/");
-		vec_stPathes.emplace_back("d:/ymir work/npc/");
-		vec_stPathes.emplace_back("d:/ymir work/npc2/");
-		vec_stPathes.emplace_back("d:/ymir work/npc_pet/");
-		vec_stPathes.emplace_back("d:/ymir work/npc_mount/");
-		vec_stPathes.emplace_back("d:/ymir work/guild/");
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster2/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc2/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_pet/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_mount/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/guild/"));
 	}
 	else if (race > 8000)
 	{
-		vec_stPathes.emplace_back("d:/ymir work/monster/");
-		vec_stPathes.emplace_back("d:/ymir work/monster2/");
-		vec_stPathes.emplace_back("d:/ymir work/npc/");
-		vec_stPathes.emplace_back("d:/ymir work/npc2/");
-		vec_stPathes.emplace_back("d:/ymir work/npc_pet/");
-		vec_stPathes.emplace_back("d:/ymir work/npc_mount/");
-		vec_stPathes.emplace_back("d:/ymir work/guild/");
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster2/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc2/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_pet/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_mount/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/guild/"));
 	}
 	else if (race > 2000)
 	{
-		vec_stPathes.emplace_back("d:/ymir work/monster2/");
-		vec_stPathes.emplace_back("d:/ymir work/monster/");
-		vec_stPathes.emplace_back("d:/ymir work/npc/");
-		vec_stPathes.emplace_back("d:/ymir work/npc2/");
-		vec_stPathes.emplace_back("d:/ymir work/npc_pet/");
-		vec_stPathes.emplace_back("d:/ymir work/npc_mount/");
-		vec_stPathes.emplace_back("d:/ymir work/guild/");
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster2/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc2/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_pet/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_mount/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/guild/"));
 	}
 	else if (race>=1400 && race<=1700)
 	{
-		vec_stPathes.emplace_back("d:/ymir work/monster2/");
-		vec_stPathes.emplace_back("d:/ymir work/monster/");
-		vec_stPathes.emplace_back("d:/ymir work/npc/");
-		vec_stPathes.emplace_back("d:/ymir work/npc2/");
-		vec_stPathes.emplace_back("d:/ymir work/npc_pet/");
-		vec_stPathes.emplace_back("d:/ymir work/npc_mount/");
-		vec_stPathes.emplace_back("d:/ymir work/guild/");
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster2/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc2/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_pet/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_mount/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/guild/"));
 	}
 	else
 	{
-		vec_stPathes.emplace_back("d:/ymir work/monster/");
-		vec_stPathes.emplace_back("d:/ymir work/monster2/");
-		vec_stPathes.emplace_back("d:/ymir work/npc/");
-		vec_stPathes.emplace_back("d:/ymir work/npc2/");
-		vec_stPathes.emplace_back("d:/ymir work/npc_pet/");
-		vec_stPathes.emplace_back("d:/ymir work/npc_mount/");
-		vec_stPathes.emplace_back("d:/ymir work/guild/");
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/monster2/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc2/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_pet/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/npc_mount/"));
+		vec_stPathes.emplace_back(YMIR_STR("d:/y2wk work/guild/"));
 	}
 	// @fixme021 add season folders
 	vec_stPathes.emplace_back("#season1/npc/");

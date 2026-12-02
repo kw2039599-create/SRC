@@ -483,6 +483,10 @@ bool CEterPack::__BuildIndex(CEterFileDict& rkFileDict, bool bOverwrite)
 
 	m_indexData = new TEterPackIndex[m_indexCount];
 	memcpy(m_indexData, pbData, sizeof(TEterPackIndex) * m_indexCount);
+	if (m_bEncrypted && zObj.GetBuffer())
+	{
+		memset(zObj.GetBuffer(), 0, zObj.GetSize());
+	}
 
 	TEterPackIndex * index = m_indexData;
 
@@ -1296,7 +1300,7 @@ bool CEterPack::WriteNewData(CFileBase& file, TEterPackIndex* index, LPCVOID dat
 
 	if (empty_size < 0)
 	{
-		printf("SYSERR: WriteNewData(): CRITICAL ERROR: empty_size lower than 0!\n");
+		printf("ERRLOG: WriteNewData(): CRITICAL ERROR: empty_size lower than 0!\n");
 		exit(1);
 	}
 

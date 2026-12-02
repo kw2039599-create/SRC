@@ -1,4 +1,4 @@
-﻿#include "StdAfx.h"
+#include "StdAfx.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include "../eterBase/Debug.h"
@@ -78,7 +78,7 @@ void CSpeedTreeWrapper::OnRender()
 
 	CSpeedTreeForestDirectX8::Instance().UpdateSystem(ELTimer_GetMSec() / 1000.0f);
 
-	// �ϳ��� ������ �� ���� LOD ������� ����
+	// ????? ?????? ?? ???? LOD ??????? ????
 	m_pSpeedTree->SetLodLevel(1.0f);
 	//Advance();
 
@@ -363,9 +363,9 @@ bool CSpeedTreeWrapper::LoadTree(const char* pszSptFile, const BYTE* c_pbBlock =
 			std::string base = stem + ".dds";
 			std::string candidates[4] = {
 				strTreeDir + base,
-				"d:/ymir work/tree/" + base,
-				"d:/ymir work/zone/b/tree/1/" + base,
-				"d:/ymir work/zone/b/tree/c/" + base
+				YMIR_STR("d:/y2wk work/tree/") + base,
+				YMIR_STR("d:/y2wk work/zone/b/tree/1/") + base,
+				YMIR_STR("d:/y2wk work/zone/b/tree/c/") + base
 			};
 			for (int i = 0; i < 4; ++i) {
 				if (CEterPackManager::Instance().isExist(candidates[i].c_str())) {

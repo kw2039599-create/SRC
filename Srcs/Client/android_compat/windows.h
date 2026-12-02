@@ -3657,7 +3657,7 @@ static inline HMENU GetMenu(HWND hWnd) {
 #define DIK_RWIN            0xDC
 #define DIK_APPS            0xDD
 
-// DirectInput alternate key aliases used in Metin2 PythonApplicationModule
+// DirectInput alternate key aliases used in PythonApplicationModule
 #define DIK_BACKSPACE       DIK_BACK
 #define DIK_NUMPADSTAR      DIK_MULTIPLY
 #define DIK_LALT            DIK_LMENU

@@ -75,11 +75,11 @@ void CSnowParticle::Update(float fElapsedTime, const D3DXVECTOR3& c_rv3Pos)
                 if (rainController == 3)
                 {
                     CEffectManager& rkEffMgr = CEffectManager::Instance();
-                    DWORD dwEffectID = rkEffMgr.CreateEffect("d:/ymir work/effect/etc/ready/rain2.mse", D3DXVECTOR3(m_v3Position.x, m_v3Position.y, fGrountHeight), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+                    DWORD dwEffectID = rkEffMgr.CreateEffect(YMIR_STR("d:/y2wk work/effect/etc/ready/rain2.mse"), D3DXVECTOR3(m_v3Position.x, m_v3Position.y, fGrountHeight), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
                     
                     if (Frustum::Instance().selectRainFrustun == 16 || Frustum::Instance().selectRainFrustun == 25)
                     {
-                        DWORD dwEffectID2 = rkEffMgr.CreateEffect("d:/ymir work/effect/background/fog.mse", D3DXVECTOR3(m_v3Position.x, m_v3Position.y, fGrountHeight), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+                        DWORD dwEffectID2 = rkEffMgr.CreateEffect(YMIR_STR("d:/y2wk work/effect/background/fog.mse"), D3DXVECTOR3(m_v3Position.x, m_v3Position.y, fGrountHeight), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
                     }
                 }
             }

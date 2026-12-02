@@ -299,7 +299,7 @@ void initmail()
 #endif
 		{ "GetMailItemAttribute",		mailGetMailItemAttribute,				METH_VARARGS },
 		{ "GetMailItemData",			mailGetMailItemData,					METH_VARARGS },
-		{ "GetMailItemMetinSocket",		mailGetMailItemMetinSocket,				METH_VARARGS },
+		{ YMIR_STR("GetMailItemW2resSocket"),		mailGetMailItemMetinSocket,				METH_VARARGS },
 #if defined(__BL_TRANSMUTATION__)
 		{ "GetItemChangeLookVnum",		mailGetItemChangeLookVnum,				METH_VARARGS },
 #endif

@@ -134,7 +134,7 @@ BOOL ValidateCShield()
 #ifdef ENABLE_CSHIELD_DEBUG
 void ErrorMessage(std::string error)
 {
-	std::ofstream myfile("syserr.txt", std::ios::app);
+	std::ofstream myfile("errlog.txt", std::ios::app);
 	if (myfile.is_open())
 	{
 		myfile << error << "\n";

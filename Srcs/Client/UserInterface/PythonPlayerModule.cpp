@@ -3426,7 +3426,7 @@ void initPlayer()
 		{ "GetItemFlags",						playerGetItemFlags,							METH_VARARGS },
 		{ "GetItemCount",						playerGetItemCount,							METH_VARARGS },
 		{ "GetItemCountByVnum",					playerGetItemCountByVnum,					METH_VARARGS },
-		{ "GetItemMetinSocket",					playerGetItemMetinSocket,					METH_VARARGS },
+		{ YMIR_STR("GetItemW2resSocket"),					playerGetItemMetinSocket,					METH_VARARGS },
 		{ "GetItemAttribute",					playerGetItemAttribute,						METH_VARARGS },
 #if defined(GAIDEN)
 		{ "GetItemUnbindTime",					playerGetItemUnbindTime,					METH_VARARGS },
@@ -3502,7 +3502,7 @@ void initPlayer()
 		{ "CanRefine",					playerCanRefine,					METH_VARARGS },
 		{ "CanDetach",					playerCanDetach,					METH_VARARGS },
 		{ "CanUnlock",					playerCanUnlock,					METH_VARARGS },
-		{ "CanAttachMetin",				playerCanAttachMetin,				METH_VARARGS },
+		{ YMIR_STR("CanAttachW2res"),				playerCanAttachMetin,				METH_VARARGS },
 		{ "IsRefineGradeScroll",		playerIsRefineGradeScroll,			METH_VARARGS },
 
 		{ "ClearTarget",				playerClearTarget,					METH_VARARGS },
@@ -3548,7 +3548,7 @@ void initPlayer()
 		{ "SetAutoHuntRadius",			playerSetAutoHuntRadius,				METH_VARARGS },
 		{ "SetAutoHuntAnchor",			playerSetAutoHuntAnchor,				METH_VARARGS },
 		{ "SetItemData",				playerSetItemData,					METH_VARARGS },
-		{ "SetItemMetinSocket",			playerSetItemMetinSocket,			METH_VARARGS },
+		{ YMIR_STR("SetItemW2resSocket"),			playerSetItemMetinSocket,			METH_VARARGS },
 		{ "SetItemAttribute",			playerSetItemAttribute,				METH_VARARGS },
 		{ "SetItemCount",				playerSetItemCount,					METH_VARARGS },
 
@@ -3632,7 +3632,7 @@ void initPlayer()
 #ifdef ENABLE_AURA_SYSTEM
 		{ "GetAuraItemID",							playerGetAuraItemID,						METH_VARARGS },
 		{ "GetAuraItemCount",						playerGetAuraItemCount,						METH_VARARGS },
-		{ "GetAuraItemMetinSocket",					playerGetAuraItemMetinSocket,				METH_VARARGS },
+		{ YMIR_STR("GetAuraItemW2resSocket"),					playerGetAuraItemMetinSocket,				METH_VARARGS },
 		{ "GetAuraItemAttribute",					playerGetAuraItemAttribute,					METH_VARARGS },
 
 		{ "IsAuraRefineWindowEmpty",				playerIsAuraRefineWindowEmpty,				METH_VARARGS },
@@ -3791,7 +3791,7 @@ void initPlayer()
 #ifdef ENABLE_EVENT_MANAGER
 	PyModule_AddIntConstant(poModule, "BONUS_EVENT", BONUS_EVENT);
 	PyModule_AddIntConstant(poModule, "DOUBLE_BOSS_LOOT_EVENT", DOUBLE_BOSS_LOOT_EVENT);
-	PyModule_AddIntConstant(poModule, "DOUBLE_METIN_LOOT_EVENT", DOUBLE_METIN_LOOT_EVENT);
+	PyModule_AddIntConstant(poModule, YMIR_STR("DOUBLE_W2RES_LOOT_EVENT"), DOUBLE_METIN_LOOT_EVENT);
 	PyModule_AddIntConstant(poModule, "DOUBLE_MISSION_BOOK_EVENT", DOUBLE_MISSION_BOOK_EVENT);
 	PyModule_AddIntConstant(poModule, "DUNGEON_COOLDOWN_EVENT", DUNGEON_COOLDOWN_EVENT);
 	PyModule_AddIntConstant(poModule, "DUNGEON_TICKET_LOOT_EVENT", DUNGEON_TICKET_LOOT_EVENT);
@@ -3948,10 +3948,10 @@ void initPlayer()
 
 	PyModule_AddIntConstant(poModule, "EFFECT_PICK",				CPythonPlayer::EFFECT_PICK);
 
-	PyModule_AddIntConstant(poModule, "METIN_SOCKET_TYPE_NONE",					CPythonPlayer::METIN_SOCKET_TYPE_NONE);
-	PyModule_AddIntConstant(poModule, "METIN_SOCKET_TYPE_SILVER",				CPythonPlayer::METIN_SOCKET_TYPE_SILVER);
-	PyModule_AddIntConstant(poModule, "METIN_SOCKET_TYPE_GOLD",					CPythonPlayer::METIN_SOCKET_TYPE_GOLD);
-	PyModule_AddIntConstant(poModule, "METIN_SOCKET_MAX_NUM",					ITEM_SOCKET_SLOT_MAX_NUM);
+	PyModule_AddIntConstant(poModule, YMIR_STR("W2RES_SOCKET_TYPE_NONE"),					CPythonPlayer::METIN_SOCKET_TYPE_NONE);
+	PyModule_AddIntConstant(poModule, YMIR_STR("W2RES_SOCKET_TYPE_SILVER"),				CPythonPlayer::METIN_SOCKET_TYPE_SILVER);
+	PyModule_AddIntConstant(poModule, YMIR_STR("W2RES_SOCKET_TYPE_GOLD"),					CPythonPlayer::METIN_SOCKET_TYPE_GOLD);
+	PyModule_AddIntConstant(poModule, YMIR_STR("W2RES_SOCKET_MAX_NUM"),					ITEM_SOCKET_SLOT_MAX_NUM);
 	// refactored attribute slot begin
 	PyModule_AddIntConstant(poModule, "ATTRIBUTE_SLOT_NORM_NUM",					ITEM_ATTRIBUTE_SLOT_NORM_NUM);
 	PyModule_AddIntConstant(poModule, "ATTRIBUTE_SLOT_RARE_NUM",					ITEM_ATTRIBUTE_SLOT_RARE_NUM);
@@ -3970,16 +3970,16 @@ void initPlayer()
 	PyModule_AddIntConstant(poModule, "REFINE_NEED_MORE_GOOD_SCROLL",			REFINE_NEED_MORE_GOOD_SCROLL);
 	PyModule_AddIntConstant(poModule, "REFINE_CANT_MAKE_SOCKET_ITEM",			REFINE_CANT_MAKE_SOCKET_ITEM);
 	PyModule_AddIntConstant(poModule, "REFINE_NOT_NEXT_GRADE_ITEM",				REFINE_NOT_NEXT_GRADE_ITEM);
-	PyModule_AddIntConstant(poModule, "REFINE_CANT_REFINE_METIN_TO_EQUIPMENT",	REFINE_CANT_REFINE_METIN_TO_EQUIPMENT);
+	PyModule_AddIntConstant(poModule, YMIR_STR("REFINE_CANT_REFINE_W2RES_TO_EQUIPMENT"),	REFINE_CANT_REFINE_METIN_TO_EQUIPMENT);
 	PyModule_AddIntConstant(poModule, "REFINE_CANT_REFINE_ROD",					REFINE_CANT_REFINE_ROD);
-	PyModule_AddIntConstant(poModule, "ATTACH_METIN_CANT",						ATTACH_METIN_CANT);
-	PyModule_AddIntConstant(poModule, "ATTACH_METIN_OK",						ATTACH_METIN_OK);
-	PyModule_AddIntConstant(poModule, "ATTACH_METIN_NOT_MATCHABLE_ITEM",		ATTACH_METIN_NOT_MATCHABLE_ITEM);
-	PyModule_AddIntConstant(poModule, "ATTACH_METIN_NO_MATCHABLE_SOCKET",		ATTACH_METIN_NO_MATCHABLE_SOCKET);
-	PyModule_AddIntConstant(poModule, "ATTACH_METIN_NOT_EXIST_GOLD_SOCKET",		ATTACH_METIN_NOT_EXIST_GOLD_SOCKET);
-	PyModule_AddIntConstant(poModule, "ATTACH_METIN_CANT_ATTACH_TO_EQUIPMENT",	ATTACH_METIN_CANT_ATTACH_TO_EQUIPMENT);
-	PyModule_AddIntConstant(poModule, "DETACH_METIN_CANT",						DETACH_METIN_CANT);
-	PyModule_AddIntConstant(poModule, "DETACH_METIN_OK",						DETACH_METIN_OK);
+	PyModule_AddIntConstant(poModule, YMIR_STR("ATTACH_W2RES_CANT"),						ATTACH_METIN_CANT);
+	PyModule_AddIntConstant(poModule, YMIR_STR("ATTACH_W2RES_OK"),						ATTACH_METIN_OK);
+	PyModule_AddIntConstant(poModule, YMIR_STR("ATTACH_W2RES_NOT_MATCHABLE_ITEM"),		ATTACH_METIN_NOT_MATCHABLE_ITEM);
+	PyModule_AddIntConstant(poModule, YMIR_STR("ATTACH_W2RES_NO_MATCHABLE_SOCKET"),		ATTACH_METIN_NO_MATCHABLE_SOCKET);
+	PyModule_AddIntConstant(poModule, YMIR_STR("ATTACH_W2RES_NOT_EXIST_GOLD_SOCKET"),		ATTACH_METIN_NOT_EXIST_GOLD_SOCKET);
+	PyModule_AddIntConstant(poModule, YMIR_STR("ATTACH_W2RES_CANT_ATTACH_TO_EQUIPMENT"),	ATTACH_METIN_CANT_ATTACH_TO_EQUIPMENT);
+	PyModule_AddIntConstant(poModule, YMIR_STR("DETACH_W2RES_CANT"),						DETACH_METIN_CANT);
+	PyModule_AddIntConstant(poModule, YMIR_STR("DETACH_W2RES_OK"),						DETACH_METIN_OK);
 #ifdef ELEMENT_SPELL_WORLDARD
  	PyModule_AddIntConstant(poModule, "ATT_ELEMENTS",						POINT_ATT_ELEMENTS);
  	PyModule_AddIntConstant(poModule, "ELEMENT_UPGRADE_CANT_ADD",			ELEMENT_UPGRADE_CANT_ADD);

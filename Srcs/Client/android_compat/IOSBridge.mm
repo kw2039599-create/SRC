@@ -194,6 +194,19 @@ extern "C" void IOSStopMusic() {
     }
 }
 
+extern "C" bool IOSConfigureVoiceChatAudioSession(bool requestPerm) {
+    AVAudioSession* session = [AVAudioSession sharedInstance];
+    if (!session) return false;
+    [session setCategory:AVAudioSessionCategoryPlayAndRecord
+             withOptions:(AVAudioSessionCategoryOptionDefaultToSpeaker | AVAudioSessionCategoryOptionAllowBluetooth | AVAudioSessionCategoryOptionMixWithOthers)
+                   error:nil];
+    [session setActive:YES error:nil];
+    if (requestPerm && [session respondsToSelector:@selector(requestRecordPermission:)]) {
+        [session requestRecordPermission:^(BOOL granted) {}];
+    }
+    return true;
+}
+
 static NSMutableDictionary<NSString*, NSData*>* s_sfxDataCache = nil;
 
 extern "C" void IOSPlayAudioFile3D(const char* diskPath, float volume, float pan, float rate) {
@@ -324,9 +337,9 @@ extern "C" void IOSPlayAudioFile(const char* diskPath, bool isLoopMusic, float v
 - (void)onShowLogs {
     NSString* docs = [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES) firstObject];
     NSString* cr = [self readTailOfFile:[docs stringByAppendingPathComponent:@"crash_report.txt"] maxBytes:8000];
-    NSString* se = [self readTailOfFile:[docs stringByAppendingPathComponent:@"syserr.txt"] maxBytes:3000];
+    NSString* se = [self readTailOfFile:[docs stringByAppendingPathComponent:@"errlog.txt"] maxBytes:3000];
     NSString* lg = [self readTailOfFile:[docs stringByAppendingPathComponent:@"log.txt"] maxBytes:3000];
-    NSString* fl = [NSString stringWithFormat:@"=== CRASH_REPORT.TXT ===\n%@\n\n=== SYSERR.TXT ===\n%@\n\n=== LOG.TXT ===\n%@\n", cr, se, lg];
+    NSString* fl = [NSString stringWithFormat:@"=== CRASH_REPORT.TXT ===\n%@\n\n=== ERRLOG.TXT ===\n%@\n\n=== LOG.TXT ===\n%@\n", cr, se, lg];
     UIAlertController* al = [UIAlertController alertControllerWithTitle:@"Diagnostic & Crash Logs" message:fl preferredStyle:UIAlertControllerStyleAlert];
     [al addAction:[UIAlertAction actionWithTitle:@"COPY LOG" style:UIAlertActionStyleDefault handler:^(UIAlertAction* a){
         [UIPasteboard generalPasteboard].string = fl;
@@ -598,9 +611,11 @@ static void WorldOnlineSyncBundledAssetsToDocuments() {
     NSString* crashPath = [docs stringByAppendingPathComponent:@"crash_report.txt"];
     NSString* guardPath = [docs stringByAppendingPathComponent:@"launch_guard.txt"];
 
-    if ([fm fileExistsAtPath:crashPath] || [fm fileExistsAtPath:guardPath]) {
-        [self showDiagnosticAlertWithDocs:docs];
-        return;
+    if ([fm fileExistsAtPath:crashPath]) {
+        [fm removeItemAtPath:crashPath error:nil];
+    }
+    if ([fm fileExistsAtPath:guardPath]) {
+        [fm removeItemAtPath:guardPath error:nil];
     }
 
     [self startAsyncAssetPrepareAndLaunch];
@@ -624,11 +639,11 @@ static void WorldOnlineSyncBundledAssetsToDocuments() {
     NSArray* libItems = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:[docs stringByAppendingPathComponent:@"lib"] error:nil];
 
     NSString* cr = [self readTailOfFile:[docs stringByAppendingPathComponent:@"crash_report.txt"] maxBytes:6000];
-    NSString* se = [self readTailOfFile:[docs stringByAppendingPathComponent:@"syserr.txt"] maxBytes:4000];
+    NSString* se = [self readTailOfFile:[docs stringByAppendingPathComponent:@"errlog.txt"] maxBytes:4000];
     NSString* lg = [self readTailOfFile:[docs stringByAppendingPathComponent:@"log.txt"] maxBytes:3000];
 
     NSString* fullReport = [NSString stringWithFormat:
-        @"GameAssets: %lu | pack: %lu | lib: %lu\n\n=== CRASH_REPORT.TXT ===\n%@\n\n=== SYSERR.TXT ===\n%@\n\n=== LOG.TXT ===\n%@",
+        @"GameAssets: %lu | pack: %lu | lib: %lu\n\n=== CRASH_REPORT.TXT ===\n%@\n\n=== ERRLOG.TXT ===\n%@\n\n=== LOG.TXT ===\n%@",
         (unsigned long)(bundledItems ? bundledItems.count : 0),
         (unsigned long)(packItems ? packItems.count : 0),
         (unsigned long)(libItems ? libItems.count : 0),

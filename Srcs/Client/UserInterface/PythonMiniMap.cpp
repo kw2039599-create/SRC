@@ -679,7 +679,7 @@ typedef struct _MINIMAPVERTEX
 
 bool CPythonMiniMap::Create()
 {
-	const std::string strImageRoot = "D:/ymir work/ui/";
+	const std::string strImageRoot = YMIR_STR("D:/y2wk work/ui/");
 	#ifdef ENABLE_OPENGL
 	const std::string strImageFilter = "mark/m_minimap_mask.tga";
 #else
@@ -729,11 +729,11 @@ bool CPythonMiniMap::Create()
 		m_TargetMarkGraphicImageInstances[k].SetRenderingMode(CGraphicExpandedImageInstance::RENDERING_MODE_SCREEN);
 	}
 
-	m_GuildAreaFlagImageInstance.SetImagePointer((CGraphicSubImage *) CResourceManager::Instance().GetResourcePointer("d:/ymir work/ui/minimap/GuildArea01.sub"));
+	m_GuildAreaFlagImageInstance.SetImagePointer((CGraphicSubImage *) CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/y2wk work/ui/minimap/GuildArea01.sub")));
 #if defined(ENABLE_NPC_LOCATION_HELPER)
 	for (int iMyPos = 0; iMyPos < ATLAS_HELPER_MY_POSITION_IMAGE_COUNT; ++iMyPos)
 	{
-		sprintf(buf, "d:/ymir work/ui/game/npc_location_helper/my_position_%02d.sub", iMyPos + 1);
+		sprintf(buf, YMIR_STR("d:/y2wk work/ui/game/npc_location_helper/my_position_%02d.sub"), iMyPos + 1);
 		m_AtlasHelperMyPositionMarks[iMyPos].SetImagePointer(
 			(CGraphicSubImage*)CResourceManager::Instance().GetResourcePointer(buf));
 		m_AtlasHelperMyPositionMarks[iMyPos].SetRenderingMode(CGraphicExpandedImageInstance::RENDERING_MODE_SCREEN);
@@ -1074,7 +1074,7 @@ void BuildAtlasSubFileName(char* atlasFileName, size_t cbAtlasFileName, const ch
 
 	if (bNpcHelperResize)
 	{
-		snprintf(atlasFileName, cbAtlasFileName, "d:/ymir work/ui/atlas_resize/%s/atlas.sub", pszMapName);
+		snprintf(atlasFileName, cbAtlasFileName, YMIR_STR("d:/y2wk work/ui/atlas_resize/%s/atlas.sub"), pszMapName);
 		if (CEterPackManager::Instance().isExist(atlasFileName))
 			return;
 	}
@@ -1083,7 +1083,7 @@ void BuildAtlasSubFileName(char* atlasFileName, size_t cbAtlasFileName, const ch
 	if (CEterPackManager::Instance().isExist(atlasFileName))
 		return;
 
-	snprintf(atlasFileName, cbAtlasFileName, "d:/ymir work/ui/atlas/%s/atlas.sub", pszMapName);
+	snprintf(atlasFileName, cbAtlasFileName, YMIR_STR("d:/y2wk work/ui/atlas/%s/atlas.sub"), pszMapName);
 }
 }
 #endif
@@ -1095,7 +1095,7 @@ bool CPythonMiniMap::LoadAtlas()
 		return false;
 
 	CMapOutdoor& rkMap=rkBG.GetMapOutdoorRef();
-	const char* playerMarkFileName = "d:/ymir work/ui/minimap/playermark.sub";
+	const char* playerMarkFileName = YMIR_STR("d:/y2wk work/ui/minimap/playermark.sub");
 	char atlasFileName[1024+1];
 
 #if defined(ENABLE_NPC_LOCATION_HELPER)
@@ -1104,7 +1104,7 @@ bool CPythonMiniMap::LoadAtlas()
 	snprintf(atlasFileName, sizeof(atlasFileName), "%s/atlas.sub", rkMap.GetName().c_str());
 	if (!CEterPackManager::Instance().isExist(atlasFileName))
 	{
-		snprintf(atlasFileName, sizeof(atlasFileName), "d:/ymir work/ui/atlas/%s/atlas.sub", rkMap.GetName().c_str());
+		snprintf(atlasFileName, sizeof(atlasFileName), YMIR_STR("d:/y2wk work/ui/atlas/%s/atlas.sub"), rkMap.GetName().c_str());
 	}
 #endif
 
@@ -1152,7 +1152,7 @@ bool CPythonMiniMap::LoadAtlasForMapName(const char* pszMapName)
 	if (!pszMapName || '\0' == pszMapName[0])
 		return false;
 
-	const char* playerMarkFileName = "d:/ymir work/ui/minimap/playermark.sub";
+	const char* playerMarkFileName = YMIR_STR("d:/y2wk work/ui/minimap/playermark.sub");
 
 	char atlasFileName[1024 + 1];
 	BuildAtlasSubFileName(atlasFileName, sizeof(atlasFileName), pszMapName, m_bAtlasNpcHelperView);
@@ -2219,7 +2219,7 @@ namespace
 		return iBest;
 	}
 
-	const char* c_szNPCLocationDirectionEffect = "d:/ymir work/effect/etc/npc_location/npc_location_direction.mse";
+	const char* c_szNPCLocationDirectionEffect = YMIR_STR("d:/y2wk work/effect/etc/npc_location/npc_location_direction.mse");
 	const float c_fNPCLocationDirectionArriveRadius = 300.0f;
 	const DWORD c_dwNPCLocationDirectionGraceMS = 400;
 
@@ -2999,4 +2999,214 @@ void CPythonMiniMap::GetSelectedNPCPos(long* plX, long* plY) const
 	if (plY) *plY = m_lSelectedNPCY;
 }
 #endif
+
+struct CMiniMapTutorialAccessor : public CPythonMiniMap
+{
+	static bool GetTargetOrNPCWorldPos(DWORD dwTargetNPCVnum, float* outX, float* outY, DWORD* outVID)
+	{
+		if (outX) *outX = 0.0f;
+		if (outY) *outY = 0.0f;
+		if (outVID) *outVID = 0;
+
+		CPythonMiniMap* pMini = CPythonMiniMap::InstancePtr();
+		CPythonCharacterManager* pChrMgr = CPythonCharacterManager::InstancePtr();
+		if (!pMini || !pChrMgr)
+			return false;
+
+		CMiniMapTutorialAccessor* pAcc = static_cast<CMiniMapTutorialAccessor*>(pMini);
+		CInstanceBase* pMain = pChrMgr->GetMainInstancePtr();
+		TPixelPosition kMainPos = { 0.0f, 0.0f, 0.0f };
+		if (pMain)
+			pMain->NEW_GetPixelPosition(&kMainPos);
+
+		// Special Mode: dwTargetNPCVnum == 101 -> Find & Lock a Monster Hunting Spot (Wild Dogs / Enemies)
+		if (dwTargetNPCVnum == 101)
+		{
+			static float s_fLockedMobX = 0.0f;
+			static float s_fLockedMobY = 0.0f;
+			static DWORD s_dwLockedMobVID = 0;
+
+			// Keep locked monster spot stable if an alive enemy is still near it
+			if (s_fLockedMobX > 1.0f || s_fLockedMobY > 1.0f)
+			{
+				if (s_dwLockedMobVID != 0)
+				{
+					CInstanceBase* pLocked = pChrMgr->GetInstancePtr(s_dwLockedMobVID);
+					if (pLocked && pLocked->IsEnemy() && !pLocked->IsDead())
+					{
+						TPixelPosition kPos;
+						pLocked->NEW_GetPixelPosition(&kPos);
+						if (hypotf(kPos.x - kMainPos.x, kPos.y - kMainPos.y) < 12000.0f)
+						{
+							if (outX) *outX = s_fLockedMobX;
+							if (outY) *outY = s_fLockedMobY;
+							if (outVID) *outVID = s_dwLockedMobVID;
+							return true;
+						}
+					}
+				}
+			}
+
+			// Find City Guard position so we prefer monster packs outside the safe plaza (> 14m from Guard)
+			float guardX = 0.0f, guardY = 0.0f;
+			for (CPythonCharacterManager::CharacterIterator it = pChrMgr->CharacterInstanceBegin();
+				 it != pChrMgr->CharacterInstanceEnd(); ++it)
+			{
+				CInstanceBase* pkInst = *it;
+				if (pkInst && pkInst->IsNPC() && pkInst->GetRace() == 20354)
+				{
+					TPixelPosition gPos;
+					pkInst->NEW_GetPixelPosition(&gPos);
+					guardX = gPos.x;
+					guardY = gPos.y;
+					break;
+				}
+			}
+
+			float bestScore = FLT_MAX;
+			CInstanceBase* pBestMob = NULL;
+			for (CPythonCharacterManager::CharacterIterator it = pChrMgr->CharacterInstanceBegin();
+				 it != pChrMgr->CharacterInstanceEnd(); ++it)
+			{
+				CInstanceBase* pkInst = *it;
+				if (!pkInst || !pkInst->IsEnemy() || pkInst->IsDead())
+					continue;
+				TPixelPosition kPos;
+				pkInst->NEW_GetPixelPosition(&kPos);
+				if (guardX > 1.0f && hypotf(kPos.x - guardX, kPos.y - guardY) < 1200.0f)
+					continue;
+
+				float distPlayer = hypotf(kPos.x - kMainPos.x, kPos.y - kMainPos.y);
+				if (distPlayer < 250.0f)
+					distPlayer += 400.0f; // Prefer a pack slightly ahead rather than a single mob on top of player
+				DWORD race = pkInst->GetRace();
+				float raceWeight = (race >= 101 && race <= 107) ? 0.65f : 1.0f;
+				float score = distPlayer * raceWeight;
+				if (score < bestScore)
+				{
+					bestScore = score;
+					pBestMob = pkInst;
+				}
+			}
+
+			if (pBestMob)
+			{
+				TPixelPosition kPos;
+				pBestMob->NEW_GetPixelPosition(&kPos);
+				s_fLockedMobX = kPos.x;
+				s_fLockedMobY = kPos.y;
+				s_dwLockedMobVID = pBestMob->GetVirtualID();
+				if (outX) *outX = s_fLockedMobX;
+				if (outY) *outY = s_fLockedMobY;
+				if (outVID) *outVID = s_dwLockedMobVID;
+				return true;
+			}
+			return false;
+		}
+
+		// 1. Live 3D NPC instance in view range matching dwTargetNPCVnum (e.g. 20354 City Guard)
+		if (dwTargetNPCVnum > 0)
+		{
+			float bestDistSq = FLT_MAX;
+			CInstanceBase* pBestInst = NULL;
+			for (CPythonCharacterManager::CharacterIterator it = pChrMgr->CharacterInstanceBegin();
+				 it != pChrMgr->CharacterInstanceEnd(); ++it)
+			{
+				CInstanceBase* pkInst = *it;
+				if (!pkInst || !pkInst->IsNPC())
+					continue;
+				if (pkInst->GetRace() == dwTargetNPCVnum)
+				{
+					TPixelPosition kPos;
+					pkInst->NEW_GetPixelPosition(&kPos);
+					float dx = kPos.x - kMainPos.x;
+					float dy = kPos.y - kMainPos.y;
+					float dSq = dx * dx + dy * dy;
+					if (dSq < bestDistSq)
+					{
+						bestDistSq = dSq;
+						pBestInst = pkInst;
+					}
+				}
+			}
+			if (pBestInst)
+			{
+				TPixelPosition kPos;
+				pBestInst->NEW_GetPixelPosition(&kPos);
+				if (outX) *outX = kPos.x;
+				if (outY) *outY = kPos.y;
+				if (outVID) *outVID = pBestInst->GetVirtualID();
+				return true;
+			}
+		}
+
+		// 2. Active Server Quest Target Waypoint (from target.vid("__TARGET__", v, ...))
+		for (size_t i = 0; i < pAcc->m_AtlasWayPointInfoVector.size(); ++i)
+		{
+			const TAtlasMarkInfo& rInfo = pAcc->m_AtlasWayPointInfoVector[i];
+			if (rInfo.m_byType == TYPE_TARGET && (rInfo.m_fX > 1.0f || rInfo.m_fY > 1.0f))
+			{
+				if (rInfo.m_dwChrVID != 0)
+				{
+					if (CInstanceBase* pTargetInst = pChrMgr->GetInstancePtr(rInfo.m_dwChrVID))
+					{
+						TPixelPosition kPos;
+						pTargetInst->NEW_GetPixelPosition(&kPos);
+						if (outX) *outX = kPos.x;
+						if (outY) *outY = kPos.y;
+						if (outVID) *outVID = rInfo.m_dwChrVID;
+						return true;
+					}
+				}
+				if (outX) *outX = rInfo.m_fX;
+				if (outY) *outY = rInfo.m_fY;
+				if (outVID) *outVID = rInfo.m_dwChrVID;
+				return true;
+			}
+		}
+
+		// 3. Map NPC table (<locale>/map/<mapname>_point.txt) loaded in m_AtlasNPCInfoVector
+		if (dwTargetNPCVnum > 0 && CPythonNonPlayer::InstancePtr())
+		{
+			const char* c_szTargetName = CPythonNonPlayer::Instance().GetMonsterName(dwTargetNPCVnum);
+			if (c_szTargetName && c_szTargetName[0] != '\0')
+			{
+				float bestDistSq = FLT_MAX;
+				bool bFound = false;
+				float bestX = 0.0f, bestY = 0.0f;
+
+				for (size_t i = 0; i < pAcc->m_AtlasNPCInfoVector.size(); ++i)
+				{
+					const TAtlasMarkInfo& rInfo = pAcc->m_AtlasNPCInfoVector[i];
+					if (rInfo.m_strText == c_szTargetName ||
+						strstr(rInfo.m_strText.c_str(), c_szTargetName) != NULL)
+					{
+						float dx = rInfo.m_fX - kMainPos.x;
+						float dy = rInfo.m_fY - kMainPos.y;
+						float dSq = dx * dx + dy * dy;
+						if (dSq < bestDistSq)
+						{
+							bestDistSq = dSq;
+							bestX = rInfo.m_fX;
+							bestY = rInfo.m_fY;
+							bFound = true;
+						}
+					}
+				}
+				if (bFound)
+				{
+					if (outX) *outX = bestX;
+					if (outY) *outY = bestY;
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+};
+
+extern "C" bool MobileTutorial_GetQuestTargetWorldPos(DWORD dwTargetNPCVnum, float* outX, float* outY, DWORD* outVID)
+{
+	return CMiniMapTutorialAccessor::GetTargetOrNPCWorldPos(dwTargetNPCVnum, outX, outY, outVID);
+}
 //martysama0134's fb0d8d5d0566583187a94f9a823b2075

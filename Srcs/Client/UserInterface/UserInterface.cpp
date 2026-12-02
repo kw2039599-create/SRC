@@ -86,8 +86,8 @@ bool __IS_TEST_SERVER_MODE__=false;
 // #include "PythonuiscriptlibManager.cpp"
 #endif
 
-#define ENABLE_PYLIB_CHECK
-#define ENABLE_MILES_CHECK
+//#define ENABLE_PYLIB_CHECK
+//#define ENABLE_MILES_CHECK
 // #define ENABLE_DAEMONPROTECTION
 
 #ifdef ENABLE_DAEMONPROTECTION
@@ -481,7 +481,7 @@ const std::string& ApplicationStringTable_GetString(DWORD dwID, LPCSTR szKey)
 	::GetCurrentDirectory(sizeof(szIniFileName), szIniFileName);
 	if(szIniFileName[lstrlen(szIniFileName)-1] != '\\')
 		strcat(szIniFileName, "\\");
-	strcat(szIniFileName, "metin2client.dat");
+	strcat(szIniFileName, "worldclient.dat");
 
 	strcpy(szLocale, LocaleService_GetLocalePath());
 	if(strnicmp(szLocale, "locale/", strlen("locale/")) == 0)
@@ -796,9 +796,9 @@ bool Main(HINSTANCE hInstance, LPSTR lpCmdLine)
 
 #ifdef _DEBUG
 	OpenConsoleWindow();
-	OpenLogFile(true); // true == uses syserr.txt and log.txt
+	OpenLogFile(true); // true == uses errlog.txt and log.txt
 #else
-	OpenLogFile(false); // false == uses syserr.txt only (no log.txt)
+	OpenLogFile(false); // false == uses errlog.txt only (no log.txt)
 #endif
 
 	static CLZO				lzo;
@@ -860,7 +860,7 @@ HANDLE CreateMetin2GameMutex()
 	sa.lpSecurityDescriptor	= NULL;
 	sa.bInheritHandle		= FALSE;
 
-	return CreateMutex(&sa, FALSE, "Metin2GameMutex");
+	return CreateMutex(&sa, FALSE, "WorldOnlineGameMutex");
 }
 
 void DestroyMetin2GameMutex(HANDLE hMutex)
@@ -891,15 +891,15 @@ void __PrintTimeStamp()
 {
 #ifdef	_DEBUG
 	if (__IS_TEST_SERVER_MODE__)
-		LogBoxf("METIN2 BINARY TEST DEBUG VERSION %s  ( MS C++ %d Compiled )", __TIMESTAMP__, _MSC_VER);
+		LogBoxf("WORLDONLINE BINARY TEST DEBUG VERSION %s  ( MS C++ %d Compiled )", __TIMESTAMP__, _MSC_VER);
 	else
-		LogBoxf("METIN2 BINARY DEBUG VERSION %s ( MS C++ %d Compiled )", __TIMESTAMP__, _MSC_VER);
+		LogBoxf("WORLDONLINE BINARY DEBUG VERSION %s ( MS C++ %d Compiled )", __TIMESTAMP__, _MSC_VER);
 
 #else
 	if (__IS_TEST_SERVER_MODE__)
-		LogBoxf("METIN2 BINARY TEST VERSION %s  ( MS C++ %d Compiled )", __TIMESTAMP__, _MSC_VER);
+		LogBoxf("WORLDONLINE BINARY TEST VERSION %s  ( MS C++ %d Compiled )", __TIMESTAMP__, _MSC_VER);
 	else
-		LogBoxf("METIN2 BINARY DISTRIBUTE VERSION %s ( MS C++ %d Compiled )", __TIMESTAMP__, _MSC_VER);
+		LogBoxf("WORLDONLINE BINARY DISTRIBUTE VERSION %s ( MS C++ %d Compiled )", __TIMESTAMP__, _MSC_VER);
 #endif
 }
 
@@ -918,7 +918,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 // --- PREVENT WINDOW STACKING ON TASKBAR ---
 	// Generate a unique ID using the current Process ID (which is always unique per instance)
 	WCHAR uniqueAppId[128];
-	swprintf_s(uniqueAppId, 128, L"Metin2.Client.Instance.%lu", GetCurrentProcessId());
+	swprintf_s(uniqueAppId, 128, L"WorldOnline.Client.Instance.%lu", GetCurrentProcessId());
 	
 	// Apply the unique ID to this specific process
 	#ifndef __ANDROID__

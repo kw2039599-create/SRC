@@ -89,7 +89,7 @@ PyObject * itemGetIconImage(PyObject * poSelf, PyObject * poArgs)
 //	if (CItemData::ITEM_TYPE_SKILLBOOK == pItemData->GetType())
 //	{
 //		char szItemName[64+1];
-//		_snprintf(szItemName, "d:/ymir work/ui/items/etc/book_%02d.sub", );
+//		_snprintf(szItemName, "d:/y2wk work/ui/items/etc/book_%02d.sub", );
 //		CGraphicImage * pImage = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer(szItemName);
 //	}
 
@@ -1139,7 +1139,7 @@ void initItem()
 		{ "IsRefineScroll",					itemIsRefineScroll,						METH_VARARGS },
 		{ "IsDetachScroll",					itemIsDetachScroll,						METH_VARARGS },
 		{ "IsKey",							itemIsKey,								METH_VARARGS },
-		{ "IsMetin",						itemIsMetin,							METH_VARARGS },
+		{ YMIR_STR("IsW2res"),						itemIsMetin,							METH_VARARGS },
 		{ "CanAddToQuickSlotItem",			itemCanAddToQuickSlotItem,				METH_VARARGS },
 
 		{ "Update",							itemUpdate,								METH_VARARGS },
@@ -1244,7 +1244,7 @@ void initItem()
 	PyModule_AddIntConstant(poModule, "ITEM_TYPE_TOOL",				CItemData::ITEM_TYPE_TOOL);
 	PyModule_AddIntConstant(poModule, "ITEM_TYPE_LOTTERY",			CItemData::ITEM_TYPE_LOTTERY);
 	PyModule_AddIntConstant(poModule, "ITEM_TYPE_ELK",				CItemData::ITEM_TYPE_ELK);
-	PyModule_AddIntConstant(poModule, "ITEM_TYPE_METIN",			CItemData::ITEM_TYPE_METIN);
+	PyModule_AddIntConstant(poModule, YMIR_STR("ITEM_TYPE_W2RES"),			CItemData::ITEM_TYPE_METIN);
 	PyModule_AddIntConstant(poModule, "ITEM_TYPE_CONTAINER",		CItemData::ITEM_TYPE_CONTAINER);
 	PyModule_AddIntConstant(poModule, "ITEM_TYPE_FISH",				CItemData::ITEM_TYPE_FISH);
 	PyModule_AddIntConstant(poModule, "ITEM_TYPE_ROD",				CItemData::ITEM_TYPE_ROD);
@@ -1369,8 +1369,8 @@ void initItem()
 	PyModule_AddIntConstant(poModule, "MATERIAL_DS_CHANGE_ATTR", CItemData::MATERIAL_DS_CHANGE_ATTR);
 #endif
 
-	PyModule_AddIntConstant(poModule, "METIN_NORMAL",				CItemData::METIN_NORMAL);
-	PyModule_AddIntConstant(poModule, "METIN_GOLD",					CItemData::METIN_GOLD);
+	PyModule_AddIntConstant(poModule, YMIR_STR("W2RES_NORMAL"),				CItemData::METIN_NORMAL);
+	PyModule_AddIntConstant(poModule, YMIR_STR("W2RES_GOLD"),					CItemData::METIN_GOLD);
 
 	PyModule_AddIntConstant(poModule, "LIMIT_NONE",					CItemData::LIMIT_NONE);
 	PyModule_AddIntConstant(poModule, "LIMIT_LEVEL",				CItemData::LIMIT_LEVEL);
@@ -1639,8 +1639,8 @@ void initItem()
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_TREE_PCT", CItemData::APPLY_ATTBONUS_TREE_PCT);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_BOSS", CItemData::APPLY_ATTBONUS_BOSS);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_BOSS_PCT", CItemData::APPLY_ATTBONUS_BOSS_PCT);
-	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_METIN", CItemData::APPLY_ATTBONUS_METIN);
-	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_METIN_PCT", CItemData::APPLY_ATTBONUS_METIN_PCT);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_ATTBONUS_W2RES"), CItemData::APPLY_ATTBONUS_METIN);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_ATTBONUS_W2RES_PCT"), CItemData::APPLY_ATTBONUS_METIN_PCT);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_CZ_PCT", CItemData::APPLY_ATTBONUS_CZ_PCT);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_HUMAN_PCT", CItemData::APPLY_ATTBONUS_HUMAN_PCT);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_MONSTER_PCT", CItemData::APPLY_ATTBONUS_MONSTER_PCT);

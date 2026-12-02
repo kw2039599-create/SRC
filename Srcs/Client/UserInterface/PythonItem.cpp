@@ -749,16 +749,16 @@ void CPythonItem::Destroy()
 void CPythonItem::Create()
 {
 	//Default
-	__RegisterEffect(DROP_ITEM_EFFECT_NORMAL, "d:/ymir work/effect/etc/dropitem/dropitem.mse");
+	__RegisterEffect(DROP_ITEM_EFFECT_NORMAL, YMIR_STR("d:/y2wk work/effect/etc/dropitem/dropitem.mse"));
 	
 	//Rare
-	__RegisterEffect(DROP_ITEM_EFFECT_RARE, "d:/ymir work/realis_effects/dropeffect/rare_green.mse");
+	__RegisterEffect(DROP_ITEM_EFFECT_RARE, YMIR_STR("d:/y2wk work/realis_effects/dropeffect/rare_green.mse"));
 	
 	//Epic
-	__RegisterEffect(DROP_ITEM_EFFECT_EPIC, "d:/ymir work/realis_effects/dropeffect/rare_pink.mse");
+	__RegisterEffect(DROP_ITEM_EFFECT_EPIC, YMIR_STR("d:/y2wk work/realis_effects/dropeffect/rare_pink.mse"));
 	
 	//Epic
-	__RegisterEffect(DROP_ITEM_EFFECT_LEGENARY, "d:/ymir work/realis_effects/dropeffect/rare_red.mse");
+	__RegisterEffect(DROP_ITEM_EFFECT_LEGENARY, YMIR_STR("d:/y2wk work/realis_effects/dropeffect/rare_red.mse"));
 }
 
 #ifdef ENABLE_DS_SET

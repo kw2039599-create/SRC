@@ -896,7 +896,7 @@ PyObject * grpSaveScreenShot(PyObject * poSelf, PyObject * poArgs)
 	char szPath[MAX_PATH + 256];
 	SHGetSpecialFolderPath(NULL, szPath, CSIDL_PERSONAL, TRUE);
 	//GetTempPath();
-	strcat(szPath, "\\METIN2\\");
+	strcat(szPath, "\\WorldOnline\\");
 
 	if (-1 == _access(szPath, 0))
 		if (!CreateDirectory(szPath, NULL))

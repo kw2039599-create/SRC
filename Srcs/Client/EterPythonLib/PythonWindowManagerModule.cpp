@@ -4,10 +4,53 @@
 #include "PythonGridSlotWindow.h"
 #include "PythonWindowManager.h"
 
+#ifdef __ANDROID__
+static bool ExtractAndroidRawPointer(PyObject* poArgs, int pos, uintptr_t* pOutPtr)
+{
+	if (!poArgs || !pOutPtr)
+		return false;
+	*pOutPtr = 0;
+	if (!PyTuple_Check(poArgs) || pos < 0 || pos >= PyTuple_Size(poArgs))
+		return false;
+	PyObject* poItem = PyTuple_GetItem(poArgs, pos);
+	if (!poItem || poItem == Py_None)
+		return false;
+
+	uintptr_t raw = 0;
+	if (PyInt_Check(poItem))
+	{
+		raw = (uintptr_t)PyInt_AS_LONG(poItem);
+	}
+	else if (PyLong_Check(poItem))
+	{
+		raw = (uintptr_t)PyLong_AsUnsignedLongLongMask(poItem);
+		if (PyErr_Occurred())
+			PyErr_Clear();
+	}
+	else
+	{
+		return false;
+	}
+
+	if (raw == 0 || raw == ~(uintptr_t)0)
+		return false;
+
+	*pOutPtr = raw;
+	return true;
+}
+#endif
+
 bool PyTuple_GetWindow(PyObject* poArgs, int pos, UI::CWindow ** ppRetWindow)
 {
 #ifdef __ANDROID__
-	return PyTuple_GetPointer(poArgs, pos, ppRetWindow);
+	uintptr_t ptr = 0;
+	if (!ExtractAndroidRawPointer(poArgs, pos, &ptr))
+	{
+		if (ppRetWindow) *ppRetWindow = nullptr;
+		return false;
+	}
+	*ppRetWindow = (UI::CWindow*)ptr;
+	return true;
 #else
 	int iHandle;
 	if (!PyTuple_GetInteger(poArgs, pos, &iHandle))
@@ -1268,8 +1311,8 @@ PyObject * wndMgrSetSlot(PyObject * poSelf, PyObject * poArgs)
 		return Py_BuildException();
 
 #ifdef __ANDROID__
-	long long iImageHandle = 0;
-	if (!PyTuple_GetLongLong(poArgs, 5, &iImageHandle))
+	uintptr_t iImageHandle = 0;
+	if (!ExtractAndroidRawPointer(poArgs, 5, &iImageHandle))
 		return Py_BuildException();
 #else
 	int iImageHandle;
@@ -1331,8 +1374,8 @@ PyObject * wndMgrSetSlotScale(PyObject * poSelf, PyObject * poArgs)
 		return Py_BuildException();
 
 #ifdef __ANDROID__
-	long long iImageHandle = 0;
-	if (!PyTuple_GetLongLong(poArgs, 5, &iImageHandle))
+	uintptr_t iImageHandle = 0;
+	if (!ExtractAndroidRawPointer(poArgs, 5, &iImageHandle))
 		return Py_BuildException();
 #else
 	int iImageHandle;
@@ -2861,7 +2904,14 @@ PyObject * wndMgrSetUnusableSlotOnTopWnd(PyObject * poSelf, PyObject * poArgs)
 bool PyTuple_GetImageInstanceEx(PyObject* poArgs, int pos, CGraphicImageInstance** ppRetImageInstance)
 {
 #ifdef __ANDROID__
-	return PyTuple_GetPointer(poArgs, pos, ppRetImageInstance);
+	uintptr_t ptr = 0;
+	if (!ExtractAndroidRawPointer(poArgs, pos, &ptr))
+	{
+		if (ppRetImageInstance) *ppRetImageInstance = nullptr;
+		return false;
+	}
+	*ppRetImageInstance = (CGraphicImageInstance*)ptr;
+	return true;
 #else
 	int handle;
 

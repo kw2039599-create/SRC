@@ -4,7 +4,7 @@
 #include "GrpSubImage.h"
 #include "ResourceManager.h"
 
-char CGraphicSubImage::m_SearchPath[256] = "D:/Ymir Work/UI/";
+char CGraphicSubImage::m_SearchPath[256] = ""; static bool s_bInitSubImgPath = (CGraphicSubImage::SetSearchPath(YMIR_STR("D:/Y2wk Work/UI/")), true);
 
 CGraphicSubImage::TType CGraphicSubImage::Type()
 {

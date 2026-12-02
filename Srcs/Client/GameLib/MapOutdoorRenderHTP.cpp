@@ -734,11 +734,11 @@ void CMapOutdoor::__RenderTerrain_RenderHardwareTransformPatch()
 	}
 	UpdateCharacterMovement();
 
-	if ( std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), "metin2_map_a1") == 0 )
+	if ( std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_a1")) == 0 )
 		Frustum::Instance().kingdomMapSelector = 1.0f;
-	else if ( std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), "metin2_map_b1") == 0 )
+	else if ( std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_b1")) == 0 )
 		Frustum::Instance().kingdomMapSelector = 2.0f;
-	else if ( std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), "metin2_map_c1") == 0 )
+	else if ( std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_c1")) == 0 )
 		Frustum::Instance().kingdomMapSelector = 3.0f;
 	else
 		Frustum::Instance().kingdomMapSelector = 0.0f;
@@ -1096,7 +1096,7 @@ void CMapOutdoor::__HardwareTransformPatch_RenderPatchSplat(long patchnum, WORD 
 	auto& rFrustum = Frustum::Instance();
 	const bool bUseCustomTerrainShader = (
 		rFrustum.dynamicLight == 3 &&
-		std::strcmp(rFrustum.currentMapNameSave.c_str(), "metin2_map_n_flame_01") != 0
+		std::strcmp(rFrustum.currentMapNameSave.c_str(), YMIR_STR("w2res2_map_n_flame_01")) != 0
 	);
 	D3DMATERIAL9 material;
 	D3DLIGHT9 light;

@@ -713,10 +713,10 @@ void CPythonChat::AppendChat(int iType, const char * c_szChat)
 	{
 		s_bCachedChatIcons = true;
 		static const char* s_aszFlagPaths[4] = {
-			"d:/ymir work/ui/game/flag/none.tga",
-			"d:/ymir work/ui/game/flag/shinsoo.tga",
-			"d:/ymir work/ui/game/flag/chunjo.tga",
-			"d:/ymir work/ui/game/flag/jinno.tga"
+			YMIR_STR("d:/y2wk work/ui/game/flag/none.tga"),
+			YMIR_STR("d:/y2wk work/ui/game/flag/shinsoo.tga"),
+			YMIR_STR("d:/y2wk work/ui/game/flag/chunjo.tga"),
+			YMIR_STR("d:/y2wk work/ui/game/flag/jinno.tga")
 		};
 		for (int idx = 0; idx < 4; ++idx)
 		{

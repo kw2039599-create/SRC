@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 //MOBILE
 #if defined(__ANDROID__) || defined(__APPLE__)
@@ -33,7 +33,7 @@
 #define /* @author: Owsap */ ENABLE_GAME_OPTION_ESCAPE // Game Option (Escape)
 
 #define NEW_PET_SYSTEM
-#define ENABLE_PET_ATTR_DETERMINE					//Tr Yeni Pet Güncellemesi
+#define ENABLE_PET_ATTR_DETERMINE					//Tr Yeni Pet G�ncellemesi
 #define ENABLE_MELEY_LAIR_DUNGEON
 #ifdef ENABLE_MELEY_LAIR_DUNGEON
 	#define MELEY_LAIR_DUNGEON_STATUE 6118
@@ -77,7 +77,9 @@
 #define ENABLE_SLOT_WINDOW_EX
 #define ENABLE_TEXT_LEVEL_REFRESH
 #define ENABLE_USE_COSTUME_ATTR
+#if !defined(ANDROID) && !defined(__ANDROID__) && !defined(__APPLE__)
 #define ENABLE_DISCORD_RPC
+#endif
 #define ENABLE_PET_SYSTEM_EX
 #define ENABLE_LOCALE_EX
 //#define ENABLE_NO_DSS_QUALIFICATION
@@ -171,15 +173,15 @@
 
 ////////////////////////////////////////////////////////////////////////////
 /* JTX | MR WOLF  --->  WORK START
-⠀⠀⠀⠀⠀⣀⣠⣤⣤⣤⣤⣄⣀⠀⠀⠀⠀⠀
-⠀⠀⢀⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⡀⠀⠀                   _  __
-⠀⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠟⢿⣿⣷⡀⠀		            | |/ _|
-⣸⣿⣿⣿⣿⣿⣿⣿⣿⣿⠟⠁⠀⣴⢿⣿⣧⠀	  __      _____ | | |_
-⣿⣿⣿⣿⣿⡿⠛⣩⠍⠀⠀⠀⠐⠉⢠⣿⣿⡇    \ \ /\ / / _ \| |  _|
-⣿⡿⠛⠋⠉⠀⠀⠀⠀⠀⠀⠀⠀⢠⣿⣿⣿⣿     \ V  V / (_) | | |
-⢹⣿⣤⠄⠀⠀⠀⠀⠀⠀⠀⠀⢠⣿⣿⣿⣿⡏      \_/\_/ \___/|_|_|
-⠀⠻⡏⠀⠀⠀⠀⠀⠀⠀⠀⠀⢿⣿⣿⣿⠟⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢻⠟⠁⠀⠀⠀
+??????????????????
+??????????????????                   _  __
+??????????????????		            | |/ _|
+??????????????????	  __      _____ | | |_
+??????????????????    \ \ /\ / / _ \| |  _|
+??????????????????     \ V  V / (_) | | |
+??????????????????      \_/\_/ \___/|_|_|
+??????????????????
+???????????????????
 */
 
 #ifndef ENABLE_OPENGL
@@ -303,7 +305,7 @@
 #define WJ_COMBAT_ZONE_HIDE_INFO_USER // Disable if you want for people can see names of players, align, level in map, target, minimap name etc.
 #define ENABLE_MINI_WINDOW_SYSTEM // Mini Window & Always on Top System
 
-#define ENABLE_MESSENGER_RENEWAL							// Resmi Gelişmiş Mesaj Sistemi
+#define ENABLE_MESSENGER_RENEWAL							// Resmi Gelismis Mesaj Sistemi
 #if defined(ENABLE_MESSENGER_RENEWAL)
 	#define ENABLE_COMMUNITY_GUILD_RENEWAL					// Community lonca sekmesi uye listesi / konum
 #endif

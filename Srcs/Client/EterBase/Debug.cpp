@@ -201,7 +201,7 @@ void TraceError(const char* c_szFormat, ...)
 
 	char szBuf[DEBUG_STRING_MAX_LEN+2];
 
-	strncpy(szBuf, "SYSERR: ", DEBUG_STRING_MAX_LEN);
+	strncpy(szBuf, "ERRLOG: ", DEBUG_STRING_MAX_LEN);
 	int len = strlen(szBuf);
 
 	va_list args;
@@ -306,7 +306,7 @@ void LogFilef(const char * c_szMessage, ...)
 void OpenLogFile(bool bUseLogFIle)
 {
 #ifndef _DISTRIBUTE
-	freopen("syserr.txt", "w", stderr);
+	freopen("errlog.txt", "w", stderr);
 
 	if (bUseLogFIle)
 	{

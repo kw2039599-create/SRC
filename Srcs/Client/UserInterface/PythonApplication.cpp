@@ -1425,7 +1425,7 @@ void CPythonApplication::Loop()
 				}
 			}
 		}
-		Tracen("Metin2 Mobile: First app.Loop() intercepted cleanly, entering frame render loop.");
+		Tracen("WorldOnline Mobile: First app.Loop() intercepted cleanly, entering frame render loop.");
 		return;
 	}
 	Process();
@@ -1788,8 +1788,8 @@ bool CPythonApplication::Create(PyObject * poSelf, const char * c_szName, int wi
 
 
 	// SphereMap
-	CGrannyMaterial::CreateSphereMap(0, "d:/ymir work/special/spheremap.jpg");
-	CGrannyMaterial::CreateSphereMap(1, "d:/ymir work/special/spheremap01.jpg");
+	CGrannyMaterial::CreateSphereMap(0, YMIR_STR("d:/y2wk work/special/spheremap.jpg"));
+	CGrannyMaterial::CreateSphereMap(1, YMIR_STR("d:/y2wk work/special/spheremap01.jpg"));
 
 #ifdef __ANDROID__
 	extern int g_AndroidScreenWidth;

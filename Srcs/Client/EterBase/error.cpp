@@ -30,7 +30,7 @@ void make_minidump(EXCEPTION_POINTERS* e)
 	std::ostringstream timefmt;
 	timefmt << std::put_time(std::localtime(&t), "%Y%m%d_%H%M%S");
 	// filename
-	std::string filename = folder + "\\"s + "metin2client_"s + std::to_string(METIN2_GET_VERSION()) + "_"s + timefmt.str() + ".dmp";
+	std::string filename = folder + "\\"s + "worldclient_"s + std::to_string(METIN2_GET_VERSION()) + "_"s + timefmt.str() + ".dmp";
 
 	auto hFile = CreateFileA(filename.c_str(), GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
 	if (hFile == INVALID_HANDLE_VALUE)

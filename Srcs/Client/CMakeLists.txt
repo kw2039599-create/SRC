@@ -3,10 +3,10 @@ project("WorldOnline")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -g0 -fvisibility=hidden -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-stack-protector -fsigned-char -fms-extensions -fno-autolink -ferror-limit=0 -Wno-pragma-pack -Wno-invalid-token-paste -Wno-register")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include \"${CMAKE_CURRENT_SOURCE_DIR}/EterBase/ObfStr.h\" -O3 -g0 -fvisibility=hidden -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-stack-protector -fsigned-char -fms-extensions -fno-autolink -ferror-limit=0 -Wno-pragma-pack -Wno-invalid-token-paste -Wno-register")
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O3 -g0 -fvisibility=hidden -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-stack-protector -fsigned-char -fms-extensions -fno-autolink -ferror-limit=0 -Wno-pragma-pack -Wno-invalid-token-paste")
 set(CMAKE_C_FLAGS_DEBUG "-O3 -g0 -fvisibility=hidden -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-stack-protector" CACHE STRING "" FORCE)
-set(CMAKE_CXX_FLAGS_DEBUG "-O3 -g0 -fvisibility=hidden -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-stack-protector" CACHE STRING "" FORCE)
+set(CMAKE_CXX_FLAGS_DEBUG "-include \"${CMAKE_CURRENT_SOURCE_DIR}/EterBase/ObfStr.h\" -O3 -g0 -fvisibility=hidden -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-stack-protector" CACHE STRING "" FORCE)
 add_compile_options(-O3 -g0 -fvisibility=hidden -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-stack-protector)
 
 add_definitions(-DENABLE_OPENGL)

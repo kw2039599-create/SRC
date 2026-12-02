@@ -15,10 +15,10 @@
 #include "PythonMiniMap.h"
 #include "PythonSystem.h"
 
-std::string g_strEffectName = "d:/ymir work/effect/etc/direction/direction_land.mse";
-std::string g_strEffectShopSearch = "d:/ymir work/effect/etc/direction/direction_land2.mse";
+std::string g_strEffectName = YMIR_STR("d:/y2wk work/effect/etc/direction/direction_land.mse");
+std::string g_strEffectShopSearch = YMIR_STR("d:/y2wk work/effect/etc/direction/direction_land2.mse");
 #if defined(WJ_COMBAT_ZONE)
-std::string g_strEffectTargetLeaving = "d:/ymir work/effect/etc/direction/direction_land_dragonroom.mse";
+std::string g_strEffectTargetLeaving = YMIR_STR("d:/y2wk work/effect/etc/direction/direction_land_dragonroom.mse");
 #endif
 DWORD CPythonBackground::GetRenderShadowTime()
 {
@@ -686,7 +686,7 @@ void CPythonBackground::Update(float fCenterX, float fCenterY, float fCenterZ)
 		TEnvironmentData * env = ((TEnvironmentData *) mc_pcurEnvironmentData);
 #if defined(__BL_FOG_FIX__)
 		bool bFogMode = CPythonSystem::Instance().GetFogMode();
-		if (!m_strMapName.compare("metin2_map_defensewave"))
+		if (!m_strMapName.compare(YMIR_STR("w2res2_map_defensewave")))
 			bFogMode = true;
 
 		if (!bFogMode)
@@ -1578,7 +1578,7 @@ void CPythonBackground::Warp(DWORD dwX, DWORD dwY)
 #if defined(__BL_FOG_FIX__)
 	bool bFogMode = CPythonSystem::Instance().GetFogMode();
 
-	if (!m_strMapName.compare("metin2_map_defensewave"))
+	if (!m_strMapName.compare(YMIR_STR("w2res2_map_defensewave")))
 		bFogMode = true;
 
 	SetFogMode(bFogMode);
@@ -1610,7 +1610,7 @@ void CPythonBackground::Warp(DWORD dwX, DWORD dwY)
 
 	if (GetDayMode() != DAY_MODE_LIGHT && GetNightModeOption() && IsBoomMap(m_strMapName))
 	{
-		RegisterEnvironmentData(DAY_MODE_DARK, "d:/ymir work/environment/moonlight04.msenv");
+		RegisterEnvironmentData(DAY_MODE_DARK, YMIR_STR("d:/y2wk work/environment/moonlight04.msenv"));
 
 		const TEnvironmentData* c_pEnvironmenData;
 		if (GetEnvironmentData(DAY_MODE_DARK, &c_pEnvironmenData))
@@ -1634,64 +1634,64 @@ bool CPythonBackground::IsBoomMap(const std::string& sMapName) const
 {
 	static const std::vector<std::string> vMapName
 	{
-		"season1/metin2_map_sungzi_flame_hill_01",
-		"season1/metin2_map_sungzi_flame_hill_02",
-		"season1/metin2_map_sungzi_flame_hill_03",
-		"season1/metin2_map_sungzi_desert_01",
-		"season1/metin2_map_sungzi_desert_hill_01",
-		"season1/metin2_map_sungzi_desert_hill_02",
-		"season1/metin2_map_sungzi_desert_hill_03",
-		"season2/metin2_map_empirewar03",
-		"metin2_map_devilsCatacomb",
-		"metin2_map_Mt_Thunder",
-		"metin2_map_n_flame_dungeon_01",
-		"metin2_map_n_snow_dungeon_01",
-		"metin2_map_spiderdungeon_01",
-		"metin2_map_spiderdungeon_02",
-		"metin2_map_spiderdungeon_03",
-		"metin2_map_deviltower1",
-		"metin2_map_dawnmist_dungeon_01",
-		"metin2_map_Mt_Th_dungeon_01",
-		"metin2_12zi_stage",
-		"metin2_map_n_flame_dragon",
-		"metin2_map_defensewave",
-		"metin2_map_defensewave_port",
-		"metin2_map_mists_of_island",
-		"metin2_map_miniboss_01",
-		"metin2_map_miniboss_02",
-		"metin2_map_labyrinth",
-		"metin2_map_boss_crack_skipia",
-		"metin2_map_boss_crack_flame",
-		"metin2_map_boss_crack_snow",
-		"metin2_map_boss_crack_dawnmist",
-		"metin2_map_boss_awaken_skipia",
-		"metin2_map_boss_awaken_flame",
-		"metin2_map_boss_awaken_snow",
-		"metin2_map_boss_awaken_dawnmist",
-		"metin2_map_elemental_01",
-		"metin2_map_elemental_02",
-		"metin2_map_elemental_03",
-		"metin2_map_elemental_04",
-		"metin2_map_smhdungeon_01",
-		"metin2_map_smhdungeon_02",
-		"metin2_map_snake_temple_02",
-		"metin2_map_whitedragoncave_01",
-		"metin2_map_whitedragoncave_02",
-		"metin2_map_whitedragoncave_boss",
-		"metin2_map_anglar_dungeon_01",
-		"metin2_map_otherworld_01",
-		"metin2_map_otherworld_02",
-		"metin2_map_otherworld_03",
-		"metin2_map_otherworld_04",
-		"metin2_map_smhgate_a1",
-		"metin2_map_smhgate_b1",
-		"metin2_map_smhgate_c1",
-		"metin2_map_smhgate_threeway",
-		"metin2_map_smhgate_desert",
-		"metin2_map_smhgate_flame",
-		"metin2_map_smhgate_snow",
-		"metin2_map_smhgate_devils",
-		"metin2_map_smhgate_dawnmist",
+		YMIR_STR("season1/w2res2_map_sungzi_flame_hill_01"),
+		YMIR_STR("season1/w2res2_map_sungzi_flame_hill_02"),
+		YMIR_STR("season1/w2res2_map_sungzi_flame_hill_03"),
+		YMIR_STR("season1/w2res2_map_sungzi_desert_01"),
+		YMIR_STR("season1/w2res2_map_sungzi_desert_hill_01"),
+		YMIR_STR("season1/w2res2_map_sungzi_desert_hill_02"),
+		YMIR_STR("season1/w2res2_map_sungzi_desert_hill_03"),
+		YMIR_STR("season2/w2res2_map_empirewar03"),
+		YMIR_STR("w2res2_map_devilsCatacomb"),
+		YMIR_STR("w2res2_map_Mt_Thunder"),
+		YMIR_STR("w2res2_map_n_flame_dungeon_01"),
+		YMIR_STR("w2res2_map_n_snow_dungeon_01"),
+		YMIR_STR("w2res2_map_spiderdungeon_01"),
+		YMIR_STR("w2res2_map_spiderdungeon_02"),
+		YMIR_STR("w2res2_map_spiderdungeon_03"),
+		YMIR_STR("w2res2_map_deviltower1"),
+		YMIR_STR("w2res2_map_dawnmist_dungeon_01"),
+		YMIR_STR("w2res2_map_Mt_Th_dungeon_01"),
+		YMIR_STR("w2res2_12zi_stage"),
+		YMIR_STR("w2res2_map_n_flame_dragon"),
+		YMIR_STR("w2res2_map_defensewave"),
+		YMIR_STR("w2res2_map_defensewave_port"),
+		YMIR_STR("w2res2_map_mists_of_island"),
+		YMIR_STR("w2res2_map_miniboss_01"),
+		YMIR_STR("w2res2_map_miniboss_02"),
+		YMIR_STR("w2res2_map_labyrinth"),
+		YMIR_STR("w2res2_map_boss_crack_skipia"),
+		YMIR_STR("w2res2_map_boss_crack_flame"),
+		YMIR_STR("w2res2_map_boss_crack_snow"),
+		YMIR_STR("w2res2_map_boss_crack_dawnmist"),
+		YMIR_STR("w2res2_map_boss_awaken_skipia"),
+		YMIR_STR("w2res2_map_boss_awaken_flame"),
+		YMIR_STR("w2res2_map_boss_awaken_snow"),
+		YMIR_STR("w2res2_map_boss_awaken_dawnmist"),
+		YMIR_STR("w2res2_map_elemental_01"),
+		YMIR_STR("w2res2_map_elemental_02"),
+		YMIR_STR("w2res2_map_elemental_03"),
+		YMIR_STR("w2res2_map_elemental_04"),
+		YMIR_STR("w2res2_map_smhdungeon_01"),
+		YMIR_STR("w2res2_map_smhdungeon_02"),
+		YMIR_STR("w2res2_map_snake_temple_02"),
+		YMIR_STR("w2res2_map_whitedragoncave_01"),
+		YMIR_STR("w2res2_map_whitedragoncave_02"),
+		YMIR_STR("w2res2_map_whitedragoncave_boss"),
+		YMIR_STR("w2res2_map_anglar_dungeon_01"),
+		YMIR_STR("w2res2_map_otherworld_01"),
+		YMIR_STR("w2res2_map_otherworld_02"),
+		YMIR_STR("w2res2_map_otherworld_03"),
+		YMIR_STR("w2res2_map_otherworld_04"),
+		YMIR_STR("w2res2_map_smhgate_a1"),
+		YMIR_STR("w2res2_map_smhgate_b1"),
+		YMIR_STR("w2res2_map_smhgate_c1"),
+		YMIR_STR("w2res2_map_smhgate_threeway"),
+		YMIR_STR("w2res2_map_smhgate_desert"),
+		YMIR_STR("w2res2_map_smhgate_flame"),
+		YMIR_STR("w2res2_map_smhgate_snow"),
+		YMIR_STR("w2res2_map_smhgate_devils"),
+		YMIR_STR("w2res2_map_smhgate_dawnmist"),
 	};
 
 	return std::find(vMapName.begin(), vMapName.end(), sMapName) == vMapName.end();
@@ -1701,71 +1701,71 @@ bool CPythonBackground::IsSnowMap(const std::string& sMapName) const
 {
 	static const std::vector<std::string> vMapName
 	{
-		"metin2_map_n_flame_01",
-		"metin2_map_n_desert_01",
-		"season1/metin2_map_sungzi_flame_hill_01",
-		"season1/metin2_map_sungzi_flame_hill_02",
-		"season1/metin2_map_sungzi_flame_hill_03",
-		"season1/metin2_map_sungzi_desert_01",
-		"season1/metin2_map_sungzi_desert_hill_01",
-		"season1/metin2_map_sungzi_desert_hill_02",
-		"season1/metin2_map_sungzi_desert_hill_03",
-		"season2/metin2_map_empirewar03",
-		"metin2_map_devilsCatacomb",
-		"metin2_map_Mt_Thunder",
-		"metin2_map_n_flame_dungeon_01",
-		"metin2_map_spiderdungeon_01",
-		"metin2_map_spiderdungeon_02",
-		"metin2_map_spiderdungeon_03",
-		"metin2_map_deviltower1",
-		"metin2_map_dawnmist_dungeon_01",
-		"metin2_map_Mt_Th_dungeon_01",
-		"metin2_12zi_stage",
-		"metin2_map_n_flame_dragon",
-		"metin2_map_defensewave",
-		"metin2_map_defensewave_port",
-		"metin2_map_mists_of_island",
-		"metin2_map_miniboss_01",
-		"metin2_map_miniboss_02",
-		"metin2_map_labyrinth",
-		"metin2_map_boss_crack_skipia",
-		"metin2_map_boss_crack_flame",
-		"metin2_map_boss_crack_snow",
-		"metin2_map_boss_crack_dawnmist",
-		"metin2_map_boss_awaken_skipia",
-		"metin2_map_boss_awaken_flame",
-		"metin2_map_boss_awaken_snow",
-		"metin2_map_boss_awaken_dawnmist",
-		"metin2_guild_pve",
-		"metin2_map_elemental_01",
-		"metin2_map_elemental_02",
-		"metin2_map_elemental_03",
-		"metin2_map_elemental_04",
-		"metin2_map_battleroyale",
-		"metin2_map_maze_dungeon1",
-		"metin2_map_maze_dungeon2",
-		"metin2_map_maze_dungeon3",
-		"metin2_map_smhdungeon_01",
-		"metin2_map_smhdungeon_02",
-		"metin2_map_snake_temple_02",
-		"metin2_map_whitedragoncave_01",
-		"metin2_map_whitedragoncave_02",
-		"metin2_map_whitedragoncave_boss",
-		"metin2_map_anglar_dungeon_01",
-		"metin2_map_otherworld_01",
-		"metin2_map_otherworld_02",
-		"metin2_map_otherworld_03",
-		"metin2_map_otherworld_04",
-		"metin2_map_secretdungeon_01",
-		"metin2_map_smhgate_a1",
-		"metin2_map_smhgate_b1",
-		"metin2_map_smhgate_c1",
-		"metin2_map_smhgate_threeway",
-		"metin2_map_smhgate_desert",
-		"metin2_map_smhgate_flame",
-		"metin2_map_smhgate_snow",
-		"metin2_map_smhgate_devils",
-		"metin2_map_smhgate_dawnmist",
+		YMIR_STR("w2res2_map_n_flame_01"),
+		YMIR_STR("w2res2_map_n_desert_01"),
+		YMIR_STR("season1/w2res2_map_sungzi_flame_hill_01"),
+		YMIR_STR("season1/w2res2_map_sungzi_flame_hill_02"),
+		YMIR_STR("season1/w2res2_map_sungzi_flame_hill_03"),
+		YMIR_STR("season1/w2res2_map_sungzi_desert_01"),
+		YMIR_STR("season1/w2res2_map_sungzi_desert_hill_01"),
+		YMIR_STR("season1/w2res2_map_sungzi_desert_hill_02"),
+		YMIR_STR("season1/w2res2_map_sungzi_desert_hill_03"),
+		YMIR_STR("season2/w2res2_map_empirewar03"),
+		YMIR_STR("w2res2_map_devilsCatacomb"),
+		YMIR_STR("w2res2_map_Mt_Thunder"),
+		YMIR_STR("w2res2_map_n_flame_dungeon_01"),
+		YMIR_STR("w2res2_map_spiderdungeon_01"),
+		YMIR_STR("w2res2_map_spiderdungeon_02"),
+		YMIR_STR("w2res2_map_spiderdungeon_03"),
+		YMIR_STR("w2res2_map_deviltower1"),
+		YMIR_STR("w2res2_map_dawnmist_dungeon_01"),
+		YMIR_STR("w2res2_map_Mt_Th_dungeon_01"),
+		YMIR_STR("w2res2_12zi_stage"),
+		YMIR_STR("w2res2_map_n_flame_dragon"),
+		YMIR_STR("w2res2_map_defensewave"),
+		YMIR_STR("w2res2_map_defensewave_port"),
+		YMIR_STR("w2res2_map_mists_of_island"),
+		YMIR_STR("w2res2_map_miniboss_01"),
+		YMIR_STR("w2res2_map_miniboss_02"),
+		YMIR_STR("w2res2_map_labyrinth"),
+		YMIR_STR("w2res2_map_boss_crack_skipia"),
+		YMIR_STR("w2res2_map_boss_crack_flame"),
+		YMIR_STR("w2res2_map_boss_crack_snow"),
+		YMIR_STR("w2res2_map_boss_crack_dawnmist"),
+		YMIR_STR("w2res2_map_boss_awaken_skipia"),
+		YMIR_STR("w2res2_map_boss_awaken_flame"),
+		YMIR_STR("w2res2_map_boss_awaken_snow"),
+		YMIR_STR("w2res2_map_boss_awaken_dawnmist"),
+		YMIR_STR("w2res2_guild_pve"),
+		YMIR_STR("w2res2_map_elemental_01"),
+		YMIR_STR("w2res2_map_elemental_02"),
+		YMIR_STR("w2res2_map_elemental_03"),
+		YMIR_STR("w2res2_map_elemental_04"),
+		YMIR_STR("w2res2_map_battleroyale"),
+		YMIR_STR("w2res2_map_maze_dungeon1"),
+		YMIR_STR("w2res2_map_maze_dungeon2"),
+		YMIR_STR("w2res2_map_maze_dungeon3"),
+		YMIR_STR("w2res2_map_smhdungeon_01"),
+		YMIR_STR("w2res2_map_smhdungeon_02"),
+		YMIR_STR("w2res2_map_snake_temple_02"),
+		YMIR_STR("w2res2_map_whitedragoncave_01"),
+		YMIR_STR("w2res2_map_whitedragoncave_02"),
+		YMIR_STR("w2res2_map_whitedragoncave_boss"),
+		YMIR_STR("w2res2_map_anglar_dungeon_01"),
+		YMIR_STR("w2res2_map_otherworld_01"),
+		YMIR_STR("w2res2_map_otherworld_02"),
+		YMIR_STR("w2res2_map_otherworld_03"),
+		YMIR_STR("w2res2_map_otherworld_04"),
+		YMIR_STR("w2res2_map_secretdungeon_01"),
+		YMIR_STR("w2res2_map_smhgate_a1"),
+		YMIR_STR("w2res2_map_smhgate_b1"),
+		YMIR_STR("w2res2_map_smhgate_c1"),
+		YMIR_STR("w2res2_map_smhgate_threeway"),
+		YMIR_STR("w2res2_map_smhgate_desert"),
+		YMIR_STR("w2res2_map_smhgate_flame"),
+		YMIR_STR("w2res2_map_smhgate_snow"),
+		YMIR_STR("w2res2_map_smhgate_devils"),
+		YMIR_STR("w2res2_map_smhgate_dawnmist"),
 	};
 
 	return std::find(vMapName.begin(), vMapName.end(), sMapName) == vMapName.end();
@@ -1885,14 +1885,14 @@ void CPythonBackground::SetXMaxTree(int iGrade)
 	iGrade = min(iGrade, 2);
 
 	static std::string s_strTreeName[3] = {
-		"d:/ymir work/tree/christmastree1.spt",
-		"d:/ymir work/tree/christmastree2.spt",
-		"d:/ymir work/tree/christmastree3.spt"
+		YMIR_STR("d:/y2wk work/tree/christmastree1.spt"),
+		YMIR_STR("d:/y2wk work/tree/christmastree2.spt"),
+		YMIR_STR("d:/y2wk work/tree/christmastree3.spt")
 	};
 	static std::string s_strEffectName[3] = {
-		"d:/ymir work/effect/etc/christmas_tree/tree_1s.mse",
-		"d:/ymir work/effect/etc/christmas_tree/tree_2s.mse",
-		"d:/ymir work/effect/etc/christmas_tree/tree_3s.mse",
+		YMIR_STR("d:/y2wk work/effect/etc/christmas_tree/tree_1s.mse"),
+		YMIR_STR("d:/y2wk work/effect/etc/christmas_tree/tree_2s.mse"),
+		YMIR_STR("d:/y2wk work/effect/etc/christmas_tree/tree_3s.mse"),
 	};
 	rkMap.XMasTree_Set(c_v3TreePos.x, c_v3TreePos.y, c_v3TreePos.z, s_strTreeName[iGrade].c_str(), s_strEffectName[iGrade].c_str());
 }

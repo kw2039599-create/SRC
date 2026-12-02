@@ -751,7 +751,7 @@ void CPythonTextTail::RegisterCharacterTextTail(DWORD dwGuildID, DWORD dwVirtual
 			{
 				pTextTail->pCombatZoneRankInstance = CGraphicImageInstance::New();
 				char c_pszRank[256];
-				sprintf(c_pszRank, "d:/ymir work/effect/etc/ranking_battle/ranker_%d.tga", iCombatZoneRankID);
+				sprintf(c_pszRank, YMIR_STR("d:/y2wk work/effect/etc/ranking_battle/ranker_%d.tga"), iCombatZoneRankID);
 				pTextTail->pCombatZoneRankInstance->SetImagePointer((CGraphicImage*)CResourceManager::Instance().GetResourcePointer(c_pszRank));
 			}
 			break;

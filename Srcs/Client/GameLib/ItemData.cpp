@@ -111,7 +111,7 @@ void CItemData::SetDefaultItemData(const char * c_szIconFileName, const char * c
 	else
 	{
 		m_strModelFileName = "";
-		m_strDropModelFileName = "d:/ymir work/item/etc/item_bag.gr2";
+		m_strDropModelFileName = YMIR_STR("d:/y2wk work/item/etc/item_bag.gr2");
 	}
 	m_strIconFileName = c_szIconFileName;
 

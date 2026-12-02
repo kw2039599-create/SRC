@@ -16,14 +16,14 @@ void CMapOutdoor::LoadWaterTexture()
 	char buf[256];
 	for (int i = 0; i < 30; ++i)
 	{
-		if (std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), "metin2_map_n_flame_dungeon_01") == 0 ||
-			std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), "metin2_map_n_flame_01") == 0)
+		if (std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_n_flame_dungeon_01")) == 0 ||
+			std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_n_flame_01")) == 0)
 		{
-			sprintf(buf, "d:/ymir Work/special/lava/%02d.dds", i + 1);
+			sprintf(buf, YMIR_STR("d:/y2wk Work/special/lava/%02d.dds"), i + 1);
 		}
 		else
 		{
-			sprintf(buf, "d:/ymir Work/special/water/%02d.dds", i + 1);
+			sprintf(buf, YMIR_STR("d:/y2wk Work/special/water/%02d.dds"), i + 1);
 		}
 
 		m_WaterInstances[i].SetImagePointer((CGraphicImage*)CResourceManager::Instance().GetResourcePointer(buf));

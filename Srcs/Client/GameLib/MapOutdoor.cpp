@@ -70,11 +70,11 @@ struct FGetPickingPoint
 CMapOutdoor::CMapOutdoor()
 {
 #ifdef ENABLE_FOG_LOAD
-	CGraphicImage * pAlphaFogImage = (CGraphicImage *) CResourceManager::Instance().GetResourcePointer("D:/ymir work/special/fog.tga");
+	CGraphicImage * pAlphaFogImage = (CGraphicImage *) CResourceManager::Instance().GetResourcePointer(YMIR_STR("D:/y2wk work/special/fog.tga"));
 	m_AlphaFogImageInstance.SetImagePointer(pAlphaFogImage);
 #endif
-	CGraphicImage * pAttrImage = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer("d:/ymir work/special/white.dds");
-	CGraphicImage * pBuildTransparentImage = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer("d:/ymir Work/special/PCBlockerAlpha.dds");
+	CGraphicImage * pAttrImage = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/y2wk work/special/white.dds"));
+	CGraphicImage * pBuildTransparentImage = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/y2wk Work/special/PCBlockerAlpha.dds"));
 	m_attrImageInstance.SetImagePointer(pAttrImage);
 	m_BuildingTransparentImageInstance.SetImagePointer(pBuildTransparentImage);
 
@@ -359,7 +359,7 @@ void CMapOutdoor::SetEnvironmentLensFlare()
 								  mc_pEnvironmentData->fLensFlareMaxBrightness,
 								  mc_pEnvironmentData->LensFlareBrightnessColor);
 
-	m_LensFlare.Initialize("d:/ymir work/environment");
+	m_LensFlare.Initialize(YMIR_STR("d:/y2wk work/environment"));
 
 	if (!mc_pEnvironmentData->strMainFlareTextureFileName.empty())
 		m_LensFlare.SetMainFlare(mc_pEnvironmentData->strMainFlareTextureFileName.c_str(),

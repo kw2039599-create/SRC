@@ -1,4 +1,4 @@
-﻿/*
+/*
 * CSpeedTreeForestDirectX8 Class
 *
 * (c) 2003 IDV, Inc.
@@ -669,7 +669,7 @@ void CSpeedTreeForestDirectX8::Render2(unsigned long ulRenderBitVector)
 			pInstance->RenderBranchesShadow();
 		}
 
-		if (std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), "metin2_map_dawnmist_dungeon_01") != 0)
+		if (std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_dawnmist_dungeon_01")) != 0)
 		{
 			pMainTree->SetupFrondForTreeType();
 
@@ -714,8 +714,8 @@ void CSpeedTreeForestDirectX8::Render2(unsigned long ulRenderBitVector)
 	STATEMANAGER.SetVertexShader((LPDIRECT3DVERTEXSHADER9)NULL); // Updated cast
 	//STATEMANAGER.SetFVF(D3DFVF_SPEEDTREE_BILLBOARD_VERTEX);
 
-	// ����������� ���� TextureStage 1�� COLOROP�� ALPHAOP�� ����� ���� ������ �� �����
-	// ����� ���´�. (�ȱ׷��� �˰� ���� ���ɼ���..)
+	// ??????????? ???? TextureStage 1?? COLOROP?? ALPHAOP?? ????? ???? ?????? ?? ?????
+	// ????? ???�?. (?????? ??? ???? ???????..)
 
 	STATEMANAGER.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_DISABLE);
 	STATEMANAGER.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_DISABLE);

@@ -191,7 +191,7 @@ void GenScreenShotTag(const char* src, DWORD crc32, char* leaf, size_t leafLen)
 	while (n = strchr(p, '\\'))
 		p = n + 1;
 
-	_snprintf(leaf, leafLen, "YMIR_METIN2:%s:0x%.8x", p, crc32);
+	_snprintf(leaf, leafLen, "WO_CLIENT:%s:0x%.8x", p, crc32);
 }
 
 bool CPythonGraphic::SaveJPEG(const char * pszFileName, LPBYTE pbyBuffer, UINT uWidth, UINT uHeight)
@@ -238,7 +238,7 @@ bool CPythonGraphic::SaveScreenShot(const char * c_pszFileName)
 	case D3DFMT_A8R3G3B2 :
 	case D3DFMT_X4R4G4B4 :
 	case D3DFMT_A2B10G10R10 :
-		TraceError("Unsupported BackBuffer Format(%d). Please contact Metin 2 Administrator.", stSurfaceDesc.Format);
+		TraceError("Unsupported BackBuffer Format(%d). ", stSurfaceDesc.Format);
 		SAFE_RELEASE(lpSurface);
 		return false;
 	}

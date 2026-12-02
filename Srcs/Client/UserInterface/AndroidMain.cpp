@@ -97,142 +97,9 @@ void metin2_srandom(unsigned long seed) {
 }
 
 #ifdef __APPLE__
-typedef void* ObjcId;
-typedef void* ObjcClass;
-typedef void* ObjcSEL;
-typedef void* ObjcMethod;
-typedef void (*ObjcIMP)(void);
-
-typedef ObjcClass (*PFN_objc_getClass)(const char*);
-typedef ObjcClass (*PFN_object_getClass)(ObjcId);
-typedef ObjcSEL (*PFN_sel_registerName)(const char*);
-typedef ObjcMethod (*PFN_class_getInstanceMethod)(ObjcClass, ObjcSEL);
-typedef ObjcIMP (*PFN_method_setImplementation)(ObjcMethod, ObjcIMP);
-
-static PFN_objc_getClass s_objc_getClass = nullptr;
-static PFN_object_getClass s_object_getClass = nullptr;
-static PFN_sel_registerName s_sel_registerName = nullptr;
-static PFN_class_getInstanceMethod s_class_getInstanceMethod = nullptr;
-static PFN_method_setImplementation s_method_setImplementation = nullptr;
-static void* s_objc_msgSend = nullptr;
-
-static bool EnsureObjcRuntimeLoaded() {
-    static bool s_bLoaded = false;
-    if (s_bLoaded) return (s_objc_msgSend != nullptr);
-    s_bLoaded = true;
-    s_objc_getClass = (PFN_objc_getClass)dlsym(RTLD_DEFAULT, "objc_getClass");
-    s_object_getClass = (PFN_object_getClass)dlsym(RTLD_DEFAULT, "object_getClass");
-    s_sel_registerName = (PFN_sel_registerName)dlsym(RTLD_DEFAULT, "sel_registerName");
-    s_class_getInstanceMethod = (PFN_class_getInstanceMethod)dlsym(RTLD_DEFAULT, "class_getInstanceMethod");
-    s_method_setImplementation = (PFN_method_setImplementation)dlsym(RTLD_DEFAULT, "method_setImplementation");
-    s_objc_msgSend = dlsym(RTLD_DEFAULT, "objc_msgSend");
-    return (s_objc_getClass && s_object_getClass && s_sel_registerName &&
-            s_class_getInstanceMethod && s_method_setImplementation && s_objc_msgSend);
-}
-
-static ObjcIMP s_origUITextFieldDeleteBackward = nullptr;
-static ObjcIMP s_origUITextViewDeleteBackward = nullptr;
-static ObjcIMP s_origCustomViewDeleteBackward = nullptr;
-static ObjcClass s_hookedCustomKeyInputCls = nullptr;
+extern "C" bool IOSConfigureVoiceChatAudioSession(bool requestPerm);
 static volatile uint32_t s_uIosBackspaceEventCount = 0;
-
-extern "C" void Java_com_worldonline_client_NativeLib_keyEvent(JNIEnv* env, jobject obj, jint keyCode, jint unicodeChar);
-
-static void Hooked_UITextField_deleteBackward(ObjcId self, ObjcSEL _cmd) {
-    uint32_t before = s_uIosBackspaceEventCount;
-    if (s_origUITextFieldDeleteBackward) {
-        ((void(*)(ObjcId, ObjcSEL))s_origUITextFieldDeleteBackward)(self, _cmd);
-    }
-    if (s_uIosBackspaceEventCount == before) {
-        Java_com_worldonline_client_NativeLib_keyEvent(nullptr, nullptr, 67, 8);
-    }
-}
-
-static void Hooked_UITextView_deleteBackward(ObjcId self, ObjcSEL _cmd) {
-    uint32_t before = s_uIosBackspaceEventCount;
-    if (s_origUITextViewDeleteBackward) {
-        ((void(*)(ObjcId, ObjcSEL))s_origUITextViewDeleteBackward)(self, _cmd);
-    }
-    if (s_uIosBackspaceEventCount == before) {
-        Java_com_worldonline_client_NativeLib_keyEvent(nullptr, nullptr, 67, 8);
-    }
-}
-
-static void Hooked_CustomView_deleteBackward(ObjcId self, ObjcSEL _cmd) {
-    uint32_t before = s_uIosBackspaceEventCount;
-    if (s_origCustomViewDeleteBackward) {
-        ((void(*)(ObjcId, ObjcSEL))s_origCustomViewDeleteBackward)(self, _cmd);
-    }
-    if (s_uIosBackspaceEventCount == before) {
-        Java_com_worldonline_client_NativeLib_keyEvent(nullptr, nullptr, 67, 8);
-    }
-}
-
-static bool Hooked_UIView_isMultipleTouchEnabled(ObjcId /*self*/, ObjcSEL /*_cmd*/) {
-    return true;
-}
-
-static void EnableIosMultipleTouchOnViewHierarchy(ObjcId view) {
-    if (!view || !EnsureObjcRuntimeLoaded()) return;
-    ObjcSEL respSel = s_sel_registerName("respondsToSelector:");
-    ObjcSEL setMultiSel = s_sel_registerName("setMultipleTouchEnabled:");
-    if (((bool(*)(ObjcId, ObjcSEL, ObjcSEL))s_objc_msgSend)(view, respSel, setMultiSel)) {
-        ((void(*)(ObjcId, ObjcSEL, bool))s_objc_msgSend)(view, setMultiSel, true);
-    }
-    ObjcSEL delSel = s_sel_registerName("deleteBackward");
-    if (!s_hookedCustomKeyInputCls && ((bool(*)(ObjcId, ObjcSEL, ObjcSEL))s_objc_msgSend)(view, respSel, delSel)) {
-        ObjcClass cls = s_object_getClass(view);
-        if (cls && cls != s_objc_getClass("UITextField") && cls != s_objc_getClass("UITextView")) {
-            if (ObjcMethod m = s_class_getInstanceMethod(cls, delSel)) {
-                s_hookedCustomKeyInputCls = cls;
-                s_origCustomViewDeleteBackward = s_method_setImplementation(m, (ObjcIMP)Hooked_CustomView_deleteBackward);
-            }
-        }
-    }
-    ObjcId subviews = ((ObjcId(*)(ObjcId, ObjcSEL))s_objc_msgSend)(view, s_sel_registerName("subviews"));
-    if (subviews) {
-        unsigned long count = ((unsigned long(*)(ObjcId, ObjcSEL))s_objc_msgSend)(subviews, s_sel_registerName("count"));
-        ObjcSEL objAtIdxSel = s_sel_registerName("objectAtIndex:");
-        for (unsigned long i = 0; i < count; ++i) {
-            ObjcId child = ((ObjcId(*)(ObjcId, ObjcSEL, unsigned long))s_objc_msgSend)(subviews, objAtIdxSel, i);
-            EnableIosMultipleTouchOnViewHierarchy(child);
-        }
-    }
-}
-
-static void InstallIosInputHooks(bool forceRefreshHierarchy = false) {
-    if (!EnsureObjcRuntimeLoaded()) return;
-    static bool s_bInstalled = false;
-    if (!s_bInstalled) {
-        s_bInstalled = true;
-        ObjcSEL delSel = s_sel_registerName("deleteBackward");
-        if (ObjcClass tfCls = s_objc_getClass("UITextField")) {
-            if (ObjcMethod m = s_class_getInstanceMethod(tfCls, delSel)) {
-                s_origUITextFieldDeleteBackward = s_method_setImplementation(m, (ObjcIMP)Hooked_UITextField_deleteBackward);
-            }
-        }
-        if (ObjcClass tvCls = s_objc_getClass("UITextView")) {
-            if (ObjcMethod m = s_class_getInstanceMethod(tvCls, delSel)) {
-                s_origUITextViewDeleteBackward = s_method_setImplementation(m, (ObjcIMP)Hooked_UITextView_deleteBackward);
-            }
-        }
-        if (ObjcClass viewCls = s_objc_getClass("UIView")) {
-            if (ObjcMethod m = s_class_getInstanceMethod(viewCls, s_sel_registerName("isMultipleTouchEnabled"))) {
-                s_method_setImplementation(m, (ObjcIMP)Hooked_UIView_isMultipleTouchEnabled);
-            }
-        }
-        forceRefreshHierarchy = true;
-    }
-    if (forceRefreshHierarchy) {
-        if (ObjcClass appCls = s_objc_getClass("UIApplication")) {
-            ObjcId sharedApp = ((ObjcId(*)(ObjcId, ObjcSEL))s_objc_msgSend)((ObjcId)appCls, s_sel_registerName("sharedApplication"));
-            if (sharedApp) {
-                ObjcId keyWin = ((ObjcId(*)(ObjcId, ObjcSEL))s_objc_msgSend)(sharedApp, s_sel_registerName("keyWindow"));
-                EnableIosMultipleTouchOnViewHierarchy(keyWin);
-            }
-        }
-    }
-}
+static inline void InstallIosInputHooks(bool /*forceRefreshHierarchy*/ = false) {}
 #endif
 
 extern "C" {
@@ -571,51 +438,29 @@ static PFN_AudioQueueDispose s_pfnAQDispose = nullptr;
 static IOSAudioQueueRef s_iosInputQueue = nullptr;
 static IOSAudioQueueRef s_iosOutputQueue = nullptr;
 
+extern "C" {
+    int32_t AudioQueueNewInput(const void*, IOSAudioQueueInputCallback, void*, void*, void*, uint32_t, IOSAudioQueueRef*);
+    int32_t AudioQueueNewOutput(const void*, IOSAudioQueueOutputCallback, void*, void*, void*, uint32_t, IOSAudioQueueRef*);
+    int32_t AudioQueueAllocateBuffer(IOSAudioQueueRef, uint32_t, IOSAudioQueueBufferRef*);
+    int32_t AudioQueueEnqueueBuffer(IOSAudioQueueRef, IOSAudioQueueBufferRef, uint32_t, const void*);
+    int32_t AudioQueueStart(IOSAudioQueueRef, const void*);
+    int32_t AudioQueueStop(IOSAudioQueueRef, uint8_t);
+    int32_t AudioQueueDispose(IOSAudioQueueRef, uint8_t);
+}
+
 static bool LoadIOSAudioToolboxSymbols() {
-    static bool s_bTried = false;
-    if (s_bTried) return (s_pfnAQNewInput != nullptr);
-    s_bTried = true;
-    void* h = dlopen("/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox", RTLD_LAZY);
-    if (!h) h = RTLD_DEFAULT;
-    s_pfnAQNewInput   = (PFN_AudioQueueNewInput)dlsym(h, "AudioQueueNewInput");
-    s_pfnAQNewOutput  = (PFN_AudioQueueNewOutput)dlsym(h, "AudioQueueNewOutput");
-    s_pfnAQAllocBuf   = (PFN_AudioQueueAllocateBuffer)dlsym(h, "AudioQueueAllocateBuffer");
-    s_pfnAQEnqueueBuf = (PFN_AudioQueueEnqueueBuffer)dlsym(h, "AudioQueueEnqueueBuffer");
-    s_pfnAQStart      = (PFN_AudioQueueStart)dlsym(h, "AudioQueueStart");
-    s_pfnAQStop       = (PFN_AudioQueueStop)dlsym(h, "AudioQueueStop");
-    s_pfnAQDispose    = (PFN_AudioQueueDispose)dlsym(h, "AudioQueueDispose");
-    return (s_pfnAQNewInput && s_pfnAQNewOutput && s_pfnAQAllocBuf && s_pfnAQEnqueueBuf && s_pfnAQStart && s_pfnAQStop && s_pfnAQDispose);
+    s_pfnAQNewInput   = (PFN_AudioQueueNewInput)&AudioQueueNewInput;
+    s_pfnAQNewOutput  = (PFN_AudioQueueNewOutput)&AudioQueueNewOutput;
+    s_pfnAQAllocBuf   = (PFN_AudioQueueAllocateBuffer)&AudioQueueAllocateBuffer;
+    s_pfnAQEnqueueBuf = (PFN_AudioQueueEnqueueBuffer)&AudioQueueEnqueueBuffer;
+    s_pfnAQStart      = (PFN_AudioQueueStart)&AudioQueueStart;
+    s_pfnAQStop       = (PFN_AudioQueueStop)&AudioQueueStop;
+    s_pfnAQDispose    = (PFN_AudioQueueDispose)&AudioQueueDispose;
+    return true;
 }
 
 static bool ConfigureIOSAudioSessionForVoice() {
-    if (!EnsureObjcRuntimeLoaded()) return false;
-    ObjcClass bundleCls = s_objc_getClass("NSBundle");
-    ObjcClass strCls = s_objc_getClass("NSString");
-    if (!bundleCls || !strCls) return false;
-    ObjcId mainBundle = ((ObjcId(*)(ObjcId, ObjcSEL))s_objc_msgSend)((ObjcId)bundleCls, s_sel_registerName("mainBundle"));
-    ObjcId keyStr = ((ObjcId(*)(ObjcId, ObjcSEL, const char*))s_objc_msgSend)((ObjcId)strCls, s_sel_registerName("stringWithUTF8String:"), "NSMicrophoneUsageDescription");
-    ObjcId descObj = mainBundle ? ((ObjcId(*)(ObjcId, ObjcSEL, ObjcId))s_objc_msgSend)(mainBundle, s_sel_registerName("objectForInfoDictionaryKey:"), keyStr) : nullptr;
-    if (!descObj) {
-        LOGE("[VoiceChat] iOS Info.plist is missing NSMicrophoneUsageDescription! Add it to Info.plist to enable microphone.");
-        return false;
-    }
-
-    ObjcClass sessCls = s_objc_getClass("AVAudioSession");
-    if (!sessCls) return false;
-    ObjcId session = ((ObjcId(*)(ObjcId, ObjcSEL))s_objc_msgSend)((ObjcId)sessCls, s_sel_registerName("sharedInstance"));
-    if (!session) return false;
-
-    ObjcId catStr = ((ObjcId(*)(ObjcId, ObjcSEL, const char*))s_objc_msgSend)((ObjcId)strCls, s_sel_registerName("stringWithUTF8String:"), "AVAudioSessionCategoryPlayAndRecord");
-    ObjcSEL respSel = s_sel_registerName("respondsToSelector:");
-    ObjcSEL setCatSel = s_sel_registerName("setCategory:withOptions:error:");
-    if (((bool(*)(ObjcId, ObjcSEL, ObjcSEL))s_objc_msgSend)(session, respSel, setCatSel)) {
-        ((bool(*)(ObjcId, ObjcSEL, ObjcId, unsigned long, ObjcId*))s_objc_msgSend)(session, setCatSel, catStr, 0xDu, nullptr);
-    }
-    ObjcSEL setActSel = s_sel_registerName("setActive:error:");
-    if (((bool(*)(ObjcId, ObjcSEL, ObjcSEL))s_objc_msgSend)(session, respSel, setActSel)) {
-        ((bool(*)(ObjcId, ObjcSEL, bool, ObjcId*))s_objc_msgSend)(session, setActSel, true, nullptr);
-    }
-    return true;
+    return IOSConfigureVoiceChatAudioSession(false);
 }
 
 static void IOSVoiceInputCallback(void*, IOSAudioQueueRef inAQ, IOSAudioQueueBufferRef inBuffer, const void*, uint32_t, const void*) {
@@ -737,19 +582,7 @@ bool MobileVoiceChat_RequestPermission() {
 #if !defined(__APPLE__)
     return CheckOrRequestAndroidMicPermission();
 #else
-    if (!LoadIOSAudioToolboxSymbols() || !ConfigureIOSAudioSessionForVoice()) return false;
-    if (EnsureObjcRuntimeLoaded()) {
-        if (ObjcClass sessCls = s_objc_getClass("AVAudioSession")) {
-            ObjcId session = ((ObjcId(*)(ObjcId, ObjcSEL))s_objc_msgSend)((ObjcId)sessCls, s_sel_registerName("sharedInstance"));
-            if (session) {
-                ObjcSEL respSel = s_sel_registerName("respondsToSelector:");
-                ObjcSEL reqPermSel = s_sel_registerName("requestRecordPermission:");
-                if (((bool(*)(ObjcId, ObjcSEL, ObjcSEL))s_objc_msgSend)(session, respSel, reqPermSel)) {
-                    ((void(*)(ObjcId, ObjcSEL, void*))s_objc_msgSend)(session, reqPermSel, (void*)&s_iosPermBlock);
-                }
-            }
-        }
-    }
+    if (!LoadIOSAudioToolboxSymbols() || !IOSConfigureVoiceChatAudioSession(true)) return false;
     if (!s_bMobileVoicePermGranted && !s_iosInputQueue) {
         IOSAudioStreamBasicDescription fmt{};
         fmt.mSampleRate = 32000.0;
@@ -1368,7 +1201,7 @@ static void AndroidCrashHandler(int sig, siginfo_t* info, void* ucontext) {
             WriteCrashLine(fd, "[Could not open %s]", path);
         }
     };
-    AppendTailFile("TAIL OF SYSERR.TXT", "syserr.txt");
+    AppendTailFile("TAIL OF ERRLOG.TXT", "errlog.txt");
     AppendTailFile("TAIL OF LOG.TXT", "log.txt");
 
     if (fd >= 0) {
@@ -1554,7 +1387,7 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_init(JNIEnv* env, j
     if (FILE* fp = fopen("lib/python2.7/config/Makefile", "a")) fclose(fp);
     if (FILE* fp = fopen("include/python2.7/pyconfig.h", "a")) fclose(fp);
 
-    // 1. Open syserr.txt only (disable verbose log.txt for release)
+    // 1. Open errlog.txt only (disable verbose log.txt for release)
     SetLogLevel(0);
     OpenLogFile(false);
 
@@ -1703,7 +1536,7 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_init(JNIEnv* env, j
                 PyErr_Print();
             }
             fflush(stderr);
-            LOGE("RunMainScript failed! Check syserr.txt");
+            LOGE("RunMainScript failed! Check errlog.txt");
             TraceError("RunMainScript failed!");
             pthread_mutex_unlock(&s_engineInitMutex);
             return;
@@ -2980,9 +2813,17 @@ static void WriteTooltipActionIconTGA(const char* path, int iconType, bool isPre
 
             float ic = 0.0f;
             if (iconType == TTICON_USE) {
-                float dBlade = DistToSegF(px, py, -7.0f, 7.0f, 7.5f, -7.5f);
-                float dGuard = DistToSegF(px, py, -6.5f, 0.5f, -0.5f, 6.5f);
-                if (fminf(dBlade, dGuard) < 1.8f) ic = 1.0f - SmoothStepF(0.8f, 1.8f, fminf(dBlade, dGuard));
+                // Interactive Hand-Tap Usage Emblem (Pointing index finger tapping a glowing action ring)
+                float tapRingD = fabsf(hypotf(px, py + 4.5f) - 5.2f);
+                if (py < -2.0f && tapRingD < 1.35f)
+                    ic = fmaxf(ic, (1.0f - SmoothStepF(0.45f, 1.35f, tapRingD)) * 0.92f);
+                float dFinger = DistToSegF(px, py, 0.0f, -4.5f, 0.0f, 3.5f) - 1.75f;
+                float dPalm   = hypotf(px * 0.85f, (py - 5.5f) * 1.05f) - 4.4f;
+                float dThumb  = DistToSegF(px, py, -2.5f, 4.5f, -6.0f, 1.5f) - 1.45f;
+                float dKnuck  = DistToSegF(px, py, 0.0f, 2.2f, 4.2f, 3.2f) - 1.65f;
+                float hDist   = fminf(fminf(dFinger, dPalm), fminf(dThumb, dKnuck));
+                if (hDist < 0.7f)
+                    ic = fmaxf(ic, 1.0f - SmoothStepF(-0.4f, 0.7f, hDist));
             } else if (iconType == TTICON_SPLIT) {
                 bool boxL = (px >= -10.5f && px <= -3.5f && ay <= 4.5f);
                 bool boxR = (px >= 3.5f && px <= 10.5f && ay <= 4.5f);
@@ -3352,6 +3193,11 @@ static void WriteMobileStatusHUDTextures() {
     WriteCircularBezelOverlayTGA("mark/m_affect_bezel_v6.tga",  52, 18.2f, 25.4f, 2.6f, true);
     WriteWhiteTouchOrbTGA("mark/m_touch_orb_v7.tga");
 
+    if (access("mark/tt_use_hand_v2.flag", F_OK) != 0) {
+        unlink("mark/m_tt_use_norm.tga");
+        unlink("mark/m_tt_use_down.tga");
+        if (FILE* f = fopen("mark/tt_use_hand_v2.flag", "wb")) fclose(f);
+    }
     WriteTooltipActionIconTGA("mark/m_tt_use_norm.tga",     TTICON_USE,     false);
     WriteTooltipActionIconTGA("mark/m_tt_use_down.tga",     TTICON_USE,     true);
     WriteTooltipActionIconTGA("mark/m_tt_split_norm.tga",   TTICON_SPLIT,   false);
@@ -4878,6 +4724,47 @@ static PyObject* mobileInput_CloseApp(PyObject* /*self*/, PyObject* /*args*/) {
     return Py_BuildValue("i", 1);
 }
 
+extern "C" void MobileTutorial_SetGuideTarget(bool bEnable, DWORD dwNPCVnum);
+extern "C" bool MobileTutorial_GetGuideState(float* outX, float* outY, float* outDistMeters, DWORD* outVID);
+
+static PyObject* mobileInput_SetTutorialGuideTarget(PyObject* /*self*/, PyObject* args) {
+    int enable = 0;
+    int npcVnum = 20354;
+    if (!PyArg_ParseTuple(args, "i|i", &enable, &npcVnum))
+        return Py_BuildValue("i", 0);
+    MobileTutorial_SetGuideTarget(enable != 0, (DWORD)npcVnum);
+    return Py_BuildValue("i", 1);
+}
+
+static PyObject* mobileInput_GetTutorialGuideInfo(PyObject* /*self*/, PyObject* /*args*/) {
+    float tx = 0.0f, ty = 0.0f, distMeters = 0.0f;
+    DWORD vid = 0;
+    if (!MobileTutorial_GetGuideState(&tx, &ty, &distMeters, &vid))
+        return Py_BuildValue("(iffiiii)", 0, 0.0f, 0.0f, 0, -1, -1, 0);
+
+    int sx = -1, sy = -1;
+    CCamera* pCam = CCameraManager::InstancePtr() ? CCameraManager::Instance().GetCurrentCamera() : nullptr;
+    if (pCam && CPythonBackground::InstancePtr()) {
+        float wx = tx;
+        float wy = -ty;
+        float wz = CPythonBackground::Instance().GetHeight(tx, ty) + 150.0f;
+        const D3DXMATRIX& matV = pCam->GetViewMatrix();
+        float vx = wx * matV._11 + wy * matV._21 + wz * matV._31 + matV._41;
+        float vy = wx * matV._12 + wy * matV._22 + wz * matV._32 + matV._42;
+        float vz = wx * matV._13 + wy * matV._23 + wz * matV._33 + matV._43;
+        float depth = (vz < 0.0f) ? -vz : vz;
+        if (depth > 20.0f) {
+            float tanHalfFov = tanf(30.0f * 0.5f * (3.14159265f / 180.0f));
+            float aspect = (float)g_AndroidScreenWidth / (float)(g_AndroidScreenHeight > 0 ? g_AndroidScreenHeight : 720);
+            float ndcX = vx / (depth * tanHalfFov * aspect);
+            float ndcY = vy / (depth * tanHalfFov);
+            sx = (int)((ndcX * 0.5f + 0.5f) * (float)g_AndroidScreenWidth);
+            sy = (int)((0.5f - ndcY * 0.5f) * (float)g_AndroidScreenHeight);
+        }
+    }
+    return Py_BuildValue("(iffiiii)", 1, tx, ty, (int)(distMeters + 0.5f), sx, sy, (int)vid);
+}
+
 static PyObject* mobileInput_FindNearestEnemyVID(PyObject* self, PyObject* args) {
     float maxDist = 2500.0f;
     int cycleNext = 0;
@@ -5006,7 +4893,7 @@ static PyObject* mobileInput_ReadPackFile(PyObject* /*self*/, PyObject* args) {
 
     CMappedFile file;
     LPCVOID pData = nullptr;
-    std::string dPath = "d:/ymir work/" + lowerPath;
+    std::string dPath = std::string(YMIR_STR("d:/y2wk work/")) + lowerPath;
     if (CEterPackManager::InstancePtr() &&
         (CEterPackManager::Instance().Get(file, normPath.c_str(), &pData) ||
          CEterPackManager::Instance().Get(file, lowerPath.c_str(), &pData) ||
@@ -5146,6 +5033,91 @@ static PyObject* mobileInput_EndWindowScale(PyObject* /*self*/, PyObject* /*args
     return Py_BuildValue("i", 1);
 }
 
+static bool s_bMonsterCutsceneActive = false;
+static DWORD s_dwMonsterCutsceneStartMs = 0;
+static DWORD s_dwMonsterCutsceneDurMs = 3200;
+static DWORD s_dwMonsterCutsceneVID = 0;
+static D3DXVECTOR3 s_v3CutsceneSavedEye(0.0f, 0.0f, 0.0f);
+static D3DXVECTOR3 s_v3CutsceneSavedTarget(0.0f, 0.0f, 0.0f);
+static D3DXVECTOR3 s_v3CutsceneMobMapPos(0.0f, 0.0f, 0.0f);
+
+static PyObject* mobileInput_StartMonsterPreviewScene(PyObject* /*self*/, PyObject* args) {
+    int preferVnum = 101;
+    float durationSec = 3.2f;
+    if (!PyArg_ParseTuple(args, "|if", &preferVnum, &durationSec))
+        return Py_BuildValue("i", 0);
+
+    CCamera* pCam = CCameraManager::InstancePtr() ? CCameraManager::Instance().GetCurrentCamera() : nullptr;
+    CPythonCharacterManager* pChrMgr = CPythonCharacterManager::InstancePtr();
+    CInstanceBase* pMain = pChrMgr ? pChrMgr->GetMainInstancePtr() : nullptr;
+    if (!pCam || !pMain || !CPythonBackground::InstancePtr())
+        return Py_BuildValue("i", 0);
+
+    TPixelPosition kMainPos;
+    pMain->NEW_GetPixelPosition(&kMainPos);
+
+    DWORD bestVID = 0;
+    float bestScore = 1e18f;
+    TPixelPosition bestMobPos = { 0.0f, 0.0f, 0.0f };
+
+    for (CPythonCharacterManager::CharacterIterator it = pChrMgr->CharacterInstanceBegin();
+         it != pChrMgr->CharacterInstanceEnd(); ++it) {
+        CInstanceBase* pkInst = *it;
+        if (!pkInst || pkInst == pMain || pkInst->IsDead() || !pkInst->IsEnemy())
+            continue;
+        TPixelPosition kPos;
+        pkInst->NEW_GetPixelPosition(&kPos);
+        float d = hypotf(kPos.x - kMainPos.x, kPos.y - kMainPos.y);
+        if (d < 80.0f || d > 12000.0f)
+            continue;
+        // Prefer starter level 1-4 monsters (e.g. Wild Dog 101 / Wolf 102) near the player
+        float score = d;
+        if (pkInst->GetVirtualNumber() == (DWORD)preferVnum)
+            score *= 0.45f;
+        else if (pkInst->GetLevel() <= 5)
+            score *= 0.70f;
+        if (score < bestScore) {
+            bestScore = score;
+            bestVID = pkInst->GetVirtualID();
+            bestMobPos = kPos;
+        }
+    }
+
+    if (bestVID == 0) {
+        float gx = 0.0f, gy = 0.0f;
+        DWORD gVid = 0;
+        MobileTutorial_SetGuideTarget(true, (DWORD)preferVnum);
+        if (MobileTutorial_GetGuideState(&gx, &gy, nullptr, &gVid) && gx > 0.0f && gy > 0.0f) {
+            bestMobPos.x = gx;
+            bestMobPos.y = gy;
+            bestMobPos.z = CPythonBackground::Instance().GetHeight(gx, gy);
+            bestVID = gVid;
+        } else {
+            return Py_BuildValue("i", 0);
+        }
+    }
+
+    if (pCam->IsLock())
+        pCam->Unlock();
+
+    s_v3CutsceneSavedEye = pCam->GetEye();
+    s_v3CutsceneSavedTarget = pCam->GetTarget();
+    s_v3CutsceneMobMapPos = D3DXVECTOR3(bestMobPos.x, bestMobPos.y, bestMobPos.z);
+    s_dwMonsterCutsceneVID = bestVID;
+    s_dwMonsterCutsceneStartMs = ELTimer_GetMSec();
+    s_dwMonsterCutsceneDurMs = (DWORD)(fmaxf(1.5f, fminf(6.0f, durationSec)) * 1000.0f);
+    s_bMonsterCutsceneActive = true;
+
+    if (bestVID != 0 && CPythonPlayer::InstancePtr()) {
+        CPythonPlayer::Instance().SetTarget(bestVID, TRUE);
+    }
+    return Py_BuildValue("i", 1);
+}
+
+static PyObject* mobileInput_IsMonsterPreviewSceneActive(PyObject* /*self*/, PyObject* /*args*/) {
+    return Py_BuildValue("i", s_bMonsterCutsceneActive ? 1 : 0);
+}
+
 static PyMethodDef s_mobileInputMethods[] = {
     { "ReadPackFile",        mobileInput_ReadPackFile,        METH_VARARGS, "Read file from EterPack and cache on disk" },
     { "SetWindowScale",      mobileInput_SetWindowScale,      METH_VARARGS, "Register scaled UI window" },
@@ -5160,7 +5132,11 @@ static PyMethodDef s_mobileInputMethods[] = {
     { "ShowKeyboard",        mobileInput_ShowKeyboard,        METH_VARARGS, "Show or hide Android soft keyboard" },
     { "OpenURL",             mobileInput_OpenURL,             METH_VARARGS, "Open external URL in mobile browser" },
     { "CloseApp",            mobileInput_CloseApp,            METH_VARARGS, "Finish Android Activity cleanly" },
-    { "FindNearestEnemyVID", mobileInput_FindNearestEnemyVID, METH_VARARGS, "Find nearest enemy VID" },
+    { "SetTutorialGuideTarget",      mobileInput_SetTutorialGuideTarget,      METH_VARARGS, "Enable 3D golden tutorial footsteps" },
+    { "GetTutorialGuideInfo",        mobileInput_GetTutorialGuideInfo,        METH_VARARGS, "Get tutorial target world/screen info" },
+    { "FindNearestEnemyVID",         mobileInput_FindNearestEnemyVID,         METH_VARARGS, "Find nearest enemy VID" },
+    { "StartMonsterPreviewScene",    mobileInput_StartMonsterPreviewScene,    METH_VARARGS, "Run 3s close-up camera scene on nearest monster" },
+    { "IsMonsterPreviewSceneActive", mobileInput_IsMonsterPreviewSceneActive, METH_VARARGS, "Check if monster preview camera scene is active" },
 #ifdef ENABLE_MOBILE_PERF_DEBUGGER
     { "RecordPhaseTime",     mobileInput_RecordPhaseTime,     METH_VARARGS, "Record engine phase ms" },
     { "GetPerfHudText",      mobileInput_GetPerfHudText,      METH_VARARGS, "Get 5-line perf HUD strings" },
@@ -5706,7 +5682,7 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
         }
 
         // 3. Apply Smooth Two-Finger Pinch Zoom Interpolation
-        if (pCam && !CPythonApplication::Instance().IsFirstPersonMode()) {
+        if (pCam && !s_bMonsterCutsceneActive && !CPythonApplication::Instance().IsFirstPersonMode()) {
             float curCamDist = pCam->GetDistance();
             if (s_fBaseCamDistance < 200.0f) {
                 s_fBaseCamDistance = curCamDist;
@@ -5719,6 +5695,76 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
             if (fabsf(newDist - curCamDist) > 0.05f) {
                 pCam->SetDistance(newDist);
             }
+        }
+
+        // 4. 3-Second Monster Close-Up Camera Cutscene (Locks CCamera during Loop() so UpdateGame() cannot override it)
+        if (s_bMonsterCutsceneActive && pCam) {
+            CInstanceBase* pMain = CPythonCharacterManager::InstancePtr() ? CPythonCharacterManager::Instance().GetMainInstancePtr() : nullptr;
+            DWORD elapsedMs = (dwNowMs > s_dwMonsterCutsceneStartMs) ? (dwNowMs - s_dwMonsterCutsceneStartMs) : 0;
+            if (!pMain || !CPythonBackground::InstancePtr() || elapsedMs >= s_dwMonsterCutsceneDurMs) {
+                s_bMonsterCutsceneActive = false;
+                pCam->Unlock();
+                if (pMain) {
+                    pCam->SetViewParams(s_v3CutsceneSavedEye, s_v3CutsceneSavedTarget, D3DXVECTOR3(0.0f, 0.0f, 1.0f));
+                }
+            } else {
+                if (s_dwMonsterCutsceneVID != 0 && CPythonCharacterManager::InstancePtr()) {
+                    CInstanceBase* pMob = CPythonCharacterManager::Instance().GetInstancePtr(s_dwMonsterCutsceneVID);
+                    if (pMob && !pMob->IsDead()) {
+                        TPixelPosition kMobPos;
+                        pMob->NEW_GetPixelPosition(&kMobPos);
+                        s_v3CutsceneMobMapPos = D3DXVECTOR3(kMobPos.x, kMobPos.y, kMobPos.z);
+                    }
+                }
+
+                TPixelPosition kMainPos;
+                pMain->NEW_GetPixelPosition(&kMainPos);
+                s_v3CutsceneSavedTarget = D3DXVECTOR3(kMainPos.x, -kMainPos.y, kMainPos.z + 95.0f);
+
+                float mobMapX = s_v3CutsceneMobMapPos.x;
+                float mobMapY = s_v3CutsceneMobMapPos.y;
+                float mobGroundZ = CPythonBackground::Instance().GetHeight(mobMapX, mobMapY);
+                D3DXVECTOR3 v3MobTarget(mobMapX, -mobMapY, mobGroundZ + 68.0f);
+
+                // Direction from monster toward player in 3D view space (X = +mapX, Y = -mapY)
+                float dirX = kMainPos.x - mobMapX;
+                float dirY = (-kMainPos.y) - (-mobMapY);
+                float dirLen = hypotf(dirX, dirY);
+                if (dirLen > 1.0f) { dirX /= dirLen; dirY /= dirLen; }
+                else { dirX = 0.0f; dirY = -1.0f; }
+
+                // Gentle orbit angle during the close-up hold so the 3D monsters look dynamic
+                float progress = (float)elapsedMs / (float)s_dwMonsterCutsceneDurMs;
+                float orbitAng = (progress - 0.5f) * 0.45f;
+                float ca = cosf(orbitAng), sa = sinf(orbitAng);
+                float rotDirX = dirX * ca - dirY * sa;
+                float rotDirY = dirX * sa + dirY * ca;
+
+                const float kCloseUpDist = 330.0f; // 3.3m close-up distance
+                float eye3DX = v3MobTarget.x + rotDirX * kCloseUpDist;
+                float eye3DY = v3MobTarget.y + rotDirY * kCloseUpDist;
+                float eyeTerrainZ = CPythonBackground::Instance().GetHeight(eye3DX, -eye3DY);
+                float eye3DZ = fmaxf(mobGroundZ + 135.0f, eyeTerrainZ + 95.0f);
+                D3DXVECTOR3 v3MobEye(eye3DX, eye3DY, eye3DZ);
+
+                // Smooth 0.55s fly-in, 2.1s close-up hold, 0.55s fly-back
+                float blend = 1.0f;
+                const DWORD kTransMs = 550;
+                if (elapsedMs < kTransMs) {
+                    blend = SmoothStepF(0.0f, (float)kTransMs, (float)elapsedMs);
+                } else if (elapsedMs > s_dwMonsterCutsceneDurMs - kTransMs) {
+                    blend = SmoothStepF(0.0f, (float)kTransMs, (float)(s_dwMonsterCutsceneDurMs - elapsedMs));
+                }
+
+                D3DXVECTOR3 v3CurEye = s_v3CutsceneSavedEye + (v3MobEye - s_v3CutsceneSavedEye) * blend;
+                D3DXVECTOR3 v3CurTarget = s_v3CutsceneSavedTarget + (v3MobTarget - s_v3CutsceneSavedTarget) * blend;
+
+                pCam->Unlock();
+                pCam->SetViewParams(v3CurEye, v3CurTarget, D3DXVECTOR3(0.0f, 0.0f, 1.0f));
+                pCam->Lock();
+            }
+        } else if (pCam && pCam->IsLock()) {
+            pCam->Unlock();
         }
 #endif
 		if (PollAndroidLiveEditText(env)) {
@@ -6787,12 +6833,10 @@ namespace {
     // Dedicated 64-voice C++ software mixer thread (Android & iOS)
     static void* MobileSfxMixerThreadProc(void*) {
 #ifdef __APPLE__
-        void* hAQ = dlopen("/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox", RTLD_LAZY);
-        if (!hAQ) hAQ = RTLD_DEFAULT;
-        PFN_SfxAQNewOutput pfnNewOut = (PFN_SfxAQNewOutput)dlsym(hAQ, "AudioQueueNewOutput");
-        PFN_SfxAQAllocBuf  pfnAlloc  = (PFN_SfxAQAllocBuf)dlsym(hAQ, "AudioQueueAllocateBuffer");
-        s_pfnSfxAQEnqueue            = (PFN_SfxAQEnqueueBuf)dlsym(hAQ, "AudioQueueEnqueueBuffer");
-        PFN_SfxAQStart     pfnStart  = (PFN_SfxAQStart)dlsym(hAQ, "AudioQueueStart");
+        PFN_SfxAQNewOutput pfnNewOut = (PFN_SfxAQNewOutput)&AudioQueueNewOutput;
+        PFN_SfxAQAllocBuf  pfnAlloc  = (PFN_SfxAQAllocBuf)&AudioQueueAllocateBuffer;
+        s_pfnSfxAQEnqueue            = (PFN_SfxAQEnqueueBuf)&AudioQueueEnqueueBuffer;
+        PFN_SfxAQStart     pfnStart  = (PFN_SfxAQStart)&AudioQueueStart;
 
         SfxIOSAudioQueueRef iosQueue = nullptr;
         if (pfnNewOut && pfnAlloc && s_pfnSfxAQEnqueue && pfnStart) {
@@ -7237,10 +7281,10 @@ static void AndroidPlayAudioInternal(const char* c_szFileName, bool isLoopMusic,
         if (!existsOnDisk) {
             CMappedFile file;
             LPCVOID pData = nullptr;
-            std::string dPath = "d:/ymir work/" + lowerPath;
-            std::string strippedPath = lowerPath;
-            if (strippedPath.compare(0, 13, "d:/ymir work/") == 0)
-                strippedPath = strippedPath.substr(13);
+            std::string dPath = std::string(YMIR_STR("d:/y2wk work/")) + lowerPath;
+std::string strippedPath = lowerPath;
+if (strippedPath.compare(0, 13, YMIR_STR("d:/y2wk work/")) == 0)
+    strippedPath = strippedPath.substr(13);
             if (CEterPackManager::Instance().Get(file, c_szFileName, &pData) ||
                 CEterPackManager::Instance().Get(file, lowerPath.c_str(), &pData) ||
                 CEterPackManager::Instance().Get(file, dPath.c_str(), &pData) ||
@@ -7297,7 +7341,7 @@ static void AndroidPlayAudioInternal(const char* c_szFileName, bool isLoopMusic,
         } else {
             CMappedFile file;
             LPCVOID pData = nullptr;
-            std::string dPath = "d:/ymir work/" + lowerPath;
+            std::string dPath = std::string(YMIR_STR("d:/y2wk work/")) + lowerPath;
             if (CEterPackManager::Instance().Get(file, c_szFileName, &pData) ||
                 CEterPackManager::Instance().Get(file, lowerPath.c_str(), &pData) ||
                 CEterPackManager::Instance().Get(file, dPath.c_str(), &pData)) {

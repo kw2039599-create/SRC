@@ -9,8 +9,8 @@
 #include "../eterBase/Debug.h"
 #include "../eterBase/CRC32.h"
 
-#define PATH_ABSOLUTE_YMIRWORK1	"d:/ymir work/"
-#define PATH_ABSOLUTE_YMIRWORK2	"d:\\ymir work\\"
+#define PATH_ABSOLUTE_YMIRWORK1	YMIR_STR("d:/y2wk work/")
+#define PATH_ABSOLUTE_YMIRWORK2	YMIR_STR("d:\\y2wk work\\")
 
 #ifdef __THEMIDA__
 #include <ThemidaSDK.h>

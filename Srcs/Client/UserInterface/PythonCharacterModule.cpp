@@ -1614,7 +1614,7 @@ void initchr()
 #endif
 	/////
 
-	PyModule_AddIntConstant(poModule, "AFFECT_YMIR",						CInstanceBase::AFFECT_YMIR);
+	PyModule_AddIntConstant(poModule, YMIR_STR("AFFECT_Y2WK"),						CInstanceBase::AFFECT_YMIR);
 	PyModule_AddIntConstant(poModule, "AFFECT_INVISIBILITY",				CInstanceBase::AFFECT_INVISIBILITY);
 	PyModule_AddIntConstant(poModule, "AFFECT_SPAWN",						CInstanceBase::AFFECT_SPAWN);
 	PyModule_AddIntConstant(poModule, "AFFECT_POISON",						CInstanceBase::AFFECT_POISON);

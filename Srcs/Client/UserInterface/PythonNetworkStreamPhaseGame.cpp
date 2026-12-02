@@ -6179,7 +6179,7 @@ void CPythonNetworkStream::Discord_Update(const bool ingame)
 
 #ifdef ENABLE_DISCORD_JOIN_URL
 	discordPresence.buttonLabel = "Join with me!";
-	discordPresence.buttonURL = "https://www.worldmetin2.com/";
+	discordPresence.buttonURL = "";
 #endif
 
 	if (!ingame)

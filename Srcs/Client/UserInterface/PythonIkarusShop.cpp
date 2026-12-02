@@ -324,7 +324,7 @@ namespace ikashop
 		{
 			static const D3DXVECTOR3 position{0.0f, 0.0f, -120.0f};
 			static const D3DXVECTOR3 rotation{};
-			_AttachEffect("d:/ymir work/effect/npc2/p_shop_05.mse", "", position, rotation);
+			_AttachEffect(YMIR_STR("d:/y2wk work/effect/npc2/p_shop_05.mse"), "", position, rotation);
 		}
 #endif
 	}

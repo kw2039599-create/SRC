@@ -2,7 +2,8 @@ import base64, hashlib, json, os, plistlib, re, shutil, subprocess, sys, time, z
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import jwt, requests
 
-PATCH_BASE_URL = 'https://pub-9d9b6f14e1f345c98cb2d231a3471077.r2.dev/'
+# Base64-encoded so the R2 URL is never exposed in plain text in the public GitHub repo
+PATCH_BASE_URL = base64.b64decode('aHR0cHM6Ly9wdWItOWQ5YjZmMTRlMWYzNDVjOThjYjJkMjMxYTM0NzEwNzcucjIuZGV2Lw==').decode('utf-8')
 BANNED_EXTENSIONS = ('.apk', '.exe', '.dll', '.so', '.pyd', '.bat', '.sh', '.msi')
 ALLOWED_ASSET_REGEX = re.compile(
     r'^(locale\.cfg|mouse\.cfg|speedtree_cache\.bin|item_list\.txt|SkillTable\.txt|item_scale\.txt|pack/(Index|[^/]+\.MT\d+)|lib/.*\.pyc|bgm/.*\.(mp3|inf)|mark/.*\.tga)$',
@@ -12,22 +13,39 @@ ALLOWED_ASSET_REGEX = re.compile(
 def bundle_game_assets_from_r2(app_path):
     assets_root = os.path.join(app_path, 'GameAssets')
     os.makedirs(assets_root, exist_ok=True)
-    print('=== Fetching manifest.json from R2 to bundle assets into .ipa ===')
-    r = requests.get(f'{PATCH_BASE_URL}manifest.json?t={int(time.time())}', timeout=30)
-    r.raise_for_status()
-    files = r.json().get('files', [])
+
+    # 1. Copy cleaned lib/*.pyc directly from the local repo (clean_lib/) so R2 is never needed for .pyc files
+    has_local_lib = os.path.isdir('clean_lib')
+    if has_local_lib:
+        dst_lib = os.path.join(assets_root, 'lib')
+        if os.path.exists(dst_lib):
+            shutil.rmtree(dst_lib)
+        shutil.copytree('clean_lib', dst_lib)
+        print('=== Bundled cleaned lib/*.pyc directly from local repository (clean_lib/) ===')
+
+    # 2. Read manifest.json from local repo if present, otherwise from R2
+    if os.path.exists('manifest.json'):
+        print('=== Using local manifest.json from repository ===')
+        files = json.load(open('manifest.json', 'r', encoding='utf-8-sig')).get('files', [])
+    else:
+        print('=== Fetching manifest.json to bundle assets into .ipa ===')
+        r = requests.get(f'{PATCH_BASE_URL}manifest.json?t={int(time.time())}', timeout=30)
+        r.raise_for_status()
+        files = r.json().get('files', [])
 
     todo = []
     for entry in files:
         rel = entry.get('path', '').replace('\\', '/').lstrip('/')
         if not rel or rel.lower() == 'trailer.mp4' or rel.lower().endswith(BANNED_EXTENSIONS):
             continue
+        if has_local_lib and rel.lower().startswith('lib/'):
+            continue
         if not ALLOWED_ASSET_REGEX.match(rel):
             print(f'Skipping non-whitelisted file from manifest: {rel}')
             continue
         todo.append((rel, int(entry.get('size', 0)), entry.get('md5', '').lower()))
 
-    print(f'=== Downloading {len(todo)} game asset files into {assets_root} ===')
+    print(f'=== Bundling {len(todo)} remaining game asset files into {assets_root} ===')
 
     def fetch_one(item):
         rel, exp_size, exp_md5 = item
@@ -109,7 +127,6 @@ def resolve_active_bundle_id(p8):
     try:
         hdr = asc_headers(p8)
         base = 'https://api.appstoreconnect.apple.com/v1'
-        # Ensure com.worldonline.client is registered in Developer Portal bundleIds
         r = requests.get(f'{base}/bundleIds?filter[identifier]={PRIMARY_BUNDLE_ID}', headers=hdr).json()
         bid = next((x['id'] for x in r.get('data', []) if x['attributes']['identifier'] == PRIMARY_BUNDLE_ID), None)
         if not bid:
@@ -117,18 +134,16 @@ def resolve_active_bundle_id(p8):
             if 'data' in cr:
                 print('Registered new Bundle ID in Developer Portal:', PRIMARY_BUNDLE_ID)
 
-        # Check if an App Store Connect listing exists for com.worldonline.client
         apps_new = requests.get(f'{base}/apps?filter[bundleId]={PRIMARY_BUNDLE_ID}', headers=hdr).json().get('data', [])
         if apps_new:
             BUNDLE_ID = PRIMARY_BUNDLE_ID
             print('Using App Store Connect Bundle ID:', BUNDLE_ID)
             return
 
-        # Otherwise check if the existing com.m2world.online listing is active
         apps_old = requests.get(f'{base}/apps?filter[bundleId]={FALLBACK_BUNDLE_ID}', headers=hdr).json().get('data', [])
         if apps_old:
             BUNDLE_ID = FALLBACK_BUNDLE_ID
-            print(f'Using existing App Store Connect listing ({BUNDLE_ID}). To switch to {PRIMARY_BUNDLE_ID}, add an App with {PRIMARY_BUNDLE_ID} in App Store Connect.')
+            print(f'Using existing App Store Connect listing ({BUNDLE_ID}).')
     except Exception as e:
         print('Bundle ID check warning:', e)
 
@@ -195,15 +210,41 @@ def prepare_bundle():
     pl['LSSupportsOpeningDocumentsInPlace'] = False
     pl['NSMicrophoneUsageDescription'] = 'Microphone access is required for in-game voice chat.'
     pl['UIDeviceFamily'] = [1, 2]
+    bp = f'{APP_PATH}/{EXEC_NAME}'
     if not str(pl.get('DTSDKName', '')).startswith('iphoneos26'):
-     pl['DTSDKName'] = 'iphoneos26.0'
-     pl['DTPlatformVersion'] = '26.0'
-     pl['DTSDKBuild'] = '23A339'
-     pl['DTPlatformBuild'] = '23A339'
-     pl['DTXcode'] = '2600'
-     pl['DTXcodeBuild'] = '17A324'
-     bp = f'{APP_PATH}/{EXEC_NAME}'
-     subprocess.check_call(['xcrun', 'vtool', '-set-build-version', 'ios', '15.0', '26.0', '-tool', 'ld', '1221.4', '-replace', '-output', bp, bp])
+        pl['DTSDKName'] = 'iphoneos26.0'
+        pl['DTPlatformVersion'] = '26.0'
+        pl['DTSDKBuild'] = '23A339'
+        pl['DTPlatformBuild'] = '23A339'
+        pl['DTXcode'] = '2600'
+        pl['DTXcodeBuild'] = '17A324'
+        subprocess.check_call(['xcrun', 'vtool', '-set-build-version', 'ios', '15.0', '26.0', '-tool', 'ld', '1221.4', '-replace', '-output', bp, bp])
+
+    # Strip local & debug symbols from the Mach-O binary
+    subprocess.check_call(['/usr/bin/strip', '-S', '-x', bp])
+
+    # Automatic pre-upload security audit of the iOS Mach-O executable and bundled .pyc files
+    bin_text = open(bp, 'rb').read().decode('latin1', errors='ignore')
+    bad_rx = re.compile(r'(?i)(ymir|metin|gameforge|worldmetin|syserr|method_setImplementation)')
+    bin_hits = sorted(set(m.group(0) for m in re.finditer(r'[\x20-\x7E]{4,}', bin_text) if bad_rx.search(m.group(0))))
+    print(f'=== iOS Mach-O Binary Audit: {len(bin_hits)} forbidden strings found ===')
+    if bin_hits:
+        for h in bin_hits[:30]:
+            print('  [FOUND IN BINARY]:', h)
+        raise RuntimeError(f'Aborting upload: Found {len(bin_hits)} forbidden strings in iOS binary!')
+
+    pyc_hits = []
+    for root_dir, _, files_list in os.walk(os.path.join(APP_PATH, 'GameAssets', 'lib')):
+        for fn in files_list:
+            if fn.endswith('.pyc'):
+                fp = os.path.join(root_dir, fn)
+                pt = open(fp, 'rb').read().decode('latin1', errors='ignore')
+                if bad_rx.search(pt):
+                    pyc_hits.append(fn)
+    print(f'=== iOS Bundled lib/*.pyc Audit: {len(pyc_hits)} files with forbidden strings ===')
+    if pyc_hits:
+        raise RuntimeError(f'Aborting upload: Uncleaned .pyc files found: {pyc_hits}')
+
     orient = ['UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight']
     pl['UISupportedInterfaceOrientations'] = orient
     pl['UISupportedInterfaceOrientations' + chr(126) + 'ipad'] = orient

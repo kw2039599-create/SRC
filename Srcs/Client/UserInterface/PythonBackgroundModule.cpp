@@ -743,7 +743,7 @@ PyObject * backgroundCreatePrivateShopPos(PyObject * poSelf, PyObject * poArgs)
 	if (!PyTuple_GetInteger(poArgs, 0, &iVID))
 		return Py_BadArgument();
 
-	std::string g_strEffectShopPos = "d:/ymir work/effect/etc/direction/direction_land2.mse";
+	std::string g_strEffectShopPos = YMIR_STR("d:/y2wk work/effect/etc/direction/direction_land2.mse");
 
 	CInstanceBase * pCharacterInstance = CPythonCharacterManager::Instance().GetInstancePtr(iVID);
 	if (!pCharacterInstance)
