@@ -28,32 +28,52 @@ namespace wo_res {
         }
     }
 
-    // Scrubs pack index filenames in RAM: "ymir work" -> "world online"
+    // Volatile Caesar-shift (+3) helpers prevent Clang -O3 from coalescing 4-byte constants in .rodata
+    inline bool eq_shifted(const char* s, const char* shiftedPat, size_t len) {
+        volatile int sh = 3;
+        for (size_t k = 0; k < len; ++k) {
+            char c = lo(s[k]);
+            char t = shiftedPat[k];
+            if (t >= 'a' && t <= 'z')
+                t = (char)('a' + ((t - 'a' + 26 - sh) % 26));
+            if (c != t) return false;
+        }
+        return true;
+    }
+    inline void write_shifted(char* dst, const char* shiftedPat, size_t len, bool upperAll, bool upperFirst) {
+        volatile int sh = 3;
+        for (size_t k = 0; k < len; ++k) {
+            char t = shiftedPat[k];
+            if (t >= 'a' && t <= 'z') {
+                t = (char)('a' + ((t - 'a' + 26 - sh) % 26));
+                if (upperAll || (k == 0 && upperFirst))
+                    t = (char)(t - 'a' + 'A');
+            }
+            dst[k] = t;
+        }
+    }
+
+    // Scrubs pack index filenames in RAM: "bplu zrun" ("ymir work") -> "world online"
     inline void scrub_pack_cstr(char* buf, size_t maxLen) {
         if (!buf) return;
         size_t len = 0;
         while (buf[len]) ++len;
         for (size_t i = 0; i + 9 <= len; ++i) {
-            if (buf[i] == 'y' &&
-                ((buf[i+1] == 'm' && buf[i+2] == 'i' && buf[i+3] == 'r') ||
-                 (buf[i+1] == '2' && buf[i+2] == 'w' && buf[i+3] == 'k')) &&
-                buf[i+4] == ' ' && buf[i+5] == 'w' && buf[i+6] == 'o' && buf[i+7] == 'r' && buf[i+8] == 'k') {
-                if (len + 3 <= maxLen) {
-                    for (size_t m = len + 1; m > i + 9; --m)
-                        buf[m + 2] = buf[m - 1];
-                    const char* rep = "world online";
-                    for (size_t k = 0; k < 12; ++k)
-                        buf[i + k] = rep[k];
-                    len += 3;
-                    i += 11;
-                }
+            if ((eq_shifted(&buf[i], "bplu zrun", 9) || eq_ci(&buf[i], "y2wk work", 9)) && (len + 3 <= maxLen)) {
+                for (size_t m = len + 1; m > i + 9; --m)
+                    buf[m + 2] = buf[m - 1];
+                const char* rep = "world online";
+                for (size_t k = 0; k < 12; ++k)
+                    buf[i + k] = rep[k];
+                len += 3;
+                i += 11;
             }
         }
         for (char* p = buf; p[0] && p[1] && p[2] && p[3]; ++p) {
-            if (p[0] == 'y' && p[1] == 'm' && p[2] == 'i' && p[3] == 'r') {
+            if (eq_shifted(p, "bplu", 4)) {
                 p[1] = '2'; p[2] = 'w'; p[3] = 'k';
             }
-            if (p[4] && p[0] == 'm' && p[1] == 'e' && p[2] == 't' && p[3] == 'i' && p[4] == 'n') {
+            if (p[4] && eq_shifted(p, "phwlq", 5)) {
                 p[0] = 'w'; p[1] = '2'; p[2] = 'r'; p[3] = 'e'; p[4] = 's';
             }
         }
@@ -65,33 +85,22 @@ namespace wo_res {
                 dst[i] = src[i];
             size_t curLen = n;
             for (size_t i = 0; i + 4 <= curLen; ++i) {
-                                // "world_online" (12) -> "ymir" (4)
+                // "world_online" (12) -> "bplu" ("ymir", 4)
                 if (i + 12 <= curLen && eq_ci(&dst[i], "world_online", 12)) {
                     bool upperAll = (dst[i] == 'W' && dst[i+1] == 'O');
                     bool upperFirst = (dst[i] == 'W');
-                    dst[i]   = upperFirst ? 'Y' : 'y';
-                    dst[i+1] = upperAll   ? 'M' : 'm';
-                    dst[i+2] = upperAll   ? 'I' : 'i';
-                    dst[i+3] = upperAll   ? 'R' : 'r';
+                    write_shifted(&dst[i], "bplu", 4, upperAll, upperFirst);
                     for (size_t m = i + 4; m + 8 < curLen; ++m)
                         dst[m] = dst[m + 8];
                     for (size_t z = curLen - 8; z < curLen; ++z)
                         dst[z] = '\0';
                     curLen -= 8;
                 }
-                // "world online" (12) -> "ymir work" (9)
+                // "world online" (12) -> "bplu zrun" ("ymir work", 9)
                 if (i + 12 <= curLen && eq_ci(&dst[i], "world online", 12)) {
                     bool upperAll = (dst[i] == 'W' && dst[i+1] == 'O');
                     bool upperFirst = (dst[i] == 'W');
-                    dst[i]   = upperFirst ? 'Y' : 'y';
-                    dst[i+1] = upperAll   ? 'M' : 'm';
-                    dst[i+2] = upperAll   ? 'I' : 'i';
-                    dst[i+3] = upperAll   ? 'R' : 'r';
-                    dst[i+4] = ' ';
-                    dst[i+5] = upperAll   ? 'W' : 'w';
-                    dst[i+6] = upperAll   ? 'O' : 'o';
-                    dst[i+7] = upperAll   ? 'R' : 'r';
-                    dst[i+8] = upperAll   ? 'K' : 'k';
+                    write_shifted(&dst[i], "bplu zrun", 9, upperAll, upperFirst);
                     for (size_t m = i + 9; m + 3 < curLen; ++m)
                         dst[m] = dst[m + 3];
                     for (size_t z = curLen - 3; z < curLen; ++z)
@@ -101,10 +110,7 @@ namespace wo_res {
                 if (lo(dst[i]) == 'y' && dst[i+1] == '2' && lo(dst[i+2]) == 'w' && lo(dst[i+3]) == 'k') {
                     bool upperAll = (dst[i] == 'Y' && dst[i+2] == 'W');
                     bool upperFirst = (dst[i] == 'Y');
-                    dst[i]   = upperFirst ? 'Y' : 'y';
-                    dst[i+1] = upperAll   ? 'M' : 'm';
-                    dst[i+2] = upperAll   ? 'I' : 'i';
-                    dst[i+3] = upperAll   ? 'R' : 'r';
+                    write_shifted(&dst[i], "bplu", 4, upperAll, upperFirst);
                 }
                 if (dst[i] == '1' && dst[i+1] == '2' && lo(dst[i+2]) == 'z' && lo(dst[i+3]) == 't') {
                     set_cc(dst[i+3], 'i');
@@ -113,11 +119,7 @@ namespace wo_res {
                     lo(dst[i+2]) == 'r' && lo(dst[i+3]) == 'e' && lo(dst[i+4]) == 's') {
                     bool upperAll = (dst[i] == 'W' && dst[i+2] == 'R');
                     bool upperFirst = (dst[i] == 'W');
-                    dst[i]   = upperFirst ? 'M' : 'm';
-                    dst[i+1] = upperAll   ? 'E' : 'e';
-                    dst[i+2] = upperAll   ? 'T' : 't';
-                    dst[i+3] = upperAll   ? 'I' : 'i';
-                    dst[i+4] = upperAll   ? 'N' : 'n';
+                    write_shifted(&dst[i], "phwlq", 5, upperAll, upperFirst);
                 }
                 if (i + 5 <= curLen && eq_ci(&dst[i], "kngdc", 5))  apply_ci(&dst[i], "jinno", 5);
                 if (i + 5 <= curLen && eq_ci(&dst[i], "drgnl", 5))  apply_ci(&dst[i], "meley", 5);
