@@ -1,5 +1,5 @@
 {
-    "total_size":  2531286741,
+    "total_size":  2545469933,
     "file_count":  133,
     "files":  [
                   {
@@ -419,13 +419,13 @@
                   },
                   {
                       "path":  "pack/data012.MT009",
-                      "size":  17948,
-                      "md5":  "567d66acdf7f6a88d61e64d6fa942daf"
+                      "size":  39220,
+                      "md5":  "4c444ec1f95a2c8649d6ac26c0295fe9"
                   },
                   {
                       "path":  "pack/data012.MT010",
-                      "size":  15123200,
-                      "md5":  "c2c5a1f02acb4bdeee6b60c1afd2da79"
+                      "size":  29285120,
+                      "md5":  "8f2373b5e38b1f2cf0b32fa9bf0da4ad"
                   },
                   {
                       "path":  "pack/data013.MT009",
