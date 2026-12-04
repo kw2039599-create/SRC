@@ -369,13 +369,13 @@ bool CPythonNetworkStream::RecvOfflineshopTitleChange()
 
 	CPythonIkarusShop::instance().SetShopTitle(subpack.dwShopID, subpack.dwOwnerID, subpack.szTitle, subpack.bTitleType);
 	
-	PyObject* pyModule = PyImport_ImportModule(YMIR_STR("uimktshop"));
+	PyObject* pyModule = PyImport_ImportModule(WO_STR("uimktshop"));
 	if (pyModule)
 	{
 		PyObject* pyBusinessBoard = CPythonIkarusShop::instance().GetBusinessBoard();
 		if (pyBusinessBoard)
 		{
-			PyCallClassMemberFunc(pyBusinessBoard, YMIR_STR("OnMktShopTitleChanged"), PyTuple_New(0));
+			PyCallClassMemberFunc(pyBusinessBoard, WO_STR("OnMktShopTitleChanged"), PyTuple_New(0));
 		}
 		Py_DECREF(pyModule);
 	}

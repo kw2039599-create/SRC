@@ -1482,8 +1482,8 @@ void initapp()
 		// CHEONMA
 		{ "LoadLocaleAddr",				appLoadLocaleAddr,				METH_VARARGS },
 		{ "LoadLocaleData",				appLoadLocaleData,				METH_VARARGS },
-		{ YMIR_STR("SetKRSTAGE"),					appSetCHEONMA,					METH_VARARGS },
-		{ YMIR_STR("IsKRSTAGE"),					appIsCHEONMA,					METH_VARARGS },
+		{ WO_STR("SetKRSTAGE"),					appSetCHEONMA,					METH_VARARGS },
+		{ WO_STR("IsKRSTAGE"),					appIsCHEONMA,					METH_VARARGS },
 		// END_OF_CHEONMA
 
 		{ "GetDefaultCodePage",			appGetDefaultCodePage,			METH_VARARGS },
@@ -1518,7 +1518,7 @@ void initapp()
 #endif
 
 #ifdef ENABLE_CAPTCHA
-		{ YMIR_STR("GetACGuardCaptcha"),			appGetCshieldCaptcha,			METH_VARARGS },
+		{ WO_STR("GetACGuardCaptcha"),			appGetCshieldCaptcha,			METH_VARARGS },
 #endif
 #if defined(ENABLE_QUEST_RENEWAL)
 		{ "GetTextLength", appGetTextLength, METH_VARARGS },
@@ -1529,7 +1529,7 @@ void initapp()
 		{ "ShowGameWindow",				appShowGameWindow,				METH_VARARGS },
 #endif
 #ifdef ENABLE_MINI_GAME_YUTNORI
-		{ YMIR_STR("BgameabCreate"),									appYutnoriCreate,							METH_VARARGS },
+		{ WO_STR("BgameabCreate"),									appYutnoriCreate,							METH_VARARGS },
 #endif
 		{ "SetFirstPersonMode",			appSetFirstPersonMode,			METH_VARARGS },
 		{ "IsFirstPersonMode",			appIsFirstPersonMode,			METH_VARARGS },
@@ -1702,14 +1702,14 @@ void initapp()
 	PyModule_AddIntConstant(poModule, "CAMERA_TO_NEGATIVE",		CPythonApplication::CAMERA_TO_NEGITIVE);
 	PyModule_AddIntConstant(poModule, "CAMERA_STOP",			CPythonApplication::CAMERA_STOP);
 #ifdef ENABLE_SWITCHBOT
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_AUTOROLLR"), 1);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_AUTOROLLR"), 1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_AUTOROLLR"), 0);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_AUTOROLLR"), 0);
 #endif
 #if defined(WJ_COMBAT_ZONE)
-	PyModule_AddIntConstant(poModule, YMIR_STR("UI_COMBAT_ZONE"), 1);
+	PyModule_AddIntConstant(poModule, WO_STR("UI_COMBAT_ZONE"), 1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("UI_COMBAT_ZONE"), 0);
+	PyModule_AddIntConstant(poModule, WO_STR("UI_COMBAT_ZONE"), 0);
 #endif
 #ifdef ENABLE_FISH_EVENT
 	PyModule_AddIntConstant(poModule, "FISH_EVENT_SHAPE_1",		FISH_EVENT_SHAPE_1);
@@ -1814,9 +1814,9 @@ void initapp()
 #endif
 
 #ifdef ENABLE_MELEY_LAIR_DUNGEON
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_DRGNL_LAIR_DUNGEON"), 1);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_DRGNL_LAIR_DUNGEON"), 1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_DRGNL_LAIR_DUNGEON"), 0);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_DRGNL_LAIR_DUNGEON"), 0);
 #endif
 
 #ifdef ENABLE_VIEW_TARGET_PLAYER_HP
@@ -1850,9 +1850,9 @@ void initapp()
 #endif
 
 #if defined(__BL_PICK_FILTER__)
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_PICK_FILTER__"), true);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_PICK_FILTER__"), true);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_PICK_FILTER__"), false);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_PICK_FILTER__"), false);
 #endif
 
 #ifdef ENABLE_HIDE_COSTUME_SYSTEM
@@ -1875,16 +1875,16 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 #if defined(__BL_67_ATTR__)
 	PyModule_AddIntConstant(poModule, "BL_67_ATTR", true);
 #ifndef WJ_ENABLE_TRADABLE_ICON
-	PyModule_AddIntConstant(poModule, YMIR_STR("UI_ENABLE_TRADABLE_ICON"), 0);
+	PyModule_AddIntConstant(poModule, WO_STR("UI_ENABLE_TRADABLE_ICON"), 0);
 #endif
 #else
 	PyModule_AddIntConstant(poModule, "BL_67_ATTR", false);
 #endif
 
 #ifdef ENABLE_DRAGON_SOUL_SYSTEM
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_ALCHEM_CORE_SYSTEM"),	1);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_ALCHEM_CORE_SYSTEM"),	1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_ALCHEM_CORE_SYSTEM"),	0);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_ALCHEM_CORE_SYSTEM"),	0);
 #endif
 
 #ifdef ENABLE_NEW_EQUIPMENT_SYSTEM
@@ -1900,15 +1900,15 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 #endif
 
 #if defined(__BL_FOG_FIX__)
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_FOG_FIX__"), true);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_FOG_FIX__"), true);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_FOG_FIX__"), false);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_FOG_FIX__"), false);
 #endif
 
 #if defined(__BL_ENVIRONMENT_EFFECT_OPTION__)
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_ENVIRONMENT_EFFECT_OPTION__"), true);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_ENVIRONMENT_EFFECT_OPTION__"), true);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_ENVIRONMENT_EFFECT_OPTION__"), false);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_ENVIRONMENT_EFFECT_OPTION__"), false);
 #endif
 
 #ifdef ENABLE_SOULBIND_SYSTEM
@@ -1926,15 +1926,15 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 #endif
 
 #ifdef ENABLE_WOLFMAN_CHARACTER
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_CLAWCHR_CHARACTER"),	1);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_CLAWCHR_CHARACTER"),	1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_CLAWCHR_CHARACTER"),	0);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_CLAWCHR_CHARACTER"),	0);
 #endif
 
 #ifdef DISABLE_WOLFMAN_ON_CREATE
-	PyModule_AddIntConstant(poModule, YMIR_STR("DISABLE_CLAWCHR_ON_CREATE"),	1);
+	PyModule_AddIntConstant(poModule, WO_STR("DISABLE_CLAWCHR_ON_CREATE"),	1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("DISABLE_CLAWCHR_ON_CREATE"),	0);
+	PyModule_AddIntConstant(poModule, WO_STR("DISABLE_CLAWCHR_ON_CREATE"),	0);
 #endif
 
 #ifdef ENABLE_QUIVER_SYSTEM
@@ -1988,9 +1988,9 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 #endif
 
 #ifdef WJ_SHOW_MOB_INFO
-	PyModule_AddIntConstant(poModule, YMIR_STR("UI_SHOW_MOB_INFO"),	1);
+	PyModule_AddIntConstant(poModule, WO_STR("UI_SHOW_MOB_INFO"),	1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("UI_SHOW_MOB_INFO"),	0);
+	PyModule_AddIntConstant(poModule, WO_STR("UI_SHOW_MOB_INFO"),	0);
 #endif
 
 #ifdef ENABLE_NEW_GAMEOPTION
@@ -2116,11 +2116,11 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 #ifdef ENABLE_HIGHLIGHT_NEW_ITEM
 	PyModule_AddIntConstant(poModule, "ENABLE_HIGHLIGHT_NEW_ITEM",	1);
 	PyModule_AddIntConstant(poModule, "BL_ENABLE_PICKUP_ITEM_EFFECT",	1);
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_ENABLE_PICKUP_ITEM_EFFECT__"),	1);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_ENABLE_PICKUP_ITEM_EFFECT__"),	1);
 #else
 	PyModule_AddIntConstant(poModule, "ENABLE_HIGHLIGHT_NEW_ITEM",	0);
 	PyModule_AddIntConstant(poModule, "BL_ENABLE_PICKUP_ITEM_EFFECT",	0);
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_ENABLE_PICKUP_ITEM_EFFECT__"),	0);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_ENABLE_PICKUP_ITEM_EFFECT__"),	0);
 #endif
 
 #ifdef ENABLE_MOUSEWHEEL_EVENT
@@ -2208,15 +2208,15 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 #endif
 
 #ifdef WJ_SHOW_MOB_INFO_EX
-	PyModule_AddIntConstant(poModule, YMIR_STR("UI_SHOW_MOB_INFO_EX"), 1);
+	PyModule_AddIntConstant(poModule, WO_STR("UI_SHOW_MOB_INFO_EX"), 1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("UI_SHOW_MOB_INFO_EX"), 0);
+	PyModule_AddIntConstant(poModule, WO_STR("UI_SHOW_MOB_INFO_EX"), 0);
 #endif
 
 #if defined(__BL_MOUSE_WHEEL_TOP_WINDOW__)
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_MOUSE_WHEEL_TOP_WINDOW__"), true);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_MOUSE_WHEEL_TOP_WINDOW__"), true);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_MOUSE_WHEEL_TOP_WINDOW__"), false);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_MOUSE_WHEEL_TOP_WINDOW__"), false);
 #endif
 
 #ifdef ENABLE_UI_CIRCLE
@@ -2232,9 +2232,9 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 #endif
 
 #if defined(__BL_CLIP_MASK__)
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_CLIP_MASK__"), true);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_CLIP_MASK__"), true);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_CLIP_MASK__"), false);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_CLIP_MASK__"), false);
 #endif
 
 #ifdef ENABLE_AUTO_L2R
@@ -2244,9 +2244,9 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 #endif
 
 #if defined(__BL_OFFICIAL_LOOT_FILTER__)
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_OFFICIAL_LOOT_FILTER__"), true);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_OFFICIAL_LOOT_FILTER__"), true);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_OFFICIAL_LOOT_FILTER__"), false);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_OFFICIAL_LOOT_FILTER__"), false);
 #endif
 
 #if defined(ENABLE_PREMIUM_LOOT_FILTER)
@@ -2298,18 +2298,18 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 #endif
 #ifdef ENABLE_IKASHOP_RENEWAL
 #ifdef EXTEND_IKASHOP_PRO
-	PyModule_AddIntConstant(poModule, YMIR_STR("EXTEND_MKTSHOP_PRO"), 1);
+	PyModule_AddIntConstant(poModule, WO_STR("EXTEND_MKTSHOP_PRO"), 1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("EXTEND_MKTSHOP_PRO"), 0);
+	PyModule_AddIntConstant(poModule, WO_STR("EXTEND_MKTSHOP_PRO"), 0);
 #endif
 #ifdef EXTEND_IKASHOP_ULTIMATE
-	PyModule_AddIntConstant(poModule, YMIR_STR("EXTEND_MKTSHOP_ULTIMATE"), 1);
+	PyModule_AddIntConstant(poModule, WO_STR("EXTEND_MKTSHOP_ULTIMATE"), 1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("EXTEND_MKTSHOP_ULTIMATE"), 0);
+	PyModule_AddIntConstant(poModule, WO_STR("EXTEND_MKTSHOP_ULTIMATE"), 0);
 #endif
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_MKTSHOP_RENEWAL"), 1);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_MKTSHOP_RENEWAL"), 1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_MKTSHOP_RENEWAL"), 0);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_MKTSHOP_RENEWAL"), 0);
 #endif
 
 #ifdef ENABLE_MINIMAP_TELEPORT_CLICK
@@ -2325,9 +2325,9 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 #endif
 
 #ifdef ENABLE_CSHIELD
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_ACGUARD"), 1);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_ACGUARD"), 1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_ACGUARD"), 0);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_ACGUARD"), 0);
 #endif
 #ifdef ENABLE_CAPTCHA
 	PyModule_AddIntConstant(poModule, "ENABLE_CAPTCHA", 1);
@@ -2336,9 +2336,9 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 #endif
 
 #ifdef ENABLE_OKEY_EVENT_SYSTEM
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_CARD_EVENT_SYSTEM"), 1);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_CARD_EVENT_SYSTEM"), 1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_CARD_EVENT_SYSTEM"), 0);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_CARD_EVENT_SYSTEM"), 0);
 #endif
 
 #ifdef ENABLE_MINI_GAME
@@ -2354,9 +2354,9 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 #endif
 
 #ifdef WJ_ENABLE_TRADABLE_ICON
-	PyModule_AddIntConstant(poModule, YMIR_STR("UI_ENABLE_TRADABLE_ICON"), 1);
+	PyModule_AddIntConstant(poModule, WO_STR("UI_ENABLE_TRADABLE_ICON"), 1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("UI_ENABLE_TRADABLE_ICON"), 0);
+	PyModule_AddIntConstant(poModule, WO_STR("UI_ENABLE_TRADABLE_ICON"), 0);
 #endif
 #if defined(__BL_TRANSMUTATION__)
 	PyModule_AddIntConstant(poModule, "BL_TRANSMUTATION_SYSTEM", true);
@@ -2374,15 +2374,15 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 	PyModule_AddIntConstant(poModule, "__AUTO_CHAT__", 0);
 #endif
 #ifdef ENABLE_IKASHOP_RENEWAL_TITEL
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_MKTSHOP_RENEWAL_TITEL"), 1);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_MKTSHOP_RENEWAL_TITEL"), 1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_MKTSHOP_RENEWAL_TITEL"), 0);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_MKTSHOP_RENEWAL_TITEL"), 0);
 #endif
 
 #ifdef ENABLE_12ZI
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_12ZT"), 1);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_12ZT"), 1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_12ZT"), 0);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_12ZT"), 0);
 #endif
 
 #ifdef ENABLE_CONQUEROR_LEVEL
@@ -2392,9 +2392,9 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 #endif
 
 #ifdef ENABLE_QUEEN_NETHIS
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_QUEEN_SERPNT"), true);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_QUEEN_SERPNT"), true);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_QUEEN_SERPNT"), false);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_QUEEN_SERPNT"), false);
 #endif
 
 #ifdef ENABLE_CHAT_MISSION_ALTERNATIVE
@@ -2403,9 +2403,9 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 	PyModule_AddIntConstant(poModule, "ENABLE_CHAT_MISSION_ALTERNATIVE", 0);
 #endif
 #ifdef ELEMENT_SPELL_WORLDARD
-	PyModule_AddIntConstant(poModule, YMIR_STR("ELEMENT_SPELL_CRAFTSYS"),	1);
+	PyModule_AddIntConstant(poModule, WO_STR("ELEMENT_SPELL_CRAFTSYS"),	1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("ELEMENT_SPELL_CRAFTSYS"),	0);
+	PyModule_AddIntConstant(poModule, WO_STR("ELEMENT_SPELL_CRAFTSYS"),	0);
 #endif
 #if defined(ENABLE_APPLY_RANDOM)
 	PyModule_AddIntConstant(poModule, "ENABLE_APPLY_RANDOM", 1);
@@ -2440,9 +2440,9 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 	PyModule_AddIntConstant(poModule, "BOT_KILLER", 0);
 #endif
 #ifdef ENABLE_CUBE_RENEWAL_WORLDARD
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_CUBE_RENEWAL_CRAFTSYS"),	1);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_CUBE_RENEWAL_CRAFTSYS"),	1);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_CUBE_RENEWAL_CRAFTSYS"),	0);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_CUBE_RENEWAL_CRAFTSYS"),	0);
 #endif
 #ifdef ENABLE_NEW_SOCKET_VALUE
 	PyModule_AddIntConstant(poModule, "ENABLE_NEW_SOCKET_VALUE", 1);
@@ -2451,16 +2451,16 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 #endif
 
 #ifdef ENABLE_MINI_GAME_CATCH_KING
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_MINI_GAME_ROYAL_GAME"), true);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_MINI_GAME_ROYAL_GAME"), true);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_MINI_GAME_ROYAL_GAME"), false);
+	PyModule_AddIntConstant(poModule, WO_STR("ENABLE_MINI_GAME_ROYAL_GAME"), false);
 #endif
 
 	#ifdef ENABLE_MINI_GAME_YUTNORI
-		PyModule_AddIntConstant(poModule, YMIR_STR("RENDER_TARGET_BGAMEAB"),			CPythonApplication::RENDER_TARGET_YUTNORI);
-		PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_MINI_GAME_BGAMEAB"),		1);
+		PyModule_AddIntConstant(poModule, WO_STR("RENDER_TARGET_BGAMEAB"),			CPythonApplication::RENDER_TARGET_YUTNORI);
+		PyModule_AddIntConstant(poModule, WO_STR("ENABLE_MINI_GAME_BGAMEAB"),		1);
 	#else
-		PyModule_AddIntConstant(poModule, YMIR_STR("ENABLE_MINI_GAME_BGAMEAB"),		0);
+		PyModule_AddIntConstant(poModule, WO_STR("ENABLE_MINI_GAME_BGAMEAB"),		0);
 	#endif
 
 #ifdef ENABLE_RENDER_TARGET
@@ -2476,9 +2476,9 @@ PyModule_AddIntConstant(poModule, "HIDE_COSTUME", FALSE);
 #endif
 
 #if defined(__BL_CHEST_DROP_INFO__)
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_CHEST_DROP_INFO__"), true);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_CHEST_DROP_INFO__"), true);
 #else
-	PyModule_AddIntConstant(poModule, YMIR_STR("__UI_CHEST_DROP_INFO__"), false);
+	PyModule_AddIntConstant(poModule, WO_STR("__UI_CHEST_DROP_INFO__"), false);
 #endif
 
 #if defined(ENABLE_CHEST_OPEN_RENEWAL)

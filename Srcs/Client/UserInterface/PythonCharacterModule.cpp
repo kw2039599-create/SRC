@@ -1614,7 +1614,7 @@ void initchr()
 #endif
 	/////
 
-	PyModule_AddIntConstant(poModule, YMIR_STR("AFFECT_WORLD_ONLINE"),						CInstanceBase::AFFECT_YMIR);
+	PyModule_AddIntConstant(poModule, WO_STR("AFFECT_WORLD_ONLINE"),						CInstanceBase::AFFECT_YMIR);
 	PyModule_AddIntConstant(poModule, "AFFECT_INVISIBILITY",				CInstanceBase::AFFECT_INVISIBILITY);
 	PyModule_AddIntConstant(poModule, "AFFECT_SPAWN",						CInstanceBase::AFFECT_SPAWN);
 	PyModule_AddIntConstant(poModule, "AFFECT_POISON",						CInstanceBase::AFFECT_POISON);
@@ -1707,7 +1707,7 @@ void initchr()
 	PyModule_AddIntConstant(poModule, "NEW_AFFECT_DRAGON_SOUL_DECK1",		CInstanceBase::NEW_AFFECT_DRAGON_SOUL_DECK1);
 	PyModule_AddIntConstant(poModule, "NEW_AFFECT_DRAGON_SOUL_DECK2",		CInstanceBase::NEW_AFFECT_DRAGON_SOUL_DECK2);
 #if defined(ENABLE_SHIP_DEFENSE)
-	PyModule_AddIntConstant(poModule, YMIR_STR("NEW_AFFECT_SHIPDEFWAVE_LASER"), CInstanceBase::NEW_AFFECT_DEFENSEWAVE_LASER);
+	PyModule_AddIntConstant(poModule, WO_STR("NEW_AFFECT_SHIPDEFWAVE_LASER"), CInstanceBase::NEW_AFFECT_DEFENSEWAVE_LASER);
 #endif
 #ifdef ENABLE_12ZI
 	PyModule_AddIntConstant(poModule, "NEW_AFFECT_CZ_UNLIMIT_ENTER", CInstanceBase::NEW_AFFECT_CZ_UNLIMIT_ENTER);

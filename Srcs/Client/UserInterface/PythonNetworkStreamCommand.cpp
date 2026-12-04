@@ -333,11 +333,11 @@ void CPythonNetworkStream::ServerCommand(const char * c_szCommand)
 		int time = atoi(TokenVector[3].c_str());
 		int elapseTime = atoi(TokenVector[4].c_str());
 
-		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("Refresh12ztTimer"), Py_BuildValue("(bbii)", current, next, time, elapseTime));
+		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("Refresh12ztTimer"), Py_BuildValue("(bbii)", current, next, time, elapseTime));
 	}
 	else if (!strcmpi(szCmd, "ZodiacTimeClear"))
 	{
-		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("Hide12ztTimer"), Py_BuildValue("()"));
+		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("Hide12ztTimer"), Py_BuildValue("()"));
 	}
 	else if (!strcmpi(szCmd, "Bead_count"))
 	{
@@ -527,20 +527,20 @@ void CPythonNetworkStream::ServerCommand(const char * c_szCommand)
 		switch (byDistance)
 		{
 			case 0:
-				CEffectManager::Instance().RegisterEffect(YMIR_STR("d:/world online/effect/etc/firecracker/find_out.mse"));
-				CEffectManager::Instance().CreateEffect(YMIR_STR("d:/world online/effect/etc/firecracker/find_out.mse"), PixelPosition, v3Rotation);
+				CEffectManager::Instance().RegisterEffect(WO_STR("d:/world online/effect/etc/firecracker/find_out.mse"));
+				CEffectManager::Instance().CreateEffect(WO_STR("d:/world online/effect/etc/firecracker/find_out.mse"), PixelPosition, v3Rotation);
 				break;
 			case 1:
-				CEffectManager::Instance().RegisterEffect(YMIR_STR("d:/world online/effect/etc/compass/appear_small.mse"));
-				CEffectManager::Instance().CreateEffect(YMIR_STR("d:/world online/effect/etc/compass/appear_small.mse"), PixelPosition, v3Rotation);
+				CEffectManager::Instance().RegisterEffect(WO_STR("d:/world online/effect/etc/compass/appear_small.mse"));
+				CEffectManager::Instance().CreateEffect(WO_STR("d:/world online/effect/etc/compass/appear_small.mse"), PixelPosition, v3Rotation);
 				break;
 			case 2:
-				CEffectManager::Instance().RegisterEffect(YMIR_STR("d:/world online/effect/etc/compass/appear_middle.mse"));
-				CEffectManager::Instance().CreateEffect(YMIR_STR("d:/world online/effect/etc/compass/appear_middle.mse"), PixelPosition, v3Rotation);
+				CEffectManager::Instance().RegisterEffect(WO_STR("d:/world online/effect/etc/compass/appear_middle.mse"));
+				CEffectManager::Instance().CreateEffect(WO_STR("d:/world online/effect/etc/compass/appear_middle.mse"), PixelPosition, v3Rotation);
 				break;
 			case 3:
-				CEffectManager::Instance().RegisterEffect(YMIR_STR("d:/world online/effect/etc/compass/appear_large.mse"));
-				CEffectManager::Instance().CreateEffect(YMIR_STR("d:/world online/effect/etc/compass/appear_large.mse"), PixelPosition, v3Rotation);
+				CEffectManager::Instance().RegisterEffect(WO_STR("d:/world online/effect/etc/compass/appear_large.mse"));
+				CEffectManager::Instance().CreateEffect(WO_STR("d:/world online/effect/etc/compass/appear_large.mse"), PixelPosition, v3Rotation);
 				break;
 			default:
 				TraceError("CPythonNetworkStream::ServerCommand(c_szCommand=%s) - Strange Distance", c_szCommand);

@@ -713,10 +713,10 @@ void CPythonChat::AppendChat(int iType, const char * c_szChat)
 	{
 		s_bCachedChatIcons = true;
 		static const char* s_aszFlagPaths[4] = {
-			YMIR_STR("d:/world online/ui/game/flag/none.tga"),
-			YMIR_STR("d:/world online/ui/game/flag/kngdoma.tga"),
-			YMIR_STR("d:/world online/ui/game/flag/kngdmb.tga"),
-			YMIR_STR("d:/world online/ui/game/flag/kngdc.tga")
+			WO_STR("d:/world online/ui/game/flag/none.tga"),
+			WO_STR("d:/world online/ui/game/flag/kngdoma.tga"),
+			WO_STR("d:/world online/ui/game/flag/kngdmb.tga"),
+			WO_STR("d:/world online/ui/game/flag/kngdc.tga")
 		};
 		for (int idx = 0; idx < 4; ++idx)
 		{
@@ -733,7 +733,7 @@ void CPythonChat::AppendChat(int iType, const char * c_szChat)
 			"icon/face/assassin_m.tga",
 			"icon/face/sura_w.tga",
 			"icon/face/shaman_m.tga",
-			YMIR_STR("icon/face/wolfman_m.tga")
+			WO_STR("icon/face/wolfman_m.tga")
 		};
 		for (int idx = 0; idx < 9; ++idx)
 		{

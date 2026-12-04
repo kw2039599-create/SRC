@@ -360,8 +360,8 @@ void initTrade()
 		{"GetItemElementValueFromSelf",				exchangeGetItemElementValueFromSelf,			METH_VARARGS},
 
 #endif
-		{YMIR_STR("GetItemW2resSocketFromTarget"),	exchangeGetItemMetinSocketFromTarget,	METH_VARARGS},
-		{YMIR_STR("GetItemW2resSocketFromSelf"),		exchangeGetItemMetinSocketFromSelf,		METH_VARARGS},
+		{WO_STR("GetItemW2resSocketFromTarget"),	exchangeGetItemMetinSocketFromTarget,	METH_VARARGS},
+		{WO_STR("GetItemW2resSocketFromSelf"),		exchangeGetItemMetinSocketFromSelf,		METH_VARARGS},
 
 		{"GetItemAttributeFromTarget",	exchangeGetItemAttributeFromTarget,	METH_VARARGS},
 		{"GetItemAttributeFromSelf",	exchangeGetItemAttributeFromSelf,	METH_VARARGS},

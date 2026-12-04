@@ -3429,7 +3429,7 @@ void initwndMgr()
 #endif
 
 #ifdef ENABLE_CAPTCHA
-		{ YMIR_STR("LoadImageACGuardCaptcha"),	wndImageLoadImageCShieldCaptcha,	METH_VARARGS },
+		{ WO_STR("LoadImageACGuardCaptcha"),	wndImageLoadImageCShieldCaptcha,	METH_VARARGS },
 #endif
 #if defined(__BL_CLIP_MASK__)
 		{ "SetClippingMaskRect",		wndMgrSetClippingMaskRect,			METH_VARARGS },

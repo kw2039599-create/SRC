@@ -5265,7 +5265,7 @@ static PyObject* mobileInput_ReadPackFile(PyObject* /*self*/, PyObject* args) {
 
     CMappedFile file;
     LPCVOID pData = nullptr;
-    std::string dPath = std::string(YMIR_STR("d:/world online/")) + lowerPath;
+    std::string dPath = std::string(WO_STR("d:/world online/")) + lowerPath;
     if (CEterPackManager::InstancePtr() &&
         (CEterPackManager::Instance().Get(file, normPath.c_str(), &pData) ||
          CEterPackManager::Instance().Get(file, lowerPath.c_str(), &pData) ||
@@ -7727,9 +7727,9 @@ static void AndroidPlayAudioInternal(const char* c_szFileName, bool isLoopMusic,
         if (!existsOnDisk) {
             CMappedFile file;
             LPCVOID pData = nullptr;
-            std::string dPath = std::string(YMIR_STR("d:/world online/")) + lowerPath;
+            std::string dPath = std::string(WO_STR("d:/world online/")) + lowerPath;
 std::string strippedPath = lowerPath;
-if (strippedPath.compare(0, 13, YMIR_STR("d:/world online/")) == 0)
+if (strippedPath.compare(0, 13, WO_STR("d:/world online/")) == 0)
     strippedPath = strippedPath.substr(13);
             if (CEterPackManager::Instance().Get(file, c_szFileName, &pData) ||
                 CEterPackManager::Instance().Get(file, lowerPath.c_str(), &pData) ||
@@ -7787,7 +7787,7 @@ if (strippedPath.compare(0, 13, YMIR_STR("d:/world online/")) == 0)
         } else {
             CMappedFile file;
             LPCVOID pData = nullptr;
-            std::string dPath = std::string(YMIR_STR("d:/world online/")) + lowerPath;
+            std::string dPath = std::string(WO_STR("d:/world online/")) + lowerPath;
             if (CEterPackManager::Instance().Get(file, c_szFileName, &pData) ||
                 CEterPackManager::Instance().Get(file, lowerPath.c_str(), &pData) ||
                 CEterPackManager::Instance().Get(file, dPath.c_str(), &pData)) {
@@ -7925,7 +7925,7 @@ static std::string MobileResolveLoopAudioPath(const std::string& c_rstrFileName)
     } else {
         CMappedFile file;
         LPCVOID pData = nullptr;
-        const std::string dPath = std::string(YMIR_STR("d:/world online/")) + lowerPath;
+        const std::string dPath = std::string(WO_STR("d:/world online/")) + lowerPath;
         if (CEterPackManager::Instance().Get(file, origPath.c_str(), &pData) ||
             CEterPackManager::Instance().Get(file, lowerPath.c_str(), &pData) ||
             CEterPackManager::Instance().Get(file, dPath.c_str(), &pData)) {

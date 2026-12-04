@@ -1521,8 +1521,8 @@ void CPythonPlayer::AlarmHaveToGo()
 
 	PixelPosition.y *= -1.0f;
 
-	CEffectManager::Instance().RegisterEffect(YMIR_STR("d:/world online/effect/etc/compass/appear_middle.mse"));
-	CEffectManager::Instance().CreateEffect(YMIR_STR("d:/world online/effect/etc/compass/appear_middle.mse"), PixelPosition, v3Rotation);
+	CEffectManager::Instance().RegisterEffect(WO_STR("d:/world online/effect/etc/compass/appear_middle.mse"));
+	CEffectManager::Instance().CreateEffect(WO_STR("d:/world online/effect/etc/compass/appear_middle.mse"), PixelPosition, v3Rotation);
 }
 
 #include <map>
@@ -3757,7 +3757,7 @@ void CPythonPlayer::RenderAutoHuntCircle()
 	// 4. Register and create the effect instance once when visualizer turns on
 	if (m_dwAutoHuntCircleEffectIndex == 0)
 	{
-		const char* c_szEffectPath = YMIR_STR("d:/world online/effect/etc/auto_hunt/auto_hunt_range_01.mse");
+		const char* c_szEffectPath = WO_STR("d:/world online/effect/etc/auto_hunt/auto_hunt_range_01.mse");
 
 		DWORD dwEffectCRC = 0;
 		if (!CEffectManager::Instance().RegisterEffect2(c_szEffectPath, &dwEffectCRC, false))

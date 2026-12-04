@@ -923,7 +923,7 @@ bool CPythonApplication::Process()
 		if (!ValidateCShield())
 		{
 #ifdef ENABLE_CSHIELD_DEBUG
-			ErrorMessage(YMIR_STR("Could not validate ACGuard"));
+			ErrorMessage(WO_STR("Could not validate ACGuard"));
 #endif
 			CShieldClose();
 		}
@@ -1858,8 +1858,8 @@ bool CPythonApplication::Create(PyObject * poSelf, const char * c_szName, int wi
 
 
 	// SphereMap
-	CGrannyMaterial::CreateSphereMap(0, YMIR_STR("d:/world online/special/spheremap.jpg"));
-	CGrannyMaterial::CreateSphereMap(1, YMIR_STR("d:/world online/special/spheremap01.jpg"));
+	CGrannyMaterial::CreateSphereMap(0, WO_STR("d:/world online/special/spheremap.jpg"));
+	CGrannyMaterial::CreateSphereMap(1, WO_STR("d:/world online/special/spheremap01.jpg"));
 
 #ifdef __ANDROID__
 	extern int g_AndroidScreenWidth;

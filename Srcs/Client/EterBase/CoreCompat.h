@@ -158,8 +158,8 @@ namespace wo_res {
     }
 }
 
-#ifndef YMIR_STR
-#define YMIR_STR(s) ([]() -> const char* { \
+#ifndef WO_STR
+#define WO_STR(s) ([]() -> const char* { \
     static char _buf[sizeof(s)] = {0}; \
     static bool _ready = false; \
     return wo_res::resolve_legacy_id(s, _buf, sizeof(s), _ready); \

@@ -929,7 +929,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	if (myCShieldData.dwThreadId == 0)
 	{
 #ifdef ENABLE_CSHIELD_DEBUG
-		ErrorMessage(YMIR_STR("Couldnt initialize ACGuard"));
+		ErrorMessage(WO_STR("Couldnt initialize ACGuard"));
 #endif
 		CShieldClose();
 	}
@@ -937,7 +937,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	if (!ValidateCShield())
 	{
 #ifdef ENABLE_CSHIELD_DEBUG
-		ErrorMessage(YMIR_STR("Couldnt validate ACGuard"));
+		ErrorMessage(WO_STR("Couldnt validate ACGuard"));
 #endif
 		CShieldClose();
 	}

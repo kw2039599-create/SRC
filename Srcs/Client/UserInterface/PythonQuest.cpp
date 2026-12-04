@@ -224,7 +224,7 @@ PyObject * questGetQuestData(PyObject * poSelf, PyObject * poArgs)
 	if (!pQuestInstance->strIconFileName.empty())
 	{
 		std::string strIconFileName;
-		strIconFileName = YMIR_STR("d:/world online/ui/game/quest/questicon/");
+		strIconFileName = WO_STR("d:/world online/ui/game/quest/questicon/");
 		strIconFileName += pQuestInstance->strIconFileName.c_str();
 		pImage = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer(strIconFileName.c_str());
 	}

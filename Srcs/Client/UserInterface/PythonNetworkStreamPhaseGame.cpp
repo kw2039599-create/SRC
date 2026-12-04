@@ -5979,9 +5979,9 @@ bool CPythonNetworkStream::RecvSungmaAttrUpdatePacket()
 	if (!Recv(sizeof(kSungmaAttrUpdate), &kSungmaAttrUpdate))
 		return false;
 
-	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("BINARY_AuraStAttr"), Py_BuildValue("(iiii)", kSungmaAttrUpdate.bSTR, kSungmaAttrUpdate.bHP, kSungmaAttrUpdate.bMOVE, kSungmaAttrUpdate.bINMUNE));
+	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("BINARY_AuraStAttr"), Py_BuildValue("(iiii)", kSungmaAttrUpdate.bSTR, kSungmaAttrUpdate.bHP, kSungmaAttrUpdate.bMOVE, kSungmaAttrUpdate.bINMUNE));
 #ifdef _DEBUG
-	Tracef(YMIR_STR("RECV AURAST ATTR UPDATE : %d\n"), kSungmaAttrUpdate.bSTR, kSungmaAttrUpdate.bHP, kSungmaAttrUpdate.bMOVE, kSungmaAttrUpdate.bINMUNE);
+	Tracef(WO_STR("RECV AURAST ATTR UPDATE : %d\n"), kSungmaAttrUpdate.bSTR, kSungmaAttrUpdate.bHP, kSungmaAttrUpdate.bMOVE, kSungmaAttrUpdate.bINMUNE);
 #endif
 	return true;
 }
@@ -6312,7 +6312,7 @@ bool CPythonNetworkStream::RecvCShieldPacket()
 
 	if (!Recv(sizeof(TPacketGCCShield), &pCShieldPacket))
 	{
-		Tracen(YMIR_STR("Recv ACGuard Packet Error"));
+		Tracen(WO_STR("Recv ACGuard Packet Error"));
 		return false;
 	}
 
@@ -6343,7 +6343,7 @@ bool CPythonNetworkStream::RecvCShieldStopPlayerPacket()
 	if (!Recv(sizeof(TPacketGCCShieldStopPlayer), &pCShieldStopPlayerPacket))
 	{
 #if !defined(ENABLE_CSHIELD) || !defined(HIDE_STRINGS)
-		Tracen(YMIR_STR("Recv ACGuardStopPlayer Packet Error"));
+		Tracen(WO_STR("Recv ACGuardStopPlayer Packet Error"));
 #endif
 		return false;
 	}
@@ -7174,7 +7174,7 @@ bool CPythonNetworkStream::RecvSwitchbotPacket()
 		}
 
 		CPythonSwitchbot::Instance().Update(table);
-		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("RefreshAutorollrWindow"), Py_BuildValue("()"));
+		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("RefreshAutorollrWindow"), Py_BuildValue("()"));
 	}
 	else if (pack.subheader == SUBHEADER_GC_SWITCHBOT_UPDATE_ITEM)
 	{
@@ -7205,7 +7205,7 @@ bool CPythonNetworkStream::RecvSwitchbotPacket()
 			rkPlayer.SetItemAttribute(pos, j, update.aAttr[j].bType, update.aAttr[j].sValue);
 		}
 
-		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("RefreshAutorollrItem"), Py_BuildValue("(i)", update.slot));
+		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("RefreshAutorollrItem"), Py_BuildValue("(i)", update.slot));
 		return true;
 	}
 	else if (pack.subheader == SUBHEADER_GC_SWITCHBOT_SEND_ATTRIBUTE_INFORMATION)
@@ -7410,7 +7410,7 @@ bool CPythonNetworkStream::SendMiniGameYutNori(BYTE bSubHeader, BYTE bSubArgumen
 
 	if (!Send(sizeof(TPacketCGMiniGameYutNori), &packet))
 	{
-		Tracef(YMIR_STR("SendMiniGameBgaMeab Send Packet Error\n"));
+		Tracef(WO_STR("SendMiniGameBgaMeab Send Packet Error\n"));
 		return false;
 	}
 
@@ -7437,18 +7437,18 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 	switch (packet.bSubheader)
 	{		
 		case SUBHEADER_GC_START_GAME:
-			PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,())", 0));
+			PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,())", 0));
 			break;
 			
 		case SUBHEADER_GC_END_GAME:
-			PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,())", 1));
+			PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,())", 1));
 			break;
 			
 		case SUBHEADER_GC_THROW_YUT:
 			if (vecBuffer.size() >= sizeof(TPacketGCMiniGameYutNoriThrow))
 			{
 				TPacketGCMiniGameYutNoriThrow * packSecond = (TPacketGCMiniGameYutNoriThrow *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,(bi))", 2, packSecond->bIsPc, packSecond->cYut));
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,(bi))", 2, packSecond->bIsPc, packSecond->cYut));
 			}
 			break;
 			
@@ -7456,7 +7456,7 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 			if (vecBuffer.size() >= sizeof(TPacketGCMiniGameYutNoriNextTurn))
 			{
 				TPacketGCMiniGameYutNoriNextTurn * packSecond = (TPacketGCMiniGameYutNoriNextTurn *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,(bi))", 3, packSecond->bPcTurn, packSecond->bState));
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,(bi))", 3, packSecond->bPcTurn, packSecond->bState));
 			}
 			break;
 			
@@ -7464,7 +7464,7 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 			if (vecBuffer.size() >= sizeof(TPacketGCMiniGameYutNoriMove))
 			{
 				TPacketGCMiniGameYutNoriMove * packSecond = (TPacketGCMiniGameYutNoriMove *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,(bibii))", 
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,(bibii))", 
 					5, packSecond->bIsPc, packSecond->bUnitIndex, packSecond->bIsCatch, packSecond->bStartIndex, packSecond->bDestIndex));
 			}
 			break;
@@ -7473,7 +7473,7 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 			if (vecBuffer.size() >= sizeof(TPacketGCMiniGameYutNoriAvailableArea))
 			{
 				TPacketGCMiniGameYutNoriAvailableArea * packSecond = (TPacketGCMiniGameYutNoriAvailableArea *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,(ii))", 
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,(ii))", 
 					6, packSecond->bPlayerIndex, packSecond->bAvailableIndex));
 			}
 			break;
@@ -7482,7 +7482,7 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 			if (vecBuffer.size() >= sizeof(TPacketGCMiniGameYutNoriPushCatchYut))
 			{
 				TPacketGCMiniGameYutNoriPushCatchYut * packSecond = (TPacketGCMiniGameYutNoriPushCatchYut *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,(ii))", 7, packSecond->bIsPc, packSecond->bUnitIndex));
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,(ii))", 7, packSecond->bIsPc, packSecond->bUnitIndex));
 			}
 			break;
 			
@@ -7490,7 +7490,7 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 			if (vecBuffer.size() >= sizeof(BYTE))
 			{
 				BYTE bProbIndex = *(BYTE *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(ii)", 8, bProbIndex));
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(ii)", 8, bProbIndex));
 			}
 			break;
 			
@@ -7498,7 +7498,7 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 			if (vecBuffer.size() >= sizeof(WORD))
 			{
 				WORD wScore = *(WORD *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(ii)", 9, wScore));
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(ii)", 9, wScore));
 			}
 			break;
 			
@@ -7506,12 +7506,12 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 			if (vecBuffer.size() >= sizeof(BYTE))
 			{
 				BYTE bRemainCount = *(BYTE *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(ii)", 10, bRemainCount));
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(ii)", 10, bRemainCount));
 			}
 			break;
 			
 		default:
-			TraceError(YMIR_STR("CPythonNetworkStream::RecvMiniGameBgaMeabPacket: Unknown subheader - %d\n"), packet.bSubheader);
+			TraceError(WO_STR("CPythonNetworkStream::RecvMiniGameBgaMeabPacket: Unknown subheader - %d\n"), packet.bSubheader);
 			break;
 	}
 
@@ -7520,7 +7520,7 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 
 bool CPythonNetworkStream::RecvMiniGameYutNoriSetYut()
 {
-	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,())", 4));
+	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,())", 4));
 	return true;
 }
 #endif

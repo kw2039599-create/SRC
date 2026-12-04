@@ -114,7 +114,7 @@ bool CMapOutdoor::Load(float x, float y, float z)
 	}
 	else
 	{
-		const std::string& c_rstrEnvironmentRoot = YMIR_STR("d:/world online/environment/");
+		const std::string& c_rstrEnvironmentRoot = WO_STR("d:/world online/environment/");
 		const std::string& c_rstrMapName = GetName();
 		m_envDataName = c_rstrEnvironmentRoot + m_settings_envDataName;
 

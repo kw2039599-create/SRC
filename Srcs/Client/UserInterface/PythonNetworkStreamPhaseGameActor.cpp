@@ -410,7 +410,7 @@ void CPythonNetworkStream::__RecvCharacterAppendPacket(SNetworkActorData * pkNet
 
 			{
 				std::string strMapName = CPythonBackground::Instance().GetWarpMapName();
-				if (strMapName == YMIR_STR("w2res2_map_darktowera1"))
+				if (strMapName == WO_STR("w2res2_map_darktowera1"))
 					__ShowMapName(pkNetActorData->m_lCurX, pkNetActorData->m_lCurY);
 			}
 		}

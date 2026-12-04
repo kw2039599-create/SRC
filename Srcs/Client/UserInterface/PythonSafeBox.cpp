@@ -406,7 +406,7 @@ void initsafebox()
 		{ "GetItemID",					safeboxGetItemID,						METH_VARARGS },
 		{ "GetItemCount",				safeboxGetItemCount,					METH_VARARGS },
 		{ "GetItemFlags",				safeboxGetItemFlags,					METH_VARARGS },
-		{ YMIR_STR("GetItemW2resSocket"),			safeboxGetItemMetinSocket,				METH_VARARGS },
+		{ WO_STR("GetItemW2resSocket"),			safeboxGetItemMetinSocket,				METH_VARARGS },
 		{ "GetItemAttribute",			safeboxGetItemAttribute,				METH_VARARGS },
 #ifdef ENABLE_NEW_SOCKET_VALUE
 		{ "GetItemMinMaxValue", safeboxGetItemMinMaxValue, METH_VARARGS },
@@ -416,7 +416,7 @@ void initsafebox()
 		// Mall
 		{ "GetMallItemID",				safeboxGetMallItemID,					METH_VARARGS },
 		{ "GetMallItemCount",			safeboxGetMallItemCount,				METH_VARARGS },
-		{ YMIR_STR("GetMallItemW2resSocket"),		safeboxGetMallItemMetinSocket,			METH_VARARGS },
+		{ WO_STR("GetMallItemW2resSocket"),		safeboxGetMallItemMetinSocket,			METH_VARARGS },
 		{ "GetMallItemAttribute",		safeboxGetMallItemAttribute,			METH_VARARGS },
 #ifdef ENABLE_NEW_SOCKET_VALUE
 		{ "GetMallItemMinMaxValue", safeboxGetMallMinMaxValue, METH_VARARGS },

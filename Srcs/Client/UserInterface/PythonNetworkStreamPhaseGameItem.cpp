@@ -547,7 +547,7 @@ bool CPythonNetworkStream::RecvItemSetPacket()
 #ifdef ENABLE_SWITCHBOT
 	if (packet_item_set.Cell.window_type == SWITCHBOT)
 	{
-		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("RefreshAutorollrWindow"), Py_BuildValue("()"));
+		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("RefreshAutorollrWindow"), Py_BuildValue("()"));
 		return true;
 	}
 #endif
@@ -594,7 +594,7 @@ bool CPythonNetworkStream::RecvItemSetPacket2()
 #ifdef ENABLE_SWITCHBOT
 	if (packet_item_set.Cell.window_type == SWITCHBOT)
 	{
-		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("RefreshAutorollrWindow"), Py_BuildValue("()"));
+		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], WO_STR("RefreshAutorollrWindow"), Py_BuildValue("()"));
 		return true;
 	}
 #endif

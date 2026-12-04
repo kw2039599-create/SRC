@@ -916,7 +916,7 @@ CPythonSkill::CPythonSkill()
 	m_SkillTypeIndexMap.emplace("passive", SKILL_TYPE_ACTIVE);
 #ifdef ENABLE_WOLFMAN_CHARACTER
 	m_SkillTypeIndexMap.emplace("78skill", SKILL_TYPE_ACTIVE);
-	m_SkillTypeIndexMap.emplace(YMIR_STR("wolfman"), SKILL_TYPE_ACTIVE);
+	m_SkillTypeIndexMap.emplace(WO_STR("wolfman"), SKILL_TYPE_ACTIVE);
 #endif
 	m_SkillTypeIndexMap.emplace("mount_upgrade", SKILL_TYPE_ACTIVE);
 
@@ -1053,7 +1053,7 @@ CPythonSkill::CPythonSkill()
 	m_PathNameMap.emplace("PASSIVE", "passive");
 #ifdef ENABLE_WOLFMAN_CHARACTER
 	m_PathNameMap.emplace("78SKILL", "78skill");
-	m_PathNameMap.emplace("WOLFMAN", YMIR_STR("wolfman"));
+	m_PathNameMap.emplace("WOLFMAN", WO_STR("wolfman"));
 #endif
 	m_PathNameMap.emplace("SUPPORT", "common/support");
 	m_PathNameMap.emplace("GUILD", "common/guild");

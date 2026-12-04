@@ -45,32 +45,32 @@ namespace Discord
 
 		//atlasinfo.txt
 		static const std::map<std::string, std::string> DCmapname{
-			{ YMIR_STR("w2res2_map_a1"), "Shinso main city" },
-			{ YMIR_STR("w2res2_map_b1"), YMIR_STR("Chunjo main city") },
-			{ YMIR_STR("w2res2_map_c1"), YMIR_STR("Jinno main city") },
+			{ WO_STR("w2res2_map_a1"), "Shinso main city" },
+			{ WO_STR("w2res2_map_b1"), WO_STR("Chunjo main city") },
+			{ WO_STR("w2res2_map_c1"), WO_STR("Jinno main city") },
 			{ "map_a2", "Valley" },
 			{ "map_n_snowm_01", "Mount Sohan" },
-			{ YMIR_STR("w2res2_map_darktowera1"), "Demons' Tower" },
-			{ YMIR_STR("w2res2_map_monkeydungeon"), "Monkey Dungeon I" },
-			{ YMIR_STR("w2res2_map_monkeydungeon_02"), "Monkey Dungeon II" },
-			{ YMIR_STR("w2res2_map_monkeydungeon_03"), "Monkey Dungeon III" },
-			{ YMIR_STR("w2res2_map_n_desert_01"), "The Desert" },
-			{ YMIR_STR("w2res2_map_trent"), "Lungsam" },
-			{ YMIR_STR("w2res2_map_trent02"), "Red Forest" },
-			{ YMIR_STR("w2res2_map_arachniddngna"), "Spider Dungeon I" },
-			{ YMIR_STR("w2res2_map_arachniddngna_02"), "Spider Dungeon II" },
-			{ YMIR_STR("w2res2_map_c3"), YMIR_STR("Jinno city II") },
-			{ YMIR_STR("w2res2_map_b3"), YMIR_STR("Chunjo city II") },
-			{ YMIR_STR("w2res2_map_a3"), "Shinso city II" },
-			{ YMIR_STR("w2res2_map_tmplea"), "Hwang Temple" },
+			{ WO_STR("w2res2_map_darktowera1"), "Demons' Tower" },
+			{ WO_STR("w2res2_map_monkeydungeon"), "Monkey Dungeon I" },
+			{ WO_STR("w2res2_map_monkeydungeon_02"), "Monkey Dungeon II" },
+			{ WO_STR("w2res2_map_monkeydungeon_03"), "Monkey Dungeon III" },
+			{ WO_STR("w2res2_map_n_desert_01"), "The Desert" },
+			{ WO_STR("w2res2_map_trent"), "Lungsam" },
+			{ WO_STR("w2res2_map_trent02"), "Red Forest" },
+			{ WO_STR("w2res2_map_arachniddngna"), "Spider Dungeon I" },
+			{ WO_STR("w2res2_map_arachniddngna_02"), "Spider Dungeon II" },
+			{ WO_STR("w2res2_map_c3"), WO_STR("Jinno city II") },
+			{ WO_STR("w2res2_map_b3"), WO_STR("Chunjo city II") },
+			{ WO_STR("w2res2_map_a3"), "Shinso city II" },
+			{ WO_STR("w2res2_map_tmplea"), "Hwang Temple" },
 		};
 
 		if (!DCmapname.count(WarpName))
 		{
 			ReplaceStringInPlace(WarpName, "season1/", "");
 			ReplaceStringInPlace(WarpName, "season2/", "");
-			ReplaceStringInPlace(WarpName, YMIR_STR("w2res2_map_"), "");
-			ReplaceStringInPlace(WarpName, YMIR_STR("w2res2_"), "");
+			ReplaceStringInPlace(WarpName, WO_STR("w2res2_map_"), "");
+			ReplaceStringInPlace(WarpName, WO_STR("w2res2_"), "");
 			ReplaceStringInPlace(WarpName, "plechito_", "");
 			ReplaceStringInPlace(WarpName, "_", " ");
 			capitalizeWord(WarpName);
@@ -134,14 +134,14 @@ namespace Discord
 		auto EmpireImage = "empire_" + std::to_string(EmpireID);
 
 		/*Name*/
-		auto EmpireName = YMIR_STR("Shinsoo");
+		auto EmpireName = WO_STR("Shinsoo");
 		switch (EmpireID)
 		{
 		case 2:
-			EmpireName = YMIR_STR("Chunjo");
+			EmpireName = WO_STR("Chunjo");
 			break;
 		case 3:
-			EmpireName = YMIR_STR("Jinno");
+			EmpireName = WO_STR("Jinno");
 		}
 		return { EmpireImage, EmpireName };
 	}

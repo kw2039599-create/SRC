@@ -70,11 +70,11 @@ struct FGetPickingPoint
 CMapOutdoor::CMapOutdoor()
 {
 #ifdef ENABLE_FOG_LOAD
-	CGraphicImage * pAlphaFogImage = (CGraphicImage *) CResourceManager::Instance().GetResourcePointer(YMIR_STR("D:/world online/special/fog.tga"));
+	CGraphicImage * pAlphaFogImage = (CGraphicImage *) CResourceManager::Instance().GetResourcePointer(WO_STR("D:/world online/special/fog.tga"));
 	m_AlphaFogImageInstance.SetImagePointer(pAlphaFogImage);
 #endif
-	CGraphicImage * pAttrImage = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/world online/special/white.dds"));
-	CGraphicImage * pBuildTransparentImage = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/world online/special/PCBlockerAlpha.dds"));
+	CGraphicImage * pAttrImage = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer(WO_STR("d:/world online/special/white.dds"));
+	CGraphicImage * pBuildTransparentImage = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer(WO_STR("d:/world online/special/PCBlockerAlpha.dds"));
 	m_attrImageInstance.SetImagePointer(pAttrImage);
 	m_BuildingTransparentImageInstance.SetImagePointer(pBuildTransparentImage);
 
@@ -372,7 +372,7 @@ void CMapOutdoor::SetEnvironmentLensFlare()
 								  mc_pEnvironmentData->fLensFlareMaxBrightness,
 								  mc_pEnvironmentData->LensFlareBrightnessColor);
 
-	m_LensFlare.Initialize(YMIR_STR("d:/world online/environment"));
+	m_LensFlare.Initialize(WO_STR("d:/world online/environment"));
 
 	if (!mc_pEnvironmentData->strMainFlareTextureFileName.empty())
 		m_LensFlare.SetMainFlare(mc_pEnvironmentData->strMainFlareTextureFileName.c_str(),
@@ -401,7 +401,7 @@ void CMapOutdoor::MobileWeatherInitLensFlare(const TEnvironmentData & c_rkSource
 		return;
 
 	m_LensFlare.CharacterizeFlare(true, c_rkSource.bMainFlareEnable == 1, c_rkSource.fLensFlareMaxBrightness, c_rkSource.LensFlareBrightnessColor);
-	m_LensFlare.Initialize(YMIR_STR("d:/world online/environment"));
+	m_LensFlare.Initialize(WO_STR("d:/world online/environment"));
 	if (!c_rkSource.strMainFlareTextureFileName.empty())
 		m_LensFlare.SetMainFlare(c_rkSource.strMainFlareTextureFileName.c_str(), c_rkSource.fMainFlareSize);
 }

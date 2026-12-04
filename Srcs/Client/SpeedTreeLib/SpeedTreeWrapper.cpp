@@ -363,9 +363,9 @@ bool CSpeedTreeWrapper::LoadTree(const char* pszSptFile, const BYTE* c_pbBlock =
 			std::string base = stem + ".dds";
 			std::string candidates[4] = {
 				strTreeDir + base,
-				YMIR_STR("d:/world online/tree/") + base,
-				YMIR_STR("d:/world online/zone/b/tree/1/") + base,
-				YMIR_STR("d:/world online/zone/b/tree/c/") + base
+				WO_STR("d:/world online/tree/") + base,
+				WO_STR("d:/world online/zone/b/tree/1/") + base,
+				WO_STR("d:/world online/zone/b/tree/c/") + base
 			};
 			for (int i = 0; i < 4; ++i) {
 				if (CEterPackManager::Instance().isExist(candidates[i].c_str())) {

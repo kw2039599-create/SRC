@@ -1,8 +1,8 @@
 #include "StdAfx.h"
 #include "GameType.h"
 
-std::string g_strResourcePath = YMIR_STR("d:/world online/");
-std::string g_strImagePath = YMIR_STR("d:/world online/ui/");
+std::string g_strResourcePath = WO_STR("d:/world online/");
+std::string g_strImagePath = WO_STR("d:/world online/ui/");
 
 std::string g_strGuildSymbolPathName = "mark/10/";
 

@@ -277,7 +277,7 @@ void CSnowEnvironment::Render()
 
 	// --- INSTANT TEXTURE SYNC ---
 	CGraphicImage* pDesiredImage = (CGraphicImage*)CResourceManager::Instance().GetResourcePointer(
-		IsRainMode() ? YMIR_STR("d:/world online/special/rain.dds") : YMIR_STR("d:/world online/special/snow.dds"));
+		IsRainMode() ? WO_STR("d:/world online/special/rain.dds") : WO_STR("d:/world online/special/snow.dds"));
 
 	if (pDesiredImage && m_pImageInstance)
 	{
@@ -359,11 +359,11 @@ bool CSnowEnvironment::Create()
 		return false;
 
     // PRE-CACHE BOTH TEXTURES SO RAIN NEVER LOOKS LIKE SNOW ON THE FIRST CLICK!
-    CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/world online/special/rain.dds"));
-    CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/world online/special/snow.dds"));
+    CResourceManager::Instance().GetResourcePointer(WO_STR("d:/world online/special/rain.dds"));
+    CResourceManager::Instance().GetResourcePointer(WO_STR("d:/world online/special/snow.dds"));
 
 	CGraphicImage* pImage = (CGraphicImage*)CResourceManager::Instance().GetResourcePointer(
-		IsRainMode() ? YMIR_STR("d:/world online/special/rain.dds") : YMIR_STR("d:/world online/special/snow.dds"));
+		IsRainMode() ? WO_STR("d:/world online/special/rain.dds") : WO_STR("d:/world online/special/snow.dds"));
 		
 	m_pImageInstance = CGraphicImageInstance::New();
 	m_pImageInstance->SetImagePointer(pImage);

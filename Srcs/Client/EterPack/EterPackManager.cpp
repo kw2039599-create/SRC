@@ -9,8 +9,8 @@
 #include "../eterBase/Debug.h"
 #include "../eterBase/CRC32.h"
 
-#define PATH_ABSOLUTE_YMIRWORK1	YMIR_STR("d:/world online/")
-#define PATH_ABSOLUTE_YMIRWORK2	YMIR_STR("d:\\world online\\")
+#define PATH_ABSOLUTE_YMIRWORK1	WO_STR("d:/world online/")
+#define PATH_ABSOLUTE_YMIRWORK2	WO_STR("d:\\world online\\")
 
 #ifdef __THEMIDA__
 #include <ThemidaSDK.h>

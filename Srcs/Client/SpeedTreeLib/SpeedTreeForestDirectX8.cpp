@@ -679,7 +679,7 @@ void CSpeedTreeForestDirectX8::Render2(unsigned long ulRenderBitVector)
 			pInstance->RenderBranchesShadow();
 		}
 
-		if (std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_dawnmist_dungeon_01")) != 0)
+		if (std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), WO_STR("w2res2_map_dawnmist_dungeon_01")) != 0)
 		{
 			pMainTree->SetupFrondForTreeType();
 

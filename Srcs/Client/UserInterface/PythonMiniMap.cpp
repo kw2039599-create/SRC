@@ -699,7 +699,7 @@ typedef struct _MINIMAPVERTEX
 
 bool CPythonMiniMap::Create()
 {
-	const std::string strImageRoot = YMIR_STR("D:/world online/ui/");
+	const std::string strImageRoot = WO_STR("D:/world online/ui/");
 	#ifdef ENABLE_OPENGL
 	const std::string strImageFilter = "mark/m_minimap_mask.tga";
 #else
@@ -749,11 +749,11 @@ bool CPythonMiniMap::Create()
 		m_TargetMarkGraphicImageInstances[k].SetRenderingMode(CGraphicExpandedImageInstance::RENDERING_MODE_SCREEN);
 	}
 
-	m_GuildAreaFlagImageInstance.SetImagePointer((CGraphicSubImage *) CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/world online/ui/minimap/GuildArea01.sub")));
+	m_GuildAreaFlagImageInstance.SetImagePointer((CGraphicSubImage *) CResourceManager::Instance().GetResourcePointer(WO_STR("d:/world online/ui/minimap/GuildArea01.sub")));
 #if defined(ENABLE_NPC_LOCATION_HELPER)
 	for (int iMyPos = 0; iMyPos < ATLAS_HELPER_MY_POSITION_IMAGE_COUNT; ++iMyPos)
 	{
-		sprintf(buf, YMIR_STR("d:/world online/ui/game/npc_location_helper/my_position_%02d.sub"), iMyPos + 1);
+		sprintf(buf, WO_STR("d:/world online/ui/game/npc_location_helper/my_position_%02d.sub"), iMyPos + 1);
 		m_AtlasHelperMyPositionMarks[iMyPos].SetImagePointer(
 			(CGraphicSubImage*)CResourceManager::Instance().GetResourcePointer(buf));
 		m_AtlasHelperMyPositionMarks[iMyPos].SetRenderingMode(CGraphicExpandedImageInstance::RENDERING_MODE_SCREEN);
@@ -1094,7 +1094,7 @@ void BuildAtlasSubFileName(char* atlasFileName, size_t cbAtlasFileName, const ch
 
 	if (bNpcHelperResize)
 	{
-		snprintf(atlasFileName, cbAtlasFileName, YMIR_STR("d:/world online/ui/atlas_resize/%s/atlas.sub"), pszMapName);
+		snprintf(atlasFileName, cbAtlasFileName, WO_STR("d:/world online/ui/atlas_resize/%s/atlas.sub"), pszMapName);
 		if (CEterPackManager::Instance().isExist(atlasFileName))
 			return;
 	}
@@ -1103,7 +1103,7 @@ void BuildAtlasSubFileName(char* atlasFileName, size_t cbAtlasFileName, const ch
 	if (CEterPackManager::Instance().isExist(atlasFileName))
 		return;
 
-	snprintf(atlasFileName, cbAtlasFileName, YMIR_STR("d:/world online/ui/atlas/%s/atlas.sub"), pszMapName);
+	snprintf(atlasFileName, cbAtlasFileName, WO_STR("d:/world online/ui/atlas/%s/atlas.sub"), pszMapName);
 }
 }
 #endif
@@ -1115,7 +1115,7 @@ bool CPythonMiniMap::LoadAtlas()
 		return false;
 
 	CMapOutdoor& rkMap=rkBG.GetMapOutdoorRef();
-	const char* playerMarkFileName = YMIR_STR("d:/world online/ui/minimap/playermark.sub");
+	const char* playerMarkFileName = WO_STR("d:/world online/ui/minimap/playermark.sub");
 	char atlasFileName[1024+1];
 
 #if defined(ENABLE_NPC_LOCATION_HELPER)
@@ -1124,7 +1124,7 @@ bool CPythonMiniMap::LoadAtlas()
 	snprintf(atlasFileName, sizeof(atlasFileName), "%s/atlas.sub", rkMap.GetName().c_str());
 	if (!CEterPackManager::Instance().isExist(atlasFileName))
 	{
-		snprintf(atlasFileName, sizeof(atlasFileName), YMIR_STR("d:/world online/ui/atlas/%s/atlas.sub"), rkMap.GetName().c_str());
+		snprintf(atlasFileName, sizeof(atlasFileName), WO_STR("d:/world online/ui/atlas/%s/atlas.sub"), rkMap.GetName().c_str());
 	}
 #endif
 
@@ -1172,7 +1172,7 @@ bool CPythonMiniMap::LoadAtlasForMapName(const char* pszMapName)
 	if (!pszMapName || '\0' == pszMapName[0])
 		return false;
 
-	const char* playerMarkFileName = YMIR_STR("d:/world online/ui/minimap/playermark.sub");
+	const char* playerMarkFileName = WO_STR("d:/world online/ui/minimap/playermark.sub");
 
 	char atlasFileName[1024 + 1];
 	BuildAtlasSubFileName(atlasFileName, sizeof(atlasFileName), pszMapName, m_bAtlasNpcHelperView);
@@ -2303,7 +2303,7 @@ namespace
 		return iBest;
 	}
 
-	const char* c_szNPCLocationDirectionEffect = YMIR_STR("d:/world online/effect/etc/npc_location/npc_location_direction.mse");
+	const char* c_szNPCLocationDirectionEffect = WO_STR("d:/world online/effect/etc/npc_location/npc_location_direction.mse");
 	const float c_fNPCLocationDirectionArriveRadius = 300.0f;
 	const DWORD c_dwNPCLocationDirectionGraceMS = 400;
 

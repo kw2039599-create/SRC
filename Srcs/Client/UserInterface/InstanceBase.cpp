@@ -2427,7 +2427,7 @@ const char * CInstanceBase::GetNameString()
 #if defined(WJ_COMBAT_ZONE)
 bool CInstanceBase::IsCombatZoneMap()
 {
-	if (!strcmp(CPythonBackground::Instance().GetWarpMapName(), YMIR_STR("w2res2_map_battlefied")))
+	if (!strcmp(CPythonBackground::Instance().GetWarpMapName(), WO_STR("w2res2_map_battlefied")))
 		return true;
 	return false;
 }

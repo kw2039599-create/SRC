@@ -17,7 +17,7 @@ void CTextureSet::Initialize()
 
 void CTextureSet::Create()
 {
-	CResource * pResource = CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/world online/special/error.tga"));
+	CResource * pResource = CResourceManager::Instance().GetResourcePointer(WO_STR("d:/world online/special/error.tga"));
 	m_ErrorTexture.ImageInstance.SetImagePointer(static_cast<CGraphicImage *> (pResource));
 	AddEmptyTexture();
 }

@@ -1035,7 +1035,7 @@ void initshop()
 		{ "GetOfflineShopItemCount", shopGetOfflineShopItemCount, METH_VARARGS },
 		{ "GetOfflineShopItemVnum", shopGetOfflineShopItemVnum, METH_VARARGS },
 		{ "GetOfflineShopItemPrice", shopGetOfflineShopItemPrice, METH_VARARGS },
-		{ YMIR_STR("GetOfflineShopItemW2resSocket"), shopGetOfflineShopItemMetinSocket, METH_VARARGS },
+		{ WO_STR("GetOfflineShopItemW2resSocket"), shopGetOfflineShopItemMetinSocket, METH_VARARGS },
 		{ "GetOfflineShopItemAttribute", shopGetOfflineShopItemAttribute, METH_VARARGS },
 		{ "GetSign", shopGetSign, METH_VARARGS },
 		{ "ClearOfflineShopStock", shopClearOfflineShopStock, METH_VARARGS },
@@ -1058,7 +1058,7 @@ void initshop()
 		{ "GetShopTime", shopGetShopTime, METH_VARARGS },
 		{ "SetShopTime", shopSetShopTime, METH_VARARGS },
 #endif
-		{ YMIR_STR("GetItemW2resSocket"),			shopGetItemMetinSocket,			METH_VARARGS },
+		{ WO_STR("GetItemW2resSocket"),			shopGetItemMetinSocket,			METH_VARARGS },
 		{ "GetItemAttribute",			shopGetItemAttribute,			METH_VARARGS },
 #ifdef ENABLE_NEW_SOCKET_VALUE
 		{ "GetItemMinMaxValue", shopGetItemMinMaxValue, METH_VARARGS },

@@ -143,7 +143,7 @@ bool CPythonYutnoriManager::CreateModelInstance()
 	
 	if (!m_pModelInstance)
 	{
-		TraceError(YMIR_STR("CPythonBgameabManager::CreateModelInstance failed."));
+		TraceError(WO_STR("CPythonBgameabManager::CreateModelInstance failed."));
 		return false;
 	}
 	
