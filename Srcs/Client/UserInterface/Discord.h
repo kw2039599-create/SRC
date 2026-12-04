@@ -46,23 +46,23 @@ namespace Discord
 		//atlasinfo.txt
 		static const std::map<std::string, std::string> DCmapname{
 			{ YMIR_STR("w2res2_map_a1"), "Shinso main city" },
-			{ YMIR_STR("w2res2_map_b1"), "Chunjo main city" },
-			{ YMIR_STR("w2res2_map_c1"), "Jinno main city" },
+			{ YMIR_STR("w2res2_map_b1"), YMIR_STR("Chunjo main city") },
+			{ YMIR_STR("w2res2_map_c1"), YMIR_STR("Jinno main city") },
 			{ "map_a2", "Valley" },
 			{ "map_n_snowm_01", "Mount Sohan" },
-			{ YMIR_STR("w2res2_map_deviltower1"), "Demons' Tower" },
+			{ YMIR_STR("w2res2_map_darktowera1"), "Demons' Tower" },
 			{ YMIR_STR("w2res2_map_monkeydungeon"), "Monkey Dungeon I" },
 			{ YMIR_STR("w2res2_map_monkeydungeon_02"), "Monkey Dungeon II" },
 			{ YMIR_STR("w2res2_map_monkeydungeon_03"), "Monkey Dungeon III" },
 			{ YMIR_STR("w2res2_map_n_desert_01"), "The Desert" },
 			{ YMIR_STR("w2res2_map_trent"), "Lungsam" },
 			{ YMIR_STR("w2res2_map_trent02"), "Red Forest" },
-			{ YMIR_STR("w2res2_map_spiderdungeon"), "Spider Dungeon I" },
-			{ YMIR_STR("w2res2_map_spiderdungeon_02"), "Spider Dungeon II" },
-			{ YMIR_STR("w2res2_map_c3"), "Jinno city II" },
-			{ YMIR_STR("w2res2_map_b3"), "Chunjo city II" },
+			{ YMIR_STR("w2res2_map_arachniddngna"), "Spider Dungeon I" },
+			{ YMIR_STR("w2res2_map_arachniddngna_02"), "Spider Dungeon II" },
+			{ YMIR_STR("w2res2_map_c3"), YMIR_STR("Jinno city II") },
+			{ YMIR_STR("w2res2_map_b3"), YMIR_STR("Chunjo city II") },
 			{ YMIR_STR("w2res2_map_a3"), "Shinso city II" },
-			{ YMIR_STR("w2res2_map_milgyo"), "Hwang Temple" },
+			{ YMIR_STR("w2res2_map_tmplea"), "Hwang Temple" },
 		};
 
 		if (!DCmapname.count(WarpName))
@@ -134,16 +134,16 @@ namespace Discord
 		auto EmpireImage = "empire_" + std::to_string(EmpireID);
 
 		/*Name*/
-		auto EmpireName = "Shinsoo";
+		auto EmpireName = YMIR_STR("Shinsoo");
 		switch (EmpireID)
 		{
 		case 2:
-			EmpireName = "Chunjo";
+			EmpireName = YMIR_STR("Chunjo");
 			break;
 		case 3:
-			EmpireName = "Jinno";
+			EmpireName = YMIR_STR("Jinno");
 		}
 		return { EmpireImage, EmpireName };
 	}
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

@@ -11,7 +11,7 @@
 #endif
 //
 //////////////////////////////////////////////////////////////////////////
-// ### Default Ymir Macros ###
+// ### Default Core Macros ###
 #define ENABLE_HIDE_COSTUME_SYSTEM
 #define LOCALE_SERVICE_EUROPE
 #define ENABLE_COSTUME_SYSTEM
@@ -26,11 +26,11 @@
 	#define ENABLE_SHOP_SEARCH_SYSTEM
 #endif
 //#define ENABLE_PREMIUM_LOOT_FILTER
-// ### Default Ymir Macros ###
+// ### Default Core Macros ###
 #define ENABLE_EVENT_BANNER_FLAG
 #define __BL_TRANSMUTATION__
 #define ENABLE_CHANGELOOK_SYSTEM
-#define /* @author: Owsap */ ENABLE_GAME_OPTION_ESCAPE // Game Option (Escape)
+#define  ENABLE_GAME_OPTION_ESCAPE // Game Option (Escape)
 
 #define NEW_PET_SYSTEM
 #define ENABLE_PET_ATTR_DETERMINE					//Tr Yeni Pet Güncellemesi
@@ -61,7 +61,7 @@
 //#define ENABLE_VIEW_TARGET_DECIMAL_HP
 
 #define __ENABLE_SHAMAN_ATTACK_FIX__
-#define /* @author: Owsap */ ENABLE_DS_CHANGE_ATTR // Dragon Soul Change Attribute
+#define  ENABLE_DS_CHANGE_ATTR // Dragon Soul Change Attribute
 #define __AUTO_CHAT__
 //////////////////////////////////////////////////////////////////////////
 // ### New From LocaleInc ###
@@ -229,11 +229,11 @@
 
 // ### New System Defines - Extended Version ###
 //////////////////////////////////////////////////////////////////////////
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+
 #define ENABLE_VOICE_CHAT
 #define ENABLE_7AND8TH_SKILLS
 #define ENABLE_12ZI
-#define /* @author: Owsap */ ENABLE_SHIP_DEFENSE // Ship Defense (Hydra Dungeon)
+#define  ENABLE_SHIP_DEFENSE // Ship Defense (Hydra Dungeon)
 #define ENABLE_MINI_GAME
 #define ENABLE_FISH_EVENT
 #define ENABLE_MULTISHOP
@@ -253,7 +253,7 @@
 #define ENABLE_AFK_MODE_SYSTEM
 #define __BL_CLIP_MASK__
 #define __BL_MOUSE_WHEEL_TOP_WINDOW__
-#define /* @author: Owsap */ ENABLE_QUEST_RENEWAL // Quest Page Renewal
+#define  ENABLE_QUEST_RENEWAL // Quest Page Renewal
 #define ENABLE_GEM_SYSTEM
 #define ENABLE_SOULBIND_SYSTEM
 #define ENABLE_SHOP_NAMES

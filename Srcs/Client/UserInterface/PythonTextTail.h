@@ -84,6 +84,7 @@ class CPythonTextTail : public CSingleton<CPythonTextTail>
 		bool IsChatTextTail(DWORD dwVID);
 
 		void EnablePKTitle(BOOL bFlag);
+		void RefreshLanguage();	// World Online language layer: write the name plates again in the picked language
 		void AttachTitle(DWORD dwVID, const char * c_szName, const D3DXCOLOR& c_rColor);
 		void DetachTitle(DWORD dwVID);
 #ifdef ENABLE_AFK_MODE_SYSTEM

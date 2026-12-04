@@ -410,7 +410,7 @@ void CPythonNetworkStream::__RecvCharacterAppendPacket(SNetworkActorData * pkNet
 
 			{
 				std::string strMapName = CPythonBackground::Instance().GetWarpMapName();
-				if (strMapName == YMIR_STR("w2res2_map_deviltower1"))
+				if (strMapName == YMIR_STR("w2res2_map_darktowera1"))
 					__ShowMapName(pkNetActorData->m_lCurX, pkNetActorData->m_lCurY);
 			}
 		}
@@ -546,4 +546,4 @@ bool CPythonNetworkStream::RecvSyncPositionPacket()
 
 	return true;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

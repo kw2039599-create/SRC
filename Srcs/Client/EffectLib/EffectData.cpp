@@ -77,7 +77,7 @@ bool CEffectData::LoadScript(const char * c_szFileName)
 	}
 
 	// Load Sound
-	std::string strPathHeader = YMIR_STR("d:/y2wk work/");
+	std::string strPathHeader = YMIR_STR("d:/world online/");
 	std::string strNoExtensionName = CFileNameHelper::NoExtension(m_strFileName);
 	int iPos = strNoExtensionName.find(strPathHeader.c_str());
 	if (iPos >= 0)
@@ -219,4 +219,4 @@ CEffectData::CEffectData()
 CEffectData::~CEffectData()
 {
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

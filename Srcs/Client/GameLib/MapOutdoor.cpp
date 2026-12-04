@@ -70,11 +70,11 @@ struct FGetPickingPoint
 CMapOutdoor::CMapOutdoor()
 {
 #ifdef ENABLE_FOG_LOAD
-	CGraphicImage * pAlphaFogImage = (CGraphicImage *) CResourceManager::Instance().GetResourcePointer(YMIR_STR("D:/y2wk work/special/fog.tga"));
+	CGraphicImage * pAlphaFogImage = (CGraphicImage *) CResourceManager::Instance().GetResourcePointer(YMIR_STR("D:/world online/special/fog.tga"));
 	m_AlphaFogImageInstance.SetImagePointer(pAlphaFogImage);
 #endif
-	CGraphicImage * pAttrImage = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/y2wk work/special/white.dds"));
-	CGraphicImage * pBuildTransparentImage = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/y2wk Work/special/PCBlockerAlpha.dds"));
+	CGraphicImage * pAttrImage = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/world online/special/white.dds"));
+	CGraphicImage * pBuildTransparentImage = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/world online/special/PCBlockerAlpha.dds"));
 	m_attrImageInstance.SetImagePointer(pAttrImage);
 	m_BuildingTransparentImageInstance.SetImagePointer(pBuildTransparentImage);
 
@@ -214,6 +214,10 @@ bool CMapOutdoor::Initialize()
 
 	m_wShadowMapSize = 512;
 
+#ifdef __ANDROID__
+	__MobileSnowReset();	// mobile snow cover: nothing loaded for the next map yet
+#endif
+
 	CreateShadowmapShaders();
 	CreateWaterShaders();
 	CreateTreeShaders();
@@ -292,6 +296,11 @@ void CMapOutdoor::OnBeginEnvironment()
 
 void CMapOutdoor::OnSetEnvironmentDataPtr()
 {
+#ifdef __ANDROID__
+	// a normal environment change ends the mobile day / weather sky layers
+	m_SkyBox.MobileEnableLayers(false);
+	ms_kMobileSkyProfile.bActive = false;
+#endif
 	SetEnvironmentScreenFilter();
 	SetEnvironmentSkyBox();
 	SetEnvironmentLensFlare();
@@ -299,6 +308,10 @@ void CMapOutdoor::OnSetEnvironmentDataPtr()
 
 void CMapOutdoor::OnResetEnvironmentDataPtr()
 {
+#ifdef __ANDROID__
+	m_SkyBox.MobileEnableLayers(false);
+	ms_kMobileSkyProfile.bActive = false;
+#endif
 	m_SkyBox.Unload();
 	SetEnvironmentScreenFilter();
 	SetEnvironmentSkyBox();
@@ -359,12 +372,45 @@ void CMapOutdoor::SetEnvironmentLensFlare()
 								  mc_pEnvironmentData->fLensFlareMaxBrightness,
 								  mc_pEnvironmentData->LensFlareBrightnessColor);
 
-	m_LensFlare.Initialize(YMIR_STR("d:/y2wk work/environment"));
+	m_LensFlare.Initialize(YMIR_STR("d:/world online/environment"));
 
 	if (!mc_pEnvironmentData->strMainFlareTextureFileName.empty())
 		m_LensFlare.SetMainFlare(mc_pEnvironmentData->strMainFlareTextureFileName.c_str(),
 								 mc_pEnvironmentData->fMainFlareSize);
 }
+
+#ifdef __ANDROID__
+CMapOutdoor::SMobileSkyProfile CMapOutdoor::ms_kMobileSkyProfile = { false, { std::string(), std::string() }, { 0, 0 }, 0.0f };
+
+void CMapOutdoor::MobileWeatherBind(const TEnvironmentData * c_pkEnvironmentData)
+{
+	// same as CMapBase::SetEnvironmentDataPtr, without OnSetEnvironmentDataPtr (no sky / flare reload)
+	mc_pEnvironmentData = c_pkEnvironmentData;
+	m_SkyBox.MobileEnableLayers(true);
+}
+
+void CMapOutdoor::MobileWeatherUnbind()
+{
+	m_SkyBox.MobileEnableLayers(false);
+	ms_kMobileSkyProfile.bActive = false;
+}
+
+void CMapOutdoor::MobileWeatherInitLensFlare(const TEnvironmentData & c_rkSource)
+{
+	if (!c_rkSource.bLensFlareEnable)
+		return;
+
+	m_LensFlare.CharacterizeFlare(true, c_rkSource.bMainFlareEnable == 1, c_rkSource.fLensFlareMaxBrightness, c_rkSource.LensFlareBrightnessColor);
+	m_LensFlare.Initialize(YMIR_STR("d:/world online/environment"));
+	if (!c_rkSource.strMainFlareTextureFileName.empty())
+		m_LensFlare.SetMainFlare(c_rkSource.strMainFlareTextureFileName.c_str(), c_rkSource.fMainFlareSize);
+}
+
+void CMapOutdoor::MobileWeatherSetLensFlare(bool bEnable, bool bMainFlare, float fMaxBrightness, const D3DXCOLOR & c_rkColor)
+{
+	m_LensFlare.CharacterizeFlare(bEnable, bMainFlare, fMaxBrightness, c_rkColor);
+}
+#endif
 
 void CMapOutdoor::SetWireframe(bool bWireFrame)
 {
@@ -1598,4 +1644,4 @@ void CMapOutdoor::SpecialShopPosEffect_Delete()
 		m_iLastShopPos = 0;
 	}
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

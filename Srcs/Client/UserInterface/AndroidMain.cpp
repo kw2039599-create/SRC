@@ -10,16 +10,13 @@
 #include "../EterLib/StateManager.h"
 #include "../EterLib/ResourceManager.h"
 #include "../EterPythonLib/PythonWindow.h"
-#if __has_include("../EterLib/CRenderTargetManager.h")
-#include "../EterLib/CRenderTargetManager.h"
-#define ANDROID_HAS_RENDERTARGET_MGR 1
-#elif __has_include("CRenderTargetManager.h")
+// Render target (3D model preview in the UI): the mobile build uses the very same implementation
+// as the PC build, UserInterface/CRenderTarget*.  (The old copies in EterLib are not used.)
+#ifdef ENABLE_RENDER_TARGET
 #include "CRenderTargetManager.h"
 #define ANDROID_HAS_RENDERTARGET_MGR 1
-#elif __has_include("../EterLib/RenderTargetManager.h")
-#include "../EterLib/RenderTargetManager.h"
-#define ANDROID_HAS_RENDERTARGET_MGR 1
 #endif
+#include "../EterLib/GrpMobilePostFX.h"
 #include "Locale.h"
 #ifdef ENABLE_VOICE_CHAT
 #include "VoiceChat.h"
@@ -27,6 +24,11 @@
 #include <unistd.h>
 #include <sys/stat.h>
 #include <cerrno>
+#include <cctype>
+#include <cmath>
+#include <map>
+#include <string>
+#include <vector>
 #if !defined(__APPLE__)
 #include <jni.h>
 #include <android/log.h>
@@ -54,7 +56,6 @@ typedef void AAssetManager;
 
 extern "C" {
     bool IOSDecodeImageFromMemory(const void* data, unsigned int size, unsigned int* outW, unsigned int* outH, std::vector<uint32_t>& outBGRA);
-    bool IOSRenderCharGlyph(int pxSize, unsigned short ch, int* outW, int* outH, int* outAdv, uint32_t* outPixels64);
     void IOSToggleSoftKeyboard(bool show);
     void IOSOpenURL(const char* urlStr);
     void IOSCloseApp();
@@ -62,6 +63,9 @@ extern "C" {
     void IOSStopMusic();
     void IOSPlayAudioFile(const char* diskPath, bool isLoopMusic, float volume);
     void IOSPlayAudioFile3D(const char* diskPath, float volume, float pan, float rate);
+    void IOSAmbientPlay(const char* diskPath, float volume);
+    void IOSAmbientSetVolume(float volume);
+    void IOSAmbientStop();
     const char* IOSGetDocumentsDirectory();
 }
 #endif
@@ -809,98 +813,389 @@ bool AndroidDecodeImageFromMemory(const void* data, unsigned int size, unsigned 
 
 LOGFONTA g_AndroidActiveLogFont = { -12, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "Tahoma" };
 
-bool AndroidRenderCharGlyph(int fontSize, unsigned short ch, int* outW, int* outH, int* outAdv, uint32_t* outPixels64) {
-#ifndef __APPLE__
-    if (!g_pJavaVM) return false;
-#endif
-    if (!outW || !outH || !outAdv || !outPixels64) return false;
-
-    int pxSize = (fontSize < 0) ? -fontSize : (fontSize > 0 ? fontSize : 14);
-    if (pxSize < 11) pxSize = 12;
-    if (pxSize > 40) pxSize = 40;
-
-    const bool bIsBold  = (g_AndroidActiveLogFont.lfWeight >= 600);
-    const bool bIsArial = (strcasestr(g_AndroidActiveLogFont.lfFaceName, "Arial") != nullptr);
-    const uint32_t styleMask = (bIsBold ? 0x8000u : 0u) | (bIsArial ? 0x4000u : 0u);
-
-    struct SGlyphCacheEntry {
-        int w, h, adv;
-        std::vector<uint32_t> rows; // 64 * h pixels
-    };
-    static std::unordered_map<uint32_t, SGlyphCacheEntry> s_glyphCache;
-    uint32_t key = (((uint32_t)pxSize | styleMask) << 16) | (uint32_t)ch;
-    auto it = s_glyphCache.find(key);
-    if (it != s_glyphCache.end()) {
-        const SGlyphCacheEntry& e = it->second;
-        *outW = e.w;
-        *outH = e.h;
-        *outAdv = e.adv;
-        memcpy(outPixels64, e.rows.data(), e.rows.size() * sizeof(uint32_t));
-        return true;
-    }
+// ============================================================================
+// Mobile text rasterizer — reproduces the PC (GDI) font metrics exactly.
+//
+// PC path (GrpFontTexture.cpp, non-mobile):
+//   * "Tahoma:12"  -> LOGFONT.lfHeight = +12  -> 12 is the CELL height (ascent+descent),
+//                     not the em size. tmAscent = round(winAscent * scale).
+//   * glyph cell width  = ABC.B + ceil(max(A,0)) + ceil(max(C,0)) + 1
+//   * glyph advance     = ceil(A + B + C)
+//   * every glyph shares the same cell height and baseline (tmAscent)
+//
+// Mobile reproduces those numbers (in 720p UI units) so layout, line height,
+// [AFK]/guild-mark placement and text widths match PC. Pixels are rasterised at
+// the device scale (physical / logical) so text is sharp on high-DPI screens.
+//
+// Font files: put the same TTFs the PC uses under <game dir>/fonts/ (or the APK
+// assets/fonts/, or the iOS bundle fonts/ folder):
+//     tahoma.ttf, tahomabd.ttf, arial.ttf, arialbd.ttf, ...
+// File name = lower-case face name (+ "bd" / "_bold" / "-bold" for bold).
+// If no file is found the system font is used, still with PC metrics.
+// ============================================================================
 
 #ifdef __APPLE__
-    if (!IOSRenderCharGlyph(pxSize, ch, outW, outH, outAdv, outPixels64))
-        return false;
-    int w = *outW;
-    int h = *outH;
-#else
-    JNIEnv* env = nullptr;
-    if (g_pJavaVM->GetEnv((void**)&env, JNI_VERSION_1_6) != JNI_OK || !env) return false;
+extern "C" bool IOSRenderGlyphEx(const char* fontPath, int lfHeight, int bold, int fakeBold, int italic,
+                                 unsigned short ch, float rasterScale,
+                                 int* outCellW, int* outCellH, int* outAdvance,
+                                 int* outBmpW, int* outBmpH,
+                                 unsigned char* outAlpha, int alphaStride, int maxDim);
+extern "C" const char* IOSGetBundleFontsDirectory();
+#endif
 
-    static jobject s_paint = nullptr, s_bmp = nullptr, s_canvas = nullptr;
-    static jobject s_tfTahomaNorm = nullptr, s_tfTahomaBold = nullptr;
-    static jobject s_tfArialNorm = nullptr, s_tfArialBold = nullptr;
-    static jintArray s_pixArr = nullptr;
-    static jmethodID s_setTextSize = nullptr, s_setFakeBoldText = nullptr, s_setTypeface = nullptr;
-    static jmethodID s_measureText = nullptr, s_ascent = nullptr, s_descent = nullptr;
-    static jmethodID s_drawText = nullptr, s_eraseColor = nullptr, s_getPixels = nullptr;
-    static int s_lastPxSize = -1;
-    static uint32_t s_lastStyleMask = 0xFFFFFFFFu;
+static const char* GetMobileBaseDir();
 
-    if (!s_paint) {
-        jclass paintCls = env->FindClass("android/graphics/Paint");
-        jmethodID paintCtor = env->GetMethodID(paintCls, "<init>", "(I)V");
-        // Use ANTI_ALIAS_FLAG (1) ONLY — do NOT set SUBPIXEL_TEXT_FLAG (128) so FreeType stem hinting stays razor-sharp
-        jobject p = env->NewObject(paintCls, paintCtor, 1);
-        env->CallVoidMethod(p, env->GetMethodID(paintCls, "setColor", "(I)V"), (jint)0xFFFFFFFF);
-        jmethodID setHintingMid = env->GetMethodID(paintCls, "setHinting", "(I)V");
-        if (setHintingMid) env->CallVoidMethod(p, setHintingMid, (jint)1); // HINTING_ON
-        env->ExceptionClear();
+// 0 = sharp mode (default): PC metrics, glyphs rasterised at device resolution.
+// 1 = pixel-exact mode: PC metrics, 1x raster, binary alpha (like GDI), NEAREST filtering.
+//     Identical pixels to PC, but blocky on screens that are not exactly 720p.
+extern "C" { int g_MobileTextPixelExact = 0; }
 
-        s_paint = env->NewGlobalRef(p);
-        s_setTextSize = env->GetMethodID(paintCls, "setTextSize", "(F)V");
-        s_setFakeBoldText = env->GetMethodID(paintCls, "setFakeBoldText", "(Z)V");
-        s_setTypeface = env->GetMethodID(paintCls, "setTypeface", "(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;");
-        s_measureText = env->GetMethodID(paintCls, "measureText", "(Ljava/lang/String;)F");
-        s_ascent = env->GetMethodID(paintCls, "ascent", "()F");
-        s_descent = env->GetMethodID(paintCls, "descent", "()F");
+// Sharp mode only: PC turns every partially covered pixel fully opaque, which makes
+// its text heavier than plain anti-aliasing. This gain reproduces that weight.
+// 1.0 = plain AA (thinner than PC), 2.0 = close to PC weight, higher = bolder.
+static const float c_fMobileGlyphAlphaGain = 2.0f;
 
-        jclass tfCls = env->FindClass("android/graphics/Typeface");
-        if (tfCls) {
-            jmethodID createMid = env->GetStaticMethodID(tfCls, "create", "(Ljava/lang/String;I)Landroid/graphics/Typeface;");
-            if (createMid) {
-                jstring jTahoma = env->NewStringUTF("sans-serif");
-                jstring jArial  = env->NewStringUTF("sans-serif");
-                jobject tfTN = env->CallStaticObjectMethod(tfCls, createMid, jTahoma, (jint)0);
-                jobject tfTB = env->CallStaticObjectMethod(tfCls, createMid, jTahoma, (jint)1);
-                jobject tfAN = env->CallStaticObjectMethod(tfCls, createMid, jArial,  (jint)0);
-                jobject tfAB = env->CallStaticObjectMethod(tfCls, createMid, jArial,  (jint)1);
-                if (tfTN) { s_tfTahomaNorm = env->NewGlobalRef(tfTN); env->DeleteLocalRef(tfTN); }
-                if (tfTB) { s_tfTahomaBold = env->NewGlobalRef(tfTB); env->DeleteLocalRef(tfTB); }
-                if (tfAN) { s_tfArialNorm  = env->NewGlobalRef(tfAN); env->DeleteLocalRef(tfAN); }
-                if (tfAB) { s_tfArialBold  = env->NewGlobalRef(tfAB); env->DeleteLocalRef(tfAB); }
-                env->DeleteLocalRef(jTahoma);
-                env->DeleteLocalRef(jArial);
-                env->ExceptionClear();
+// The surrounding code sits inside an extern "C" block; the helpers below use C++
+// types, so they get C++ linkage. The two entry points stay explicitly extern "C".
+extern "C++" {
+
+static const int c_iMobileGlyphMaxDim = 256;
+
+extern "C" float MobileGetTextRasterScale()
+{
+    if (g_MobileTextPixelExact)
+        return 1.0f;
+
+    const int physMin = std::min(g_AndroidPhysWidth, g_AndroidPhysHeight);
+    const int logMin  = std::min(g_AndroidScreenWidth, g_AndroidScreenHeight);
+    if (physMin <= 0 || logMin <= 0)
+        return 1.0f;
+
+    float s = (float)physMin / (float)logMin;
+    if (s < 0.5f) s = 0.5f;
+    if (s > 4.0f) s = 4.0f;
+    return s;
+}
+
+static std::string MobileLowerFaceName(const char* faceName)
+{
+    std::string s;
+    for (const char* p = faceName ? faceName : ""; *p; ++p)
+    {
+        if (*p == ' ')
+            continue;
+        s.push_back((char)tolower((unsigned char)*p));
+    }
+    if (s.empty())
+        s = "tahoma";
+    return s;
+}
+
+// Returns the relative names to try, real-bold names first when bold is requested.
+static void MobileFontFileCandidates(const std::string& face, bool bold, std::vector<std::pair<std::string, bool>>& out)
+{
+    static const char* c_aszExt[] = { ".ttf", ".otf", ".TTF" };
+    if (bold)
+    {
+        static const char* c_aszBoldSuffix[] = { "bd", "_bold", "-bold", "b" };
+        for (const char* suffix : c_aszBoldSuffix)
+            for (const char* ext : c_aszExt)
+                out.push_back(std::make_pair(face + suffix + ext, true));
+    }
+    for (const char* ext : c_aszExt)
+        out.push_back(std::make_pair(face + ext, false));
+}
+
+// Looks for the font file on disk. Returns the absolute path or "".
+static std::string MobileFindFontFile(const std::string& face, bool bold, bool* pRealBold)
+{
+    std::vector<std::pair<std::string, bool>> candidates;
+    MobileFontFileCandidates(face, bold, candidates);
+
+    std::vector<std::string> dirs;
+    const char* baseDir = GetMobileBaseDir();
+    if (baseDir && *baseDir)
+        dirs.push_back(std::string(baseDir) + "/fonts/");
+#ifdef __APPLE__
+    const char* bundleDir = IOSGetBundleFontsDirectory();
+    if (bundleDir && *bundleDir)
+        dirs.push_back(std::string(bundleDir) + "/");
+#endif
+
+    for (const auto& cand : candidates)
+    {
+        for (const auto& dir : dirs)
+        {
+            const std::string path = dir + cand.first;
+            if (access(path.c_str(), R_OK) == 0)
+            {
+                if (pRealBold)
+                    *pRealBold = cand.second;
+                return path;
             }
-            env->DeleteLocalRef(tfCls);
         }
+    }
+    return std::string();
+}
+
+#if !defined(__APPLE__)
+// Returns "fonts/<file>" if present inside the APK assets, else "".
+static std::string MobileFindFontAsset(const std::string& face, bool bold, bool* pRealBold)
+{
+    if (!g_pAssetManager)
+        return std::string();
+
+    std::vector<std::pair<std::string, bool>> candidates;
+    MobileFontFileCandidates(face, bold, candidates);
+    for (const auto& cand : candidates)
+    {
+        const std::string assetPath = "fonts/" + cand.first;
+        AAsset* asset = AAssetManager_open(g_pAssetManager, assetPath.c_str(), AASSET_MODE_UNKNOWN);
+        if (asset)
+        {
+            AAsset_close(asset);
+            if (pRealBold)
+                *pRealBold = cand.second;
+            return assetPath;
+        }
+    }
+    return std::string();
+}
+
+struct SMobileAndroidFont
+{
+    jobject paint;     // global ref, already configured with typeface / bold / italic
+    float   emSize;    // logical em size (text size in 720p UI units)
+    int     ascent;    // logical, PC tmAscent
+    int     descent;   // logical, PC tmDescent
+};
+
+static jobject MobileAndroidLoadTypeface(JNIEnv* env, const std::string& face, bool bold, bool* pFakeBold)
+{
+    *pFakeBold = false;
+    jclass tfCls = env->FindClass("android/graphics/Typeface");
+    if (!tfCls)
+    {
+        env->ExceptionClear();
+        return nullptr;
+    }
+
+    jobject tf = nullptr;
+    bool realBold = false;
+
+    const std::string filePath = MobileFindFontFile(face, bold, &realBold);
+    if (!filePath.empty())
+    {
+        jmethodID mid = env->GetStaticMethodID(tfCls, "createFromFile", "(Ljava/lang/String;)Landroid/graphics/Typeface;");
+        if (mid)
+        {
+            jstring jPath = env->NewStringUTF(filePath.c_str());
+            tf = env->CallStaticObjectMethod(tfCls, mid, jPath);
+            env->DeleteLocalRef(jPath);
+        }
+        if (env->ExceptionCheck()) { env->ExceptionClear(); tf = nullptr; }
+        if (tf)
+            LOGI("Text: face '%s'%s -> %s", face.c_str(), bold ? " bold" : "", filePath.c_str());
+    }
+
+    if (!tf)
+    {
+        const std::string assetPath = MobileFindFontAsset(face, bold, &realBold);
+        if (!assetPath.empty())
+        {
+            jclass atCls = env->FindClass("android/app/ActivityThread");
+            jmethodID curAppMid = atCls ? env->GetStaticMethodID(atCls, "currentApplication", "()Landroid/app/Application;") : nullptr;
+            jobject appObj = curAppMid ? env->CallStaticObjectMethod(atCls, curAppMid) : nullptr;
+            env->ExceptionClear();
+            if (appObj)
+            {
+                jclass ctxCls = env->GetObjectClass(appObj);
+                jmethodID getAssetsMid = env->GetMethodID(ctxCls, "getAssets", "()Landroid/content/res/AssetManager;");
+                jobject assets = getAssetsMid ? env->CallObjectMethod(appObj, getAssetsMid) : nullptr;
+                env->ExceptionClear();
+                jmethodID mid = env->GetStaticMethodID(tfCls, "createFromAsset", "(Landroid/content/res/AssetManager;Ljava/lang/String;)Landroid/graphics/Typeface;");
+                if (assets && mid)
+                {
+                    jstring jPath = env->NewStringUTF(assetPath.c_str());
+                    tf = env->CallStaticObjectMethod(tfCls, mid, assets, jPath);
+                    env->DeleteLocalRef(jPath);
+                }
+                if (env->ExceptionCheck()) { env->ExceptionClear(); tf = nullptr; }
+                if (assets) env->DeleteLocalRef(assets);
+                env->DeleteLocalRef(ctxCls);
+                env->DeleteLocalRef(appObj);
+            }
+            if (atCls) env->DeleteLocalRef(atCls);
+            if (tf)
+                LOGI("Text: face '%s'%s -> assets/%s", face.c_str(), bold ? " bold" : "", assetPath.c_str());
+        }
+    }
+
+    if (tf)
+    {
+        *pFakeBold = bold && !realBold;
+    }
+    else
+    {
+        // No font file shipped: system sans-serif. Metrics are still the PC ones.
+        jmethodID createMid = env->GetStaticMethodID(tfCls, "create", "(Ljava/lang/String;I)Landroid/graphics/Typeface;");
+        if (createMid)
+        {
+            jstring jName = env->NewStringUTF("sans-serif");
+            tf = env->CallStaticObjectMethod(tfCls, createMid, jName, (jint)(bold ? 1 : 0));
+            env->DeleteLocalRef(jName);
+        }
+        if (env->ExceptionCheck()) { env->ExceptionClear(); tf = nullptr; }
+        LOGI("Text: no font file for face '%s'%s, using system sans-serif (copy %s.ttf into fonts/)",
+             face.c_str(), bold ? " bold" : "", face.c_str());
+    }
+
+    env->DeleteLocalRef(tfCls);
+    return tf;
+}
+
+static SMobileAndroidFont* MobileAndroidGetFont(JNIEnv* env, const char* faceName, int lfHeight, bool bold, bool italic)
+{
+    static std::map<std::string, SMobileAndroidFont> s_fontMap;
+
+    const std::string face = MobileLowerFaceName(faceName);
+    char key[160];
+    snprintf(key, sizeof(key), "%s|%d|%d|%d", face.c_str(), lfHeight, bold ? 1 : 0, italic ? 1 : 0);
+
+    auto it = s_fontMap.find(key);
+    if (it != s_fontMap.end())
+        return &it->second;
+
+    jclass paintCls = env->FindClass("android/graphics/Paint");
+    if (!paintCls)
+    {
+        env->ExceptionClear();
+        return nullptr;
+    }
+
+    jmethodID ctor = env->GetMethodID(paintCls, "<init>", "(I)V");
+    jobject paint = ctor ? env->NewObject(paintCls, ctor, (jint)1 /* ANTI_ALIAS_FLAG */) : nullptr;
+    if (!paint || env->ExceptionCheck())
+    {
+        env->ExceptionClear();
+        env->DeleteLocalRef(paintCls);
+        return nullptr;
+    }
+
+    env->CallVoidMethod(paint, env->GetMethodID(paintCls, "setColor", "(I)V"), (jint)0xFFFFFFFF);
+    jmethodID setHintingMid = env->GetMethodID(paintCls, "setHinting", "(I)V");
+    if (setHintingMid) env->CallVoidMethod(paint, setHintingMid, (jint)1); // HINTING_ON (closest to GDI)
+    env->ExceptionClear();
+
+    bool fakeBold = false;
+    jobject tf = MobileAndroidLoadTypeface(env, face, bold, &fakeBold);
+    if (tf)
+    {
+        jobject prev = env->CallObjectMethod(paint, env->GetMethodID(paintCls, "setTypeface", "(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;"), tf);
+        if (prev) env->DeleteLocalRef(prev);
+        env->DeleteLocalRef(tf);
+    }
+    env->CallVoidMethod(paint, env->GetMethodID(paintCls, "setFakeBoldText", "(Z)V"), (jboolean)(fakeBold ? JNI_TRUE : JNI_FALSE));
+    if (italic)
+        env->CallVoidMethod(paint, env->GetMethodID(paintCls, "setTextSkewX", "(F)V"), (jfloat)-0.25f);
+    env->ExceptionClear();
+
+    // GDI: positive lfHeight = cell height (ascent + descent), negative = em size.
+    jmethodID setTextSizeMid = env->GetMethodID(paintCls, "setTextSize", "(F)V");
+    jmethodID ascentMid = env->GetMethodID(paintCls, "ascent", "()F");
+    jmethodID descentMid = env->GetMethodID(paintCls, "descent", "()F");
+    env->CallVoidMethod(paint, setTextSizeMid, (jfloat)100.0f);
+    const float asc100 = -env->CallFloatMethod(paint, ascentMid);
+    const float desc100 = env->CallFloatMethod(paint, descentMid);
+    env->ExceptionClear();
+
+    const float cellRatio = (asc100 + desc100 > 1.0f) ? (asc100 + desc100) / 100.0f : 1.2f;
+
+    SMobileAndroidFont font;
+    if (lfHeight > 0)
+    {
+        font.emSize = (float)lfHeight / cellRatio;
+        font.ascent = (int)lroundf(asc100 / 100.0f * font.emSize);
+        font.descent = lfHeight - font.ascent;
+    }
+    else
+    {
+        font.emSize = (lfHeight < 0) ? (float)-lfHeight : 12.0f;
+        font.ascent = (int)lroundf(asc100 / 100.0f * font.emSize);
+        font.descent = (int)lroundf(desc100 / 100.0f * font.emSize);
+    }
+    if (font.ascent < 1) font.ascent = 1;
+    if (font.descent < 0) font.descent = 0;
+
+    font.paint = env->NewGlobalRef(paint);
+    env->DeleteLocalRef(paint);
+    env->DeleteLocalRef(paintCls);
+
+    return &s_fontMap.emplace(key, font).first->second;
+}
+#endif // !__APPLE__
+
+// Renders one glyph. On success *out describes the glyph:
+//   cellWidth/cellHeight/advance  -> logical (720p UI) pixels, PC/GDI rules
+//   bmpWidth/bmpHeight            -> atlas pixels  (= ceil(cell * rasterScale))
+//   alpha                         -> 8-bit coverage, alphaStride bytes per row
+extern "C" bool MobileRenderGlyph(const char* faceName, int lfHeight, int bold, int italic, unsigned short ch, SMobileGlyphResult* out)
+{
+    if (!out)
+        return false;
+
+    static unsigned char s_alpha[c_iMobileGlyphMaxDim * c_iMobileGlyphMaxDim];
+    memset(s_alpha, 0, sizeof(s_alpha));
+
+    const float scale = MobileGetTextRasterScale();
+    int cellW = 0, cellH = 0, adv = 0, bmpW = 0, bmpH = 0;
+
+#ifdef __APPLE__
+    const std::string face = MobileLowerFaceName(faceName);
+    bool realBold = false;
+    const std::string path = MobileFindFontFile(face, bold != 0, &realBold);
+    const int fakeBold = (bold && !path.empty() && !realBold) ? 1 : 0;
+    if (!IOSRenderGlyphEx(path.empty() ? nullptr : path.c_str(), lfHeight, bold, fakeBold, italic, ch, scale,
+                          &cellW, &cellH, &adv, &bmpW, &bmpH, s_alpha, c_iMobileGlyphMaxDim, c_iMobileGlyphMaxDim))
+        return false;
+#else
+    if (!g_pJavaVM)
+        return false;
+    JNIEnv* env = nullptr;
+    if (g_pJavaVM->GetEnv((void**)&env, JNI_VERSION_1_6) != JNI_OK || !env)
+        return false;
+
+    SMobileAndroidFont* pFont = MobileAndroidGetFont(env, faceName, lfHeight, bold != 0, italic != 0);
+    if (!pFont)
+        return false;
+
+    static jobject s_bmp = nullptr, s_canvas = nullptr, s_rect = nullptr;
+    static jintArray s_pixArr = nullptr;
+    static jmethodID s_setTextSize = nullptr, s_measureText = nullptr, s_getTextBounds = nullptr;
+    static jmethodID s_drawText = nullptr, s_eraseColor = nullptr, s_getPixels = nullptr;
+    static jfieldID s_rectLeft = nullptr, s_rectRight = nullptr;
+
+    if (!s_bmp)
+    {
+        jclass paintCls = env->FindClass("android/graphics/Paint");
+        s_setTextSize = env->GetMethodID(paintCls, "setTextSize", "(F)V");
+        s_measureText = env->GetMethodID(paintCls, "measureText", "(Ljava/lang/String;)F");
+        s_getTextBounds = env->GetMethodID(paintCls, "getTextBounds", "(Ljava/lang/String;IILandroid/graphics/Rect;)V");
+        env->DeleteLocalRef(paintCls);
+
+        jclass rectCls = env->FindClass("android/graphics/Rect");
+        jobject r = env->NewObject(rectCls, env->GetMethodID(rectCls, "<init>", "()V"));
+        s_rect = env->NewGlobalRef(r);
+        s_rectLeft = env->GetFieldID(rectCls, "left", "I");
+        s_rectRight = env->GetFieldID(rectCls, "right", "I");
+        env->DeleteLocalRef(r);
+        env->DeleteLocalRef(rectCls);
 
         jclass bmpCls = env->FindClass("android/graphics/Bitmap");
         jclass cfgCls = env->FindClass("android/graphics/Bitmap$Config");
         jobject argb8888 = env->GetStaticObjectField(cfgCls, env->GetStaticFieldID(cfgCls, "ARGB_8888", "Landroid/graphics/Bitmap$Config;"));
-        jobject b = env->CallStaticObjectMethod(bmpCls, env->GetStaticMethodID(bmpCls, "createBitmap", "(IILandroid/graphics/Bitmap$Config;)Landroid/graphics/Bitmap;"), 64, 64, argb8888);
+        jobject b = env->CallStaticObjectMethod(bmpCls, env->GetStaticMethodID(bmpCls, "createBitmap", "(IILandroid/graphics/Bitmap$Config;)Landroid/graphics/Bitmap;"),
+                                                (jint)c_iMobileGlyphMaxDim, (jint)c_iMobileGlyphMaxDim, argb8888);
         s_bmp = env->NewGlobalRef(b);
         s_eraseColor = env->GetMethodID(bmpCls, "eraseColor", "(I)V");
         s_getPixels = env->GetMethodID(bmpCls, "getPixels", "([IIIIIII)V");
@@ -910,80 +1205,93 @@ bool AndroidRenderCharGlyph(int fontSize, unsigned short ch, int* outW, int* out
         s_canvas = env->NewGlobalRef(c);
         s_drawText = env->GetMethodID(canvasCls, "drawText", "(Ljava/lang/String;FFLandroid/graphics/Paint;)V");
 
-        jintArray pa = env->NewIntArray(64 * 64);
+        jintArray pa = env->NewIntArray(c_iMobileGlyphMaxDim * c_iMobileGlyphMaxDim);
         s_pixArr = (jintArray)env->NewGlobalRef(pa);
 
         env->DeleteLocalRef(pa); env->DeleteLocalRef(c); env->DeleteLocalRef(canvasCls);
         env->DeleteLocalRef(b); env->DeleteLocalRef(argb8888); env->DeleteLocalRef(cfgCls);
-        env->DeleteLocalRef(bmpCls); env->DeleteLocalRef(p); env->DeleteLocalRef(paintCls);
-    }
-
-    if (s_lastPxSize != pxSize) {
-        s_lastPxSize = pxSize;
-        env->CallVoidMethod(s_paint, s_setTextSize, (jfloat)pxSize);
-    }
-    if (s_lastStyleMask != styleMask) {
-        s_lastStyleMask = styleMask;
-        if (s_setFakeBoldText)
-            env->CallVoidMethod(s_paint, s_setFakeBoldText, (jboolean)(bIsBold ? JNI_TRUE : JNI_FALSE));
-        jobject targetTf = bIsArial ? (bIsBold ? s_tfArialBold : s_tfArialNorm)
-                                    : (bIsBold ? s_tfTahomaBold : s_tfTahomaNorm);
-        if (s_setTypeface && targetTf) {
-            jobject prevTf = env->CallObjectMethod(s_paint, s_setTypeface, targetTf);
-            if (prevTf) env->DeleteLocalRef(prevTf);
-        }
+        env->DeleteLocalRef(bmpCls);
         env->ExceptionClear();
     }
 
     jchar jc = (jchar)ch;
     jstring jstr = env->NewString(&jc, 1);
-    jfloat adv = env->CallFloatMethod(s_paint, s_measureText, jstr);
-    jfloat ascent = env->CallFloatMethod(s_paint, s_ascent);
-    jfloat descent = env->CallFloatMethod(s_paint, s_descent);
 
-    int w = (int)ceilf(adv) + 2;
-    int h = (int)ceilf(descent - ascent) + 2;
-    if (w < 4) w = 4; else if (w > 64) w = 64;
-    if (h < 8) h = 8; else if (h > 64) h = 64;
-
-    *outW = w;
-    *outH = h;
-    *outAdv = (int)ceilf(adv);
-
-    env->CallVoidMethod(s_bmp, s_eraseColor, (jint)0);
-    env->CallVoidMethod(s_canvas, s_drawText, jstr, 0.0f, ceilf(-ascent), s_paint);
-    env->CallVoidMethod(s_bmp, s_getPixels, s_pixArr, 0, 64, 0, 0, 64, h);
-    env->GetIntArrayRegion(s_pixArr, 0, 64 * h, (jint*)outPixels64);
-
-    env->DeleteLocalRef(jstr);
+    // 1) Metrics at the logical (1x) size -> hinted advances, like GDI.
+    env->CallVoidMethod(pFont->paint, s_setTextSize, (jfloat)pFont->emSize);
+    const float fAdv = env->CallFloatMethod(pFont->paint, s_measureText, jstr);
+    env->CallVoidMethod(pFont->paint, s_getTextBounds, jstr, (jint)0, (jint)1, s_rect);
+    const int inkLeft = env->GetIntField(s_rect, s_rectLeft);
+    const int inkRight = env->GetIntField(s_rect, s_rectRight);
     env->ExceptionClear();
+
+    // GDI ABC widths: A = left bearing, B = ink width, C = right bearing.
+    const float fA = (float)inkLeft;
+    const float fB = (float)std::max(0, inkRight - inkLeft);
+    const float fC = fAdv - (float)inkRight;
+    cellW = (int)fB + (fA > 0.0f ? (int)ceilf(fA) : 0) + (fC > 0.0f ? (int)ceilf(fC) : 0) + 1;
+    if (fB <= 0.0f)
+        cellW = (int)ceilf(fAdv) + 1; // whitespace
+    adv = (int)lroundf(fAdv);
+    cellH = pFont->ascent + pFont->descent;
+
+    const int maxLogical = (int)((float)c_iMobileGlyphMaxDim / scale) - 1;
+    cellW = std::max(1, std::min(cellW, maxLogical));
+    cellH = std::max(1, std::min(cellH, maxLogical));
+
+    bmpW = std::min(c_iMobileGlyphMaxDim, (int)ceilf((float)cellW * scale));
+    bmpH = std::min(c_iMobileGlyphMaxDim, (int)ceilf((float)cellH * scale));
+
+    // 2) Raster at device resolution; every glyph shares the same baseline (PC tmAscent).
+    env->CallVoidMethod(pFont->paint, s_setTextSize, (jfloat)(pFont->emSize * scale));
+    env->CallVoidMethod(s_bmp, s_eraseColor, (jint)0);
+    env->CallVoidMethod(s_canvas, s_drawText, jstr, 0.0f, (jfloat)lroundf((float)pFont->ascent * scale), pFont->paint);
+    env->CallVoidMethod(s_bmp, s_getPixels, s_pixArr, (jint)0, (jint)c_iMobileGlyphMaxDim, (jint)0, (jint)0, (jint)bmpW, (jint)bmpH);
+    env->DeleteLocalRef(jstr);
+    if (env->ExceptionCheck())
+    {
+        env->ExceptionClear();
+        return false;
+    }
+
+    static jint s_pixels[c_iMobileGlyphMaxDim * c_iMobileGlyphMaxDim];
+    env->GetIntArrayRegion(s_pixArr, 0, c_iMobileGlyphMaxDim * bmpH, s_pixels);
+    for (int y = 0; y < bmpH; ++y)
+        for (int x = 0; x < bmpW; ++x)
+            s_alpha[y * c_iMobileGlyphMaxDim + x] = (unsigned char)(((uint32_t)s_pixels[y * c_iMobileGlyphMaxDim + x] >> 24) & 0xFF);
 #endif
 
-    // One-time stem contrast sharpening before caching in s_glyphCache (0 per-frame cost)
-    const int totalGlyphPixels = 64 * h;
-    for (int i = 0; i < totalGlyphPixels; ++i) {
-        uint32_t px = outPixels64[i];
-        uint32_t a = (px >> 24) & 0xFFu;
-        if (a == 0) a = px & 0xFFu;
-        if (a > 0) {
-            if (a < 22u) {
-                outPixels64[i] = 0;
-            } else {
-                uint32_t sharpA = (a >= 165u) ? 255u : ((a - 22u) * 255u) / 143u;
-                outPixels64[i] = (sharpA << 24) | (sharpA << 16) | (sharpA << 8) | sharpA;
+    // 3) Coverage -> alpha, PC style.
+    for (int y = 0; y < bmpH; ++y)
+    {
+        unsigned char* row = s_alpha + y * c_iMobileGlyphMaxDim;
+        for (int x = 0; x < bmpW; ++x)
+        {
+            const unsigned int a = row[x];
+            if (!a)
+                continue;
+            if (g_MobileTextPixelExact)
+                row[x] = 255; // GDI path: (pixel & 0xff) ? 0xffff : 0
+            else
+            {
+                const float v = (float)a * c_fMobileGlyphAlphaGain;
+                row[x] = (unsigned char)(v > 255.0f ? 255.0f : v);
             }
         }
     }
 
-    if (s_glyphCache.size() > 2048) s_glyphCache.clear();
-    SGlyphCacheEntry entry;
-    entry.w = w;
-    entry.h = h;
-    entry.adv = *outAdv;
-    entry.rows.assign(outPixels64, outPixels64 + (size_t)(64 * h));
-    s_glyphCache.emplace(key, std::move(entry));
+    out->cellWidth = cellW;
+    out->cellHeight = cellH;
+    out->advance = adv;
+    out->rasterScale = scale;
+    out->bmpWidth = bmpW;
+    out->bmpHeight = bmpH;
+    out->alpha = s_alpha;
+    out->alphaStride = c_iMobileGlyphMaxDim;
     return true;
 }
+
+} // extern "C++"
 
 #ifdef __APPLE__
 #include <mach/mach.h>
@@ -3349,6 +3657,10 @@ struct SMobilePointerSlot {
     bool canTouchScroll = false;
     bool isTouchScrolling = false;
     UI::CWindow* pHoldDragWnd = nullptr;
+    // Floating movement stick: a touch on free ground in the left zone can become the stick
+    bool joyCandidate = false;   // started on free ground inside the stick zone
+    bool joyFloating = false;    // this slot owns the floating stick
+    bool joyMoved = false;       // the finger left the dead zone at least once
 };
 
 struct SScaledWindowRect {
@@ -3850,6 +4162,12 @@ static int s_iJoyCenterX = 148;
 static int s_iJoyCenterY = 562;
 static int s_iJoyRadius  = 84;
 static bool s_bJoyActive = false;
+// Floating movement stick (set from Python with mobileInput.SetJoystickFloating): the stick has no fixed
+// place; it comes up under the finger that presses and drags on free ground left of s_iJoyFloatZoneRight.
+// A short tap in the same zone is still a tap on the ground or on a target.
+static bool s_bJoyFloating = false;
+static int s_iJoyFloatZoneRight = 0;
+static int s_iJoyFloatZoneTop = 0;
 static bool s_bJoyMovingPlayer = false;
 static float s_fJoyNormX = 0.0f;
 static float s_fJoyNormY = 0.0f;
@@ -4289,6 +4607,25 @@ static void ResetJoystickState() {
     }
 }
 
+static bool IsInFloatingStickZone(int x, int y) {
+    return s_bJoyFloating && s_iJoyFloatZoneRight > 0 && x < s_iJoyFloatZoneRight && y >= s_iJoyFloatZoneTop;
+}
+
+// Turns a touch that started on free ground into the floating stick, centred where the finger went down.
+static void PromoteWorldSlotToFloatingStick(SMobilePointerSlot& slot) {
+    slot.role = TOUCH_ROLE_JOYSTICK;
+    slot.isDraggingCamera = false;
+    slot.joyCandidate = false;
+    slot.joyFloating = true;
+    slot.joyMoved = false;
+    s_iJoyCenterX = slot.startX;
+    s_iJoyCenterY = slot.startY;
+    s_bJoyActive = true;
+    s_fLastPinchSpan = -1.0f;
+    UpdateJoystickFromPoint(slot.curX, slot.curY);
+    UI::CWindowManager::Instance().RunMouseMove(-5000, -5000);
+}
+
 static int FindBestActiveSlotForPoint(int pidHint, int x, int y, bool forMove) {
     int activeCount = 0;
     int onlyIdx = -1;
@@ -4307,7 +4644,7 @@ static int FindBestActiveSlotForPoint(int pidHint, int x, int y, bool forMove) {
     for (int i = 0; i < 4; ++i) {
         if (!s_pointers[i].active) continue;
         // Prevent right-side button touches from hijacking the left-side joystick during multi-touch
-        if (forMove && s_pointers[i].role == TOUCH_ROLE_JOYSTICK && x > (g_AndroidScreenWidth / 2))
+        if (forMove && s_pointers[i].role == TOUCH_ROLE_JOYSTICK && !s_pointers[i].joyFloating && x > (g_AndroidScreenWidth / 2))
             continue;
         int dx = x - s_pointers[i].curX;
         int dy = y - s_pointers[i].curY;
@@ -4331,6 +4668,18 @@ static void ReleasePointerSlot(int idx, int x, int y, int maskedAction) {
 
     int rx = (x >= 0) ? x : slot.curX;
     int ry = (y >= 0) ? y : slot.curY;
+
+    // Floating stick: a short press that never left the dead zone is still a tap on the ground / on a target
+    if (slot.role == TOUCH_ROLE_JOYSTICK && slot.joyFloating) {
+        bool wasTap = (!slot.joyMoved && maskedAction != 3 && (ELTimer_GetMSec() - slot.downTimeMs) < 480);
+        slot.joyFloating = false;
+        slot.joyMoved = false;
+        if (wasTap) {
+            ResetJoystickState();
+            slot.role = TOUCH_ROLE_WORLD;
+            slot.isDraggingCamera = false;
+        }
+    }
 
     if (slot.role == TOUCH_ROLE_JOYSTICK) {
         ResetJoystickState();
@@ -4502,6 +4851,9 @@ static void ReleasePointerSlot(int idx, int x, int y, int maskedAction) {
     slot.active = false;
     slot.role = TOUCH_ROLE_NONE;
     slot.isDraggingCamera = false;
+    slot.joyCandidate = false;
+    slot.joyFloating = false;
+    slot.joyMoved = false;
     if (CountActiveWorldPointers() < 2)
         s_fLastPinchSpan = -1.0f;
     UpdateUiTouchDownFlag();
@@ -4527,6 +4879,26 @@ static PyObject* mobileInput_SetJoystickZone(PyObject* self, PyObject* args) {
     s_iJoyCenterY = cy;
     s_iJoyRadius  = (r > 16) ? r : 84;
     return Py_BuildValue("i", 1);
+}
+
+// mobileInput.SetJoystickFloating(enable, zoneRightX, zoneTopY)
+static PyObject* mobileInput_SetJoystickFloating(PyObject* self, PyObject* args) {
+    int enable = 0, zoneRight = 0, zoneTop = 0;
+    if (!PyArg_ParseTuple(args, "i|ii", &enable, &zoneRight, &zoneTop))
+        return Py_BuildValue("i", 0);
+    s_bJoyFloating = (enable != 0);
+    s_iJoyFloatZoneRight = (zoneRight > 0) ? zoneRight : (g_AndroidScreenWidth * 45 / 100);
+    s_iJoyFloatZoneTop = (zoneTop > 0) ? zoneTop : 0;
+    if (!s_bJoyFloating) {
+        for (int i = 0; i < 4; ++i)
+            s_pointers[i].joyCandidate = false;
+    }
+    return Py_BuildValue("i", 1);
+}
+
+// mobileInput.GetJoystickCenter() -> (x, y, floating): where the stick is drawn while it is held
+static PyObject* mobileInput_GetJoystickCenter(PyObject* self, PyObject* args) {
+    return Py_BuildValue("(iii)", s_iJoyCenterX, s_iJoyCenterY, s_bJoyFloating ? 1 : 0);
 }
 
 static PyObject* mobileInput_GetJoystickState(PyObject* self, PyObject* args) {
@@ -4893,7 +5265,7 @@ static PyObject* mobileInput_ReadPackFile(PyObject* /*self*/, PyObject* args) {
 
     CMappedFile file;
     LPCVOID pData = nullptr;
-    std::string dPath = std::string(YMIR_STR("d:/y2wk work/")) + lowerPath;
+    std::string dPath = std::string(YMIR_STR("d:/world online/")) + lowerPath;
     if (CEterPackManager::InstancePtr() &&
         (CEterPackManager::Instance().Get(file, normPath.c_str(), &pData) ||
          CEterPackManager::Instance().Get(file, lowerPath.c_str(), &pData) ||
@@ -5118,13 +5490,35 @@ static PyObject* mobileInput_IsMonsterPreviewSceneActive(PyObject* /*self*/, PyO
     return Py_BuildValue("i", s_bMonsterCutsceneActive ? 1 : 0);
 }
 
+// Mobile graphics effects (light shafts, bloom, cinematic colours) - see EterLib/GrpMobilePostFX.h
+// option: 0 = sun shafts, 1 = bloom, 2 = cinematic colours (0 / 1), 3..5 = their strength (0.0 .. 3.0)
+static PyObject* mobileInput_SetGraphicsFx(PyObject* /*self*/, PyObject* args) {
+    int option = 0;
+    float value = 0.0f;
+    if (!PyArg_ParseTuple(args, "if", &option, &value))
+        return Py_BuildValue("i", 0);
+    MobilePostFX_SetOption(option, value);
+    return Py_BuildValue("i", 1);
+}
+
+static PyObject* mobileInput_GetGraphicsFx(PyObject* /*self*/, PyObject* args) {
+    int option = 0;
+    if (!PyArg_ParseTuple(args, "i", &option))
+        return Py_BuildValue("f", 0.0f);
+    return Py_BuildValue("f", MobilePostFX_GetOption(option));
+}
+
 static PyMethodDef s_mobileInputMethods[] = {
-    { "ReadPackFile",        mobileInput_ReadPackFile,        METH_VARARGS, "Read file from EterPack and cache on disk" },
+    { "SetGraphicsFx",       mobileInput_SetGraphicsFx,       METH_VARARGS, "Switch a mobile graphics effect on/off or set its strength" },
+    { "GetGraphicsFx",       mobileInput_GetGraphicsFx,       METH_VARARGS, "Get a mobile graphics effect option" },
+    { "ReadPackFile",        mobileInput_ReadPackFile,        METH_VARARGS, "Read file from archive and cache on disk" },
     { "SetWindowScale",      mobileInput_SetWindowScale,      METH_VARARGS, "Register scaled UI window" },
     { "BeginWindowScale",    mobileInput_BeginWindowScale,    METH_VARARGS, "Begin 2D UI scale matrix" },
     { "EndWindowScale",      mobileInput_EndWindowScale,      METH_VARARGS, "End 2D UI scale matrix" },
     { "SetJoystickZone",     mobileInput_SetJoystickZone,     METH_VARARGS, "Set virtual joystick zone" },
     { "GetJoystickState",    mobileInput_GetJoystickState,    METH_VARARGS, "Get joystick state tuple" },
+    { "SetJoystickFloating", mobileInput_SetJoystickFloating, METH_VARARGS, "Floating stick: appears where the finger presses" },
+    { "GetJoystickCenter",   mobileInput_GetJoystickCenter,   METH_VARARGS, "Centre of the stick while it is held" },
     { "IsUiTouchDown",       mobileInput_IsUiTouchDown,       METH_VARARGS, "Check if UI touch is held" },
     { "GetCameraTouchState", mobileInput_GetCameraTouchState, METH_VARARGS, "Get 3D camera drag and pinch zoom touch state" },
     { "IsRectTouchHeld",     mobileInput_IsRectTouchHeld,     METH_VARARGS, "Check if any touch started in rect" },
@@ -5229,6 +5623,9 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
                 slot.startY = slot.curY = slot.lastY = ev.y;
                 slot.downTimeMs = ELTimer_GetMSec();
                 slot.isDraggingCamera = false;
+                slot.joyCandidate = false;
+                slot.joyFloating = false;
+                slot.joyMoved = false;
 
                 int jdx = ev.x - s_iJoyCenterX;
                 int jdy = ev.y - s_iJoyCenterY;
@@ -5248,7 +5645,7 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
                         }
                     }
                 }
-                if (bInGameWorld && !s_bJoyActive && !bCoveredByPopup && (jdx * jdx + jdy * jdy <= joyCatchRadius * joyCatchRadius)) {
+                if (bInGameWorld && !s_bJoyFloating && !s_bJoyActive && !bCoveredByPopup && (jdx * jdx + jdy * jdy <= joyCatchRadius * joyCatchRadius)) {
                     slot.role = TOUCH_ROLE_JOYSTICK;
                     s_bJoyActive = true;
                     UpdateJoystickFromPoint(ev.x, ev.y);
@@ -5336,6 +5733,7 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
                     g_AndroidMouseY = ev.y;
                     s_bLastTouchSnappedToButton = false;
                     slot.role = TOUCH_ROLE_WORLD;
+                    slot.joyCandidate = (bInGameWorld && IsInFloatingStickZone(ev.x, ev.y));
                     s_fCamVelRoll *= 0.25f;
                     s_fCamVelPitch *= 0.25f;
                     PyRun_SimpleString(
@@ -5359,10 +5757,13 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
                     newSlot.startY = newSlot.curY = newSlot.lastY = ev.y;
                     newSlot.downTimeMs = ELTimer_GetMSec();
                     newSlot.isDraggingCamera = false;
+                    newSlot.joyCandidate = false;
+                    newSlot.joyFloating = false;
+                    newSlot.joyMoved = false;
                     int jdx = ev.x - s_iJoyCenterX;
                     int jdy = ev.y - s_iJoyCenterY;
                     int joyCatchRadius = s_iJoyRadius + 24;
-                    if (!s_bJoyActive && (jdx * jdx + jdy * jdy <= joyCatchRadius * joyCatchRadius)) {
+                    if (!s_bJoyFloating && !s_bJoyActive && (jdx * jdx + jdy * jdy <= joyCatchRadius * joyCatchRadius)) {
                         newSlot.role = TOUCH_ROLE_JOYSTICK;
                         s_bJoyActive = true;
                     } else {
@@ -5377,6 +5778,12 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
                 slot.curY = slot.lastY = ev.y;
 
                 if (slot.role == TOUCH_ROLE_JOYSTICK) {
+                    if (slot.joyFloating && !slot.joyMoved) {
+                        int fdx = ev.x - slot.startX;
+                        int fdy = ev.y - slot.startY;
+                        if (fdx * fdx + fdy * fdy > 144)
+                            slot.joyMoved = true;
+                    }
                     UpdateJoystickFromPoint(ev.x, ev.y);
                 }
                 else if (slot.role == TOUCH_ROLE_UI) {
@@ -5453,9 +5860,33 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
                     g_AndroidMouseX = ev.x;
                     g_AndroidMouseY = ev.y;
                     UI::CWindowManager::Instance().RunMouseMove(ev.x, ev.y);
+
+                    // Floating stick: a drag that starts on free ground in the left zone becomes the stick.
+                    // Two fingers that both started in the zone are still a pinch.
+                    if (slot.joyCandidate && !s_bJoyActive && !slot.isDraggingCamera) {
+                        bool otherCandidate = false;
+                        for (int i = 0; i < 4; ++i) {
+                            if (i != targetSlot && s_pointers[i].active && s_pointers[i].role == TOUCH_ROLE_WORLD && s_pointers[i].joyCandidate) {
+                                otherCandidate = true;
+                                break;
+                            }
+                        }
+                        int fdx = ev.x - slot.startX;
+                        int fdy = ev.y - slot.startY;
+                        if (!otherCandidate && (fdx * fdx + fdy * fdy > 144)) {
+                            PromoteWorldSlotToFloatingStick(slot);
+                            slot.joyMoved = true;
+                            continue;
+                        }
+                    }
+
                     int wIdx0 = -1, wIdx1 = -1;
                     int worldTouchCount = CountActiveWorldPointers(&wIdx0, &wIdx1);
-                    if (worldTouchCount >= 2 && wIdx0 >= 0 && wIdx1 >= 0) {
+                    // A finger waiting in the stick zone and a finger outside of it are not a pinch:
+                    // the first one is about to become the stick, the second one turns the camera.
+                    bool bPinchPair = (worldTouchCount >= 2 && wIdx0 >= 0 && wIdx1 >= 0 &&
+                        (s_bJoyActive || s_pointers[wIdx0].joyCandidate == s_pointers[wIdx1].joyCandidate));
+                    if (bPinchPair) {
                         // Two-finger Pinch-to-Zoom on the 3D World
                         s_pointers[wIdx0].isDraggingCamera = true;
                         s_pointers[wIdx1].isDraggingCamera = true;
@@ -5553,6 +5984,21 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
                 }
                 pCam->RotateEyeAroundTarget(pitchStep, rollStep);
             }
+        }
+
+        // Floating stick: a finger resting on free ground in the stick zone brings the stick up under it
+        if (s_bJoyFloating && !s_bJoyActive) {
+            int holdIdx = -1;
+            int worldCount = 0;
+            for (int i = 0; i < 4; ++i) {
+                if (s_pointers[i].active && s_pointers[i].role == TOUCH_ROLE_WORLD) {
+                    ++worldCount;
+                    if (s_pointers[i].joyCandidate && !s_pointers[i].isDraggingCamera)
+                        holdIdx = i;
+                }
+            }
+            if (holdIdx >= 0 && worldCount == 1 && (ELTimer_GetMSec() - s_pointers[holdIdx].downTimeMs) >= 220)
+                PromoteWorldSlotToFloatingStick(s_pointers[holdIdx]);
         }
 
         // 2. Verify Joystick Ownership & Drive Character + Delayed Camera Follow-Up
@@ -7281,9 +7727,9 @@ static void AndroidPlayAudioInternal(const char* c_szFileName, bool isLoopMusic,
         if (!existsOnDisk) {
             CMappedFile file;
             LPCVOID pData = nullptr;
-            std::string dPath = std::string(YMIR_STR("d:/y2wk work/")) + lowerPath;
+            std::string dPath = std::string(YMIR_STR("d:/world online/")) + lowerPath;
 std::string strippedPath = lowerPath;
-if (strippedPath.compare(0, 13, YMIR_STR("d:/y2wk work/")) == 0)
+if (strippedPath.compare(0, 13, YMIR_STR("d:/world online/")) == 0)
     strippedPath = strippedPath.substr(13);
             if (CEterPackManager::Instance().Get(file, c_szFileName, &pData) ||
                 CEterPackManager::Instance().Get(file, lowerPath.c_str(), &pData) ||
@@ -7341,7 +7787,7 @@ if (strippedPath.compare(0, 13, YMIR_STR("d:/y2wk work/")) == 0)
         } else {
             CMappedFile file;
             LPCVOID pData = nullptr;
-            std::string dPath = std::string(YMIR_STR("d:/y2wk work/")) + lowerPath;
+            std::string dPath = std::string(YMIR_STR("d:/world online/")) + lowerPath;
             if (CEterPackManager::Instance().Get(file, c_szFileName, &pData) ||
                 CEterPackManager::Instance().Get(file, lowerPath.c_str(), &pData) ||
                 CEterPackManager::Instance().Get(file, dPath.c_str(), &pData)) {
@@ -7447,6 +7893,190 @@ void AndroidPlayAudioFile(const char* c_szFileName, bool isLoopMusic, float volu
 
 void AndroidPlayAudioFile3D(const char* c_szFileName, float volume, float pan) {
     AndroidPlayAudioInternal(c_szFileName, false, volume, pan);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Weather ambience (rain / storm / snow wind): one more looping player beside the music, so the
+// field music keeps playing. Used by the mobile weather cycle (PythonBackgroundMobileWeather.cpp).
+// ---------------------------------------------------------------------------------------------
+static std::string MobileResolveLoopAudioPath(const std::string& c_rstrFileName) {
+    static std::unordered_map<std::string, std::string> s_resolved;
+    std::string origPath = c_rstrFileName;
+    for (char& c : origPath) if (c == '\\') c = '/';
+    std::string lowerPath = origPath;
+    for (char& c : lowerPath) c = (char)tolower((unsigned char)c);
+
+    auto it = s_resolved.find(lowerPath);
+    if (it != s_resolved.end())
+        return it->second;
+
+    const std::string baseDir = std::string(GetMobileBaseDir()) + "/";
+    std::string flatRel = "temp/";
+    for (char c : lowerPath) flatRel += (isalnum((unsigned char)c) || c == '.') ? c : '_';
+    const std::string flatAbs = baseDir + flatRel;
+
+    std::string diskPath;
+    if (access(flatAbs.c_str(), F_OK) == 0) {
+        diskPath = flatAbs;
+    } else if (access((baseDir + origPath).c_str(), F_OK) == 0) {
+        diskPath = baseDir + origPath;
+    } else if (access((baseDir + lowerPath).c_str(), F_OK) == 0) {
+        diskPath = baseDir + lowerPath;
+    } else {
+        CMappedFile file;
+        LPCVOID pData = nullptr;
+        const std::string dPath = std::string(YMIR_STR("d:/world online/")) + lowerPath;
+        if (CEterPackManager::Instance().Get(file, origPath.c_str(), &pData) ||
+            CEterPackManager::Instance().Get(file, lowerPath.c_str(), &pData) ||
+            CEterPackManager::Instance().Get(file, dPath.c_str(), &pData)) {
+            if (pData && file.Size() > 0 && file.Size() < (16 * 1024 * 1024)) {
+                if (FILE* fp = fopen(flatAbs.c_str(), "wb")) {
+                    const size_t written = fwrite(pData, 1, file.Size(), fp);
+                    fclose(fp);
+                    if (written == (size_t)file.Size())
+                        diskPath = flatAbs;
+                    else
+                        remove(flatAbs.c_str());
+                }
+            }
+        }
+    }
+    s_resolved[lowerPath] = diskPath;   // an empty path is remembered too: never searched again
+    return diskPath;
+}
+
+static std::string s_ambCurPath;
+static float s_fAmbCurVolume = -1.0f;
+#ifndef __APPLE__
+static jobject s_ambPlayer = nullptr;
+
+static void AndroidAmbientReleasePlayer(JNIEnv* env) {
+    if (!s_ambPlayer || !env) return;
+    jclass mpCls = env->FindClass("android/media/MediaPlayer");
+    if (mpCls) {
+        jmethodID stopMid = env->GetMethodID(mpCls, "stop", "()V");
+        if (stopMid) { env->CallVoidMethod(s_ambPlayer, stopMid); env->ExceptionClear(); }
+        jmethodID relMid = env->GetMethodID(mpCls, "release", "()V");
+        if (relMid) { env->CallVoidMethod(s_ambPlayer, relMid); env->ExceptionClear(); }
+        env->DeleteLocalRef(mpCls);
+    }
+    env->ExceptionClear();
+    env->DeleteGlobalRef(s_ambPlayer);
+    s_ambPlayer = nullptr;
+}
+
+static bool AndroidAmbientStartPlayer(JNIEnv* env, const std::string& diskPath, float volume) {
+    jclass mpCls = env->FindClass("android/media/MediaPlayer");
+    if (!mpCls) { env->ExceptionClear(); return false; }
+    jobject mp = env->NewObject(mpCls, env->GetMethodID(mpCls, "<init>", "()V"));
+    if (env->ExceptionCheck() || !mp) {
+        env->ExceptionClear();
+        env->DeleteLocalRef(mpCls);
+        return false;
+    }
+    jstring jpath = env->NewStringUTF(diskPath.c_str());
+    env->CallVoidMethod(mp, env->GetMethodID(mpCls, "setDataSource", "(Ljava/lang/String;)V"), jpath);
+    bool err = env->ExceptionCheck();
+    env->ExceptionClear();
+    env->DeleteLocalRef(jpath);
+    if (!err) {
+        env->CallVoidMethod(mp, env->GetMethodID(mpCls, "prepare", "()V"));
+        err = env->ExceptionCheck();
+        env->ExceptionClear();
+    }
+    if (!err) {
+        env->CallVoidMethod(mp, env->GetMethodID(mpCls, "setLooping", "(Z)V"), (jboolean)JNI_TRUE);
+        env->ExceptionClear();
+        env->CallVoidMethod(mp, env->GetMethodID(mpCls, "setVolume", "(FF)V"), (jfloat)volume, (jfloat)volume);
+        env->ExceptionClear();
+        env->CallVoidMethod(mp, env->GetMethodID(mpCls, "start", "()V"));
+        err = env->ExceptionCheck();
+        env->ExceptionClear();
+    }
+    if (!err) {
+        s_ambPlayer = env->NewGlobalRef(mp);
+    } else {
+        env->CallVoidMethod(mp, env->GetMethodID(mpCls, "release", "()V"));
+        env->ExceptionClear();
+    }
+    env->DeleteLocalRef(mp);
+    env->DeleteLocalRef(mpCls);
+    return !err;
+}
+#endif
+
+void MobileAmbientLoopStop() {
+#ifdef __APPLE__
+    IOSAmbientStop();
+#else
+    if (s_ambPlayer && g_pJavaVM) {
+        JNIEnv* env = nullptr;
+        if (g_pJavaVM->GetEnv((void**)&env, JNI_VERSION_1_6) == JNI_OK && env)
+            AndroidAmbientReleasePlayer(env);
+    }
+#endif
+    s_ambCurPath.clear();
+    s_fAmbCurVolume = -1.0f;
+}
+
+void MobileAmbientLoopSetVolume(float volume) {
+    if (volume < 0.0f) volume = 0.0f;
+    if (volume > 1.0f) volume = 1.0f;
+    if (s_ambCurPath.empty() || fabsf(volume - s_fAmbCurVolume) < 0.004f)
+        return;
+    s_fAmbCurVolume = volume;
+#ifdef __APPLE__
+    IOSAmbientSetVolume(volume);
+#else
+    if (!s_ambPlayer || !g_pJavaVM) return;
+    JNIEnv* env = nullptr;
+    if (g_pJavaVM->GetEnv((void**)&env, JNI_VERSION_1_6) != JNI_OK || !env) return;
+    jclass mpCls = env->FindClass("android/media/MediaPlayer");
+    if (!mpCls) { env->ExceptionClear(); return; }
+    jmethodID mid = env->GetMethodID(mpCls, "setVolume", "(FF)V");
+    if (mid) env->CallVoidMethod(s_ambPlayer, mid, (jfloat)volume, (jfloat)volume);
+    env->ExceptionClear();
+    env->DeleteLocalRef(mpCls);
+#endif
+}
+
+// c_szCandidates: one or more pack file names separated by ';' - the first one that exists is played
+// (looping). Returns false when none of them exists (the result is remembered, so this is cheap).
+bool MobileAmbientLoopPlay(const char* c_szCandidates, float volume) {
+    if (!c_szCandidates || !*c_szCandidates) return false;
+#ifndef __APPLE__
+    if (!g_pJavaVM) return false;
+#endif
+    std::string diskPath;
+    std::string list = c_szCandidates;
+    size_t start = 0;
+    while (start <= list.size() && diskPath.empty()) {
+        size_t end = list.find(';', start);
+        if (end == std::string::npos) end = list.size();
+        if (end > start)
+            diskPath = MobileResolveLoopAudioPath(list.substr(start, end - start));
+        start = end + 1;
+    }
+    if (diskPath.empty()) return false;
+
+    if (volume < 0.0f) volume = 0.0f;
+    if (volume > 1.0f) volume = 1.0f;
+    if (diskPath == s_ambCurPath) {
+        MobileAmbientLoopSetVolume(volume);
+        return true;
+    }
+
+    MobileAmbientLoopStop();
+#ifdef __APPLE__
+    IOSAmbientPlay(diskPath.c_str(), volume);
+#else
+    JNIEnv* env = nullptr;
+    if (g_pJavaVM->GetEnv((void**)&env, JNI_VERSION_1_6) != JNI_OK || !env) return false;
+    if (!AndroidAmbientStartPlayer(env, diskPath, volume)) return false;
+#endif
+    s_ambCurPath = diskPath;
+    s_fAmbCurVolume = volume;
+    return true;
 }
 
 } // extern "C"

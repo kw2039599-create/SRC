@@ -114,4 +114,4 @@ extern void base64_decode(const char * str,char * resultStr);
 
 extern DWORD GetMaxTextureWidth();
 extern DWORD GetMaxTextureHeight();
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

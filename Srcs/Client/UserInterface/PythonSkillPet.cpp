@@ -223,7 +223,7 @@ PyObject * petskillGetEmptySkill(PyObject * poSelf, PyObject * poArgs)
 {
 	CGraphicImage * noskillbtn;
 	char szIconFileNameHeader[64 + 1];
-	_snprintf(szIconFileNameHeader, sizeof(szIconFileNameHeader), YMIR_STR("d:/y2wk work/ui/pet/skill_button/skill_enable_button.sub"));
+	_snprintf(szIconFileNameHeader, sizeof(szIconFileNameHeader), YMIR_STR("d:/world online/ui/pet/skill_button/skill_enable_button.sub"));
 	noskillbtn = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer(szIconFileNameHeader);
 #ifdef __ANDROID__
 	return PyLong_FromVoidPtr(noskillbtn);

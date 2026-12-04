@@ -39,4 +39,4 @@ int  CDirect3DXBuffer::GetSize()
 	assert(m_lpd3dxBuffer!=NULL);
 	return m_lpd3dxBuffer->GetBufferSize();
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

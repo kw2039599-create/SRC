@@ -381,4 +381,4 @@ void initTrade()
 	PyObject * poModule = Py_InitModule("exchange", s_methods);
 	PyModule_AddIntConstant(poModule, "EXCHANGE_ITEM_MAX_NUM", CPythonExchange::EXCHANGE_ITEM_MAX_NUM);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

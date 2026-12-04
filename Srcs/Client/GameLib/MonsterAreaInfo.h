@@ -119,4 +119,4 @@ typedef std::vector<CMonsterAreaInfo *>					TMonsterAreaInfoPtrVector;
 typedef TMonsterAreaInfoPtrVector::iterator				TMonsterAreaInfoPtrVectorIterator;
 
 #endif // !defined(AFX_MONSTERAREAINFO_H__B177E257_2EB2_4CE5_89D3_D06B5618BE1B__INCLUDED_)
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

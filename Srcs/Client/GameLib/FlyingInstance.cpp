@@ -589,4 +589,4 @@ void CFlyingInstance::__SetDataPointer(CFlyingData * pData, const D3DXVECTOR3 & 
 
 	m_iPierceCount = pData->m_iPierceCount;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

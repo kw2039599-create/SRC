@@ -37,4 +37,4 @@ class CColorTransitionHelper
 		float m_fSrcRed, m_fSrcGreen, m_fSrcBlue, m_fSrcAlpha;
 		float m_fDstRed, m_fDstGreen, m_fDstBlue, m_fDstAlpha;
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

@@ -30,6 +30,9 @@ public:
 	static void DestroyPool();
 
 	void Init(const D3DXVECTOR3& c_rv3Pos);
+#ifdef __ANDROID__
+	const D3DXVECTOR3& GetPosition() const { return m_v3Position; }
+#endif
 
 	void SetCameraVertex(const D3DXVECTOR3& rv3Up, const D3DXVECTOR3& rv3Cross);
 	bool IsActivate();
@@ -69,4 +72,4 @@ public:
 };
 
 
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

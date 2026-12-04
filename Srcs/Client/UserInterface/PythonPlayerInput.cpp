@@ -8,6 +8,8 @@
 #include <map>
 #ifdef __ANDROID__
 extern "C" bool AndroidGetJoystickMoveDir(float* outDeg);
+// Tap-to-walk (PythonPlayer.cpp): any own order of the player ends it. 4 = MOBILE_NAV_CANCELLED.
+extern "C" void MobileNav_Stop(int iResult);
 #endif
 static std::map<DWORD, DWORD> s_RequestedPickups;
 
@@ -274,6 +276,10 @@ void CPythonPlayer::__OnClickItem(CInstanceBase& rkInstMain, DWORD dwItemID)
 
 void CPythonPlayer::__OnClickActor(CInstanceBase& rkInstMain, DWORD dwPickedActorID, bool isAuto)
 {
+#ifdef __ANDROID__
+	if (!isAuto)
+		MobileNav_Stop(4);
+#endif
 	if (MODE_USE_SKILL == m_eReservedMode)
 	{
 		if (__GetTargetVID() == dwPickedActorID)
@@ -327,6 +333,10 @@ void CPythonPlayer::__OnClickActor(CInstanceBase& rkInstMain, DWORD dwPickedActo
 
 void CPythonPlayer::__OnPressActor(CInstanceBase& rkInstMain, DWORD dwPickedActorID, bool isAuto)
 {
+#ifdef __ANDROID__
+	if (!isAuto)
+		MobileNav_Stop(4);
+#endif
 	if (MODE_USE_SKILL == m_eReservedMode)
 	{
 		if (__GetTargetVID() == dwPickedActorID)
@@ -384,6 +394,9 @@ void CPythonPlayer::__OnPressActor(CInstanceBase& rkInstMain, DWORD dwPickedActo
 
 void CPythonPlayer::__OnPressItem(CInstanceBase& rkInstMain, DWORD dwPickedItemID)
 {
+#ifdef __ANDROID__
+	MobileNav_Stop(4);
+#endif
 	static DWORD s_dwLastPickItemID=0;
 
 	if (s_dwLastPickItemID==dwPickedItemID)
@@ -413,6 +426,9 @@ void CPythonPlayer::__OnPressItem(CInstanceBase& rkInstMain, DWORD dwPickedItemI
 
 void CPythonPlayer::__OnClickGround(CInstanceBase& rkInstMain, const TPixelPosition& c_rkPPosPickedGround)
 {
+#ifdef __ANDROID__
+	MobileNav_Stop(4);
+#endif
 #ifdef ENABLE_OPENGL
 	if (__GetTargetVID() != 0)
 	{
@@ -448,6 +464,9 @@ bool CPythonPlayer::__IsMovableGroundDistance(CInstanceBase& rkInstMain, const T
 
 void CPythonPlayer::__OnPressGround(CInstanceBase& rkInstMain, const TPixelPosition& c_rkPPosPickedGround)
 {
+#ifdef __ANDROID__
+	MobileNav_Stop(4);
+#endif
 	__ClearReservedAction();
 	__ClearAutoAttackTargetActorID();
 
@@ -1054,7 +1073,7 @@ else
 	__ClearReservedAction();
 }
 */
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+
 
 void CPythonPlayer::AutoLootPet()
 {

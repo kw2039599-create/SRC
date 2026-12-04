@@ -18,6 +18,24 @@ extern DWORD GetDefaultCodePage();
 
 const float c_fFontFeather = 0.5f;
 
+#ifdef __ANDROID__
+// Glyphs are rasterised at MobileGetTextRasterScale() atlas pixels per UI pixel.
+// Snapping the quad origin to the device pixel grid keeps that mapping 1:1 (no blur).
+static inline float __SnapTextToDevicePixel(float v)
+{
+	const float s = MobileGetTextRasterScale();
+	return floorf(v * s + 0.001f) / s;
+}
+
+// PC outline = 1 screen pixel. Keep it a whole number of device pixels on mobile.
+static inline float __GetTextOutlineHalfWeight()
+{
+	const float s = MobileGetTextRasterScale();
+	const float px = std::max(1.0f, floorf(s + 0.5f));
+	return px / s;
+}
+#endif
+
 CDynamicPool<CGraphicTextInstance>		CGraphicTextInstance::ms_kPool;
 
 static int gs_mx = 0;
@@ -378,7 +396,8 @@ void CGraphicTextInstance::Update()
 		}
 		else
 		{
-			if (defCodePage == CP_ARABIC) // ARABIC
+			// an empty piece (text that starts with a code page tag such as "@9999") has nothing to shape
+			if (defCodePage == CP_ARABIC && wTextLen > 0) // ARABIC
 			{
 				auto wArabicText = (wchar_t*)_alloca(sizeof(wchar_t) * wTextLen);
 				int wArabicTextLen = Arabic_MakeShape(wText, wTextLen, wArabicText, wTextLen);
@@ -809,7 +828,11 @@ void CGraphicTextInstance::Render(RECT * pClipRect)
 	const size_t charCount = m_pCharInfoVector.size();
 	if (charCount > 0)
 	{
+#ifdef __ANDROID__
+		const float fFontHalfWeight = __GetTextOutlineHalfWeight();
+#else
 		const float fFontHalfWeight = 1.0f;
+#endif
 		const float fPosZ = m_v3Position.z;
 
 		float fCurX;
@@ -863,7 +886,10 @@ void CGraphicTextInstance::Render(RECT * pClipRect)
 				}
 #endif
 
-#ifdef ENABLE_OPENGL
+#if defined(__ANDROID__)
+				fFontSx = __SnapTextToDevicePixel(fCurX);
+				fFontSy = __SnapTextToDevicePixel(fCurY);
+#elif defined(ENABLE_OPENGL)
 				fFontSx = floorf(fCurX);
 				fFontSy = floorf(fCurY);
 #else
@@ -980,8 +1006,8 @@ void CGraphicTextInstance::Render(RECT * pClipRect)
 #endif
 
 #ifdef __ANDROID__
-			fFontSx = floorf(fCurX);
-			fFontSy = floorf(fCurY);
+			fFontSx = __SnapTextToDevicePixel(fCurX);
+			fFontSy = __SnapTextToDevicePixel(fCurY);
 #else
 			fFontSx = fCurX - 0.5f;
 			fFontSy = fCurY - 0.5f;

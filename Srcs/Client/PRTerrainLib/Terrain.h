@@ -154,4 +154,3 @@ __forceinline WORD CTerrainImpl::GetHeightMapValue(short sx, short sy)
 }
 
 #endif // !defined(AFX_TERRAIN_H__1C9108E1_69A7_4392_9B68_0E6CD4E1BFBA__INCLUDED_)
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075

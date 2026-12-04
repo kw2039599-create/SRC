@@ -61,6 +61,23 @@ class CGraphicObjectInstance : public CGraphicCollisionObject
 		void					Hide();
 		bool					isShow();
 
+#ifdef __ANDROID__
+		// ---- Mobile shadow passes -------------------------------------------------------------
+		// A static shadow caster (tree, building) has to be drawn into the shadow map whenever its
+		// SHADOW can be seen - also when the camera has turned away from the caster itself.
+		// isShow() only knows whether the camera sees the object, which made long shadows vanish
+		// as soon as their tree left the screen.
+		//
+		// isShadowCaster(): outside of a shadow pass it is the same as isShow(). Inside one
+		// (between SetShadowCasterLightVolume and ClearShadowCasterLightVolume) it answers
+		// "does this object put anything into the part of the shadow map the camera can see?".
+		static void				SetShadowCasterCameraMatrix(const D3DXMATRIX & c_rmatViewProj);
+		static void				SetShadowCasterLightVolume(const D3DXMATRIX & c_rmatLightView, float fBoxSize);
+		static void				ClearShadowCasterLightVolume();
+		bool					isShadowCaster();
+		void					RenderToShadowMapAsCaster();
+#endif
+
 #ifdef __ENABLE_STEALTH_FIX__
 		void					ApplyAlwaysHidden();
 		void					ReleaseAlwaysHidden();
@@ -191,4 +208,4 @@ class CGraphicObjectInstance : public CGraphicCollisionObject
 		D3DXMATRIX				m_matScaleWorld{};
 #endif
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

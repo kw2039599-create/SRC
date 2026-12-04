@@ -9,8 +9,8 @@
 #include "../eterBase/Debug.h"
 #include "../eterBase/CRC32.h"
 
-#define PATH_ABSOLUTE_YMIRWORK1	YMIR_STR("d:/y2wk work/")
-#define PATH_ABSOLUTE_YMIRWORK2	YMIR_STR("d:\\y2wk work\\")
+#define PATH_ABSOLUTE_YMIRWORK1	YMIR_STR("d:/world online/")
+#define PATH_ABSOLUTE_YMIRWORK2	YMIR_STR("d:\\world online\\")
 
 #ifdef __THEMIDA__
 #include <ThemidaSDK.h>
@@ -69,6 +69,11 @@ int CEterPackManager::ConvertFileName(const char * c_szFileName, std::string & r
 		}
 	}
 
+	char tmpBuf[MAX_PATH + 1];
+	strncpy(tmpBuf, rstrFileName.c_str(), MAX_PATH);
+	tmpBuf[MAX_PATH] = '\0';
+	wo_res::scrub_pack_cstr(tmpBuf, MAX_PATH);
+	rstrFileName = tmpBuf;
 	return iCount;
 }
 
@@ -351,7 +356,7 @@ bool CEterPackManager::RegisterPack(const char * c_szName, const char * c_szDire
 			else
 			{
 #ifdef _DEBUG
-				Tracef("The eterpack doesn't exist [%s]\n", c_szName);
+				Tracef("The archive doesn't exist [%s]\n", c_szName);
 #endif
 				delete pEterPack;
 				pEterPack = NULL;
@@ -445,7 +450,7 @@ void CEterPackManager::RetrieveHybridCryptPackKeys(const BYTE *pStream)
 				int iHavedCryptKeySize = pCryptPolicy->ReadCryptKeyInfoFromStream( pStream + iMemOffset );
 				if (iRecvedCryptKeySize != iHavedCryptKeySize)
 				{
-					TraceError("CEterPackManager::RetrieveHybridCryptPackKeys	cryptokey length of file(%s) is not matched. received(%d) != haved(%d)", noPathName.c_str(), iRecvedCryptKeySize, iHavedCryptKeySize);
+					TraceError("AssetMgr::RetrieveHybridCryptPackKeys	cryptokey length of file(%s) is not matched. received(%d) != haved(%d)", noPathName.c_str(), iRecvedCryptKeySize, iHavedCryptKeySize);
 				}
 				break;
 			}
@@ -543,7 +548,7 @@ void CEterPackManager::WriteHybridCryptPackInfo(const char* pFileName)
 
 		DWORD dwPackNamehash = stringhash().GetHash(noPathName);
 
-		CMakePackLog::GetSingleton().Writef("CEterPackManager::WriteHybridCryptPackInfo PackName : %s, Hash : %x", noPathName.c_str(), dwPackNamehash);
+		CMakePackLog::GetSingleton().Writef("AssetMgr::WriteHybridCryptPackInfo PackName : %s, Hash : %x", noPathName.c_str(), dwPackNamehash);
 		keyFile.Write( &dwPackNamehash, sizeof(DWORD) );
 
 		pPolicy->WriteCryptKeyToFile( keyFile );
@@ -592,4 +597,4 @@ void CEterPackManager::WriteHybridCryptPackInfo(const char* pFileName)
 
 	keyFile.Close();
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

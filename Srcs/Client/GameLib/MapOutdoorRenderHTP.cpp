@@ -1231,7 +1231,12 @@ void CMapOutdoor::__HardwareTransformPatch_RenderPatchSplat(long patchnum, WORD 
 				STATEMANAGER.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
 				STATEMANAGER.SetTexture(0, rTexture.pd3dTexture);
 				STATEMANAGER.SetTexture(1, rSplat.pd3dTexture);
-				STATEMANAGER.DrawIndexedPrimitive(ePrimitiveType, 0, m_iPatchTerrainVertexCount, 0, wPrimitiveCount);
+#ifdef __ANDROID__
+				if (__MobileSnowIsActive())
+					__MobileSnowDrawSplat(j, false, ePrimitiveType, wPrimitiveCount);
+				else
+#endif
+					STATEMANAGER.DrawIndexedPrimitive(ePrimitiveType, 0, m_iPatchTerrainVertexCount, 0, wPrimitiveCount);
 				STATEMANAGER.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
 				isFirst = false;
 			}
@@ -1239,7 +1244,12 @@ void CMapOutdoor::__HardwareTransformPatch_RenderPatchSplat(long patchnum, WORD 
 			{
 				STATEMANAGER.SetTexture(0, rTexture.pd3dTexture);
 				STATEMANAGER.SetTexture(1, rSplat.pd3dTexture);
-				STATEMANAGER.DrawIndexedPrimitive(ePrimitiveType, 0, m_iPatchTerrainVertexCount, 0, wPrimitiveCount);
+#ifdef __ANDROID__
+				if (__MobileSnowIsActive())
+					__MobileSnowDrawSplat(j, false, ePrimitiveType, wPrimitiveCount);
+				else
+#endif
+					STATEMANAGER.DrawIndexedPrimitive(ePrimitiveType, 0, m_iPatchTerrainVertexCount, 0, wPrimitiveCount);
 			}
 		}
 		else
@@ -1270,7 +1280,12 @@ void CMapOutdoor::__HardwareTransformPatch_RenderPatchSplat(long patchnum, WORD 
 			STATEMANAGER.SetPixelShaderConstant(17, &uv, 1);
 			STATEMANAGER.SetPixelShaderConstant(18, &textureSpecularPower, 1);
 
-			STATEMANAGER.DrawIndexedPrimitive(ePrimitiveType, 0, m_iPatchTerrainVertexCount, 0, wPrimitiveCount);
+#ifdef __ANDROID__
+			if (__MobileSnowIsActive())
+				__MobileSnowDrawSplat(j, true, ePrimitiveType, wPrimitiveCount);
+			else
+#endif
+				STATEMANAGER.DrawIndexedPrimitive(ePrimitiveType, 0, m_iPatchTerrainVertexCount, 0, wPrimitiveCount);
 		}
 
 		std::vector<int>::iterator aIterator = std::find(m_RenderedTextureNumVector.begin(), m_RenderedTextureNumVector.end(), (int)j);
@@ -2130,7 +2145,12 @@ void CMapOutdoor::__HardwareTransformPatch_RenderPatchSplatOriginal(long patchnu
 			STATEMANAGER.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
 			STATEMANAGER.SetTexture(0, rTexture.pd3dTexture);
 			STATEMANAGER.SetTexture(1, rSplat.pd3dTexture);
-			STATEMANAGER.DrawIndexedPrimitive(ePrimitiveType, 0, m_iPatchTerrainVertexCount, 0, wPrimitiveCount);
+#ifdef __ANDROID__
+			if (__MobileSnowIsActive())
+				__MobileSnowDrawSplat(j, false, ePrimitiveType, wPrimitiveCount);
+			else
+#endif
+				STATEMANAGER.DrawIndexedPrimitive(ePrimitiveType, 0, m_iPatchTerrainVertexCount, 0, wPrimitiveCount);
 			STATEMANAGER.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
 #ifdef ENABLE_OPENGL
 			STATEMANAGER.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
@@ -2142,7 +2162,12 @@ void CMapOutdoor::__HardwareTransformPatch_RenderPatchSplatOriginal(long patchnu
 		{
 			STATEMANAGER.SetTexture(0, rTexture.pd3dTexture);
 			STATEMANAGER.SetTexture(1, rSplat.pd3dTexture);
-			STATEMANAGER.DrawIndexedPrimitive(ePrimitiveType, 0, m_iPatchTerrainVertexCount, 0, wPrimitiveCount);
+#ifdef __ANDROID__
+			if (__MobileSnowIsActive())
+				__MobileSnowDrawSplat(j, false, ePrimitiveType, wPrimitiveCount);
+			else
+#endif
+				STATEMANAGER.DrawIndexedPrimitive(ePrimitiveType, 0, m_iPatchTerrainVertexCount, 0, wPrimitiveCount);
 		}
 
 		std::vector<int>::iterator aIterator = std::find(m_RenderedTextureNumVector.begin(), m_RenderedTextureNumVector.end(), (int)j);
@@ -2217,4 +2242,61 @@ void CMapOutdoor::__HardwareTransformPatch_RenderPatchSplatOriginal(long patchnu
 
 	m_iRenderedSplatNumSqSum += iCurRenderedSplatNum * iCurRenderedSplatNum;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+#ifdef __ANDROID__
+// Mobile snow cover: draws one terrain splat with its snow texture mixed in, in patches (see
+// MapOutdoor.h). The splat's textures and states are already set by the caller; only texture
+// stage 2 is used here for the snow texture (the terrain shader on mobile does not read the
+// detail texture the caller put there). One draw call, like a splat without snow.
+void CMapOutdoor::__MobileSnowDrawSplat(DWORD dwTexIndex, bool bShaderTerrain, D3DPRIMITIVETYPE ePrimitiveType, WORD wPrimitiveCount)
+{
+	LPDIRECT3DTEXTURE8 pSnowTexture = m_kMobileSnowSet.GetSnowD3DTexture(dwTexIndex);
+	const TTerrainTexture * c_pkSnow = m_kMobileSnowSet.GetSnowTexture(dwTexIndex);
+	const TTerrainTexture & c_rkNormal = m_TextureSet.GetTexture(dwTexIndex);
+
+	bool bSnow = false;
+	if (pSnowTexture && c_pkSnow && m_fMobileSnowDrawCover > 0.002f && c_rkNormal.UScale > 0.001f && c_rkNormal.VScale > 0.001f)
+	{
+		// the ground texture coordinate -> the snow texture's own tiling
+		float fUVDiv = 1.0f;
+		if (bShaderTerrain)
+		{
+			// the same rule the terrain shader parameters use for the ground texture on mobile
+			const Frustum & c_rkFrustum = Frustum::Instance();
+			if (!(c_rkFrustum.terrainDepthLevel == 0 || c_rkFrustum.graphicsLevel < 4))
+				fUVDiv = (c_pkSnow->stFilename.find("beach") != std::string::npos) ? 3.0f : (c_pkSnow->UScale / 5.0f);
+			if (!(fUVDiv > 0.05f))
+				fUVDiv = 1.0f;
+		}
+		bSnow = MobileGL_BeginTerrainSnow(bShaderTerrain, m_fMobileSnowDrawCover,
+			c_pkSnow->UScale / (c_rkNormal.UScale * fUVDiv), c_pkSnow->VScale / (c_rkNormal.VScale * fUVDiv), fUVDiv != 1.0f);
+	}
+
+	if (!bSnow)
+	{
+		MobileGL_ClearTerrainSnow();
+		STATEMANAGER.DrawIndexedPrimitive(ePrimitiveType, 0, m_iPatchTerrainVertexCount, 0, wPrimitiveCount);
+		return;
+	}
+
+	STATEMANAGER.SetTexture(2, pSnowTexture);
+	STATEMANAGER.DrawIndexedPrimitive(ePrimitiveType, 0, m_iPatchTerrainVertexCount, 0, wPrimitiveCount);
+	// nothing drawn after this splat gets snow by mistake (the light / shadow pass of the patch)
+	MobileGL_ClearTerrainSnow();
+	if (!bShaderTerrain)
+		STATEMANAGER.SetTexture(2, NULL);	// the shader path sets / clears stage 2 itself
+}
+
+void CMapOutdoor::__MobileSnowEndTerrain()
+{
+	MobileGL_EndTerrainSnow();
+
+	if (m_pMobileSnowWarmTexture)
+	{
+		// binding uploads the picture to the GPU now, one per frame, instead of all at the first snow frame
+		STATEMANAGER.SetTexture(2, m_pMobileSnowWarmTexture);
+		STATEMANAGER.SetTexture(2, NULL);
+		m_pMobileSnowWarmTexture = NULL;
+	}
+}
+#endif
+

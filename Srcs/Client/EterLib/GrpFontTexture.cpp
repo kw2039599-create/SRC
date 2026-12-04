@@ -216,10 +216,6 @@ CGraphicFontTexture::TCharacterInfomation* CGraphicFontTexture::GetCharacterInfo
 	}
 }
 
-#ifdef __ANDROID__
-extern "C" bool AndroidRenderCharGlyph(int fontSize, unsigned short ch, int* outW, int* outH, int* outAdv, uint32_t* outPixels64);
-#endif
-
 CGraphicFontTexture::TCharacterInfomation* CGraphicFontTexture::UpdateCharacterInfomation(TCharacterKey code)
 {
 	HDC hDC = m_dib.GetDCHandle();
@@ -235,13 +231,15 @@ CGraphicFontTexture::TCharacterInfomation* CGraphicFontTexture::UpdateCharacterI
 	LONG		lAdvance = 0;
 
 #ifdef __ANDROID__
-	uint32_t glyphPixels[64 * 64];
-	int gw = 0, gh = 0, gadv = 0;
-	if (!AndroidRenderCharGlyph(m_fontSize, (unsigned short)keyValue, &gw, &gh, &gadv, glyphPixels))
+	// Mobile: metrics follow the GDI rules of the PC build (see MobileRenderGlyph),
+	// pixels are rasterised at device resolution. size = atlas footprint.
+	SMobileGlyphResult glyph;
+	if (!MobileRenderGlyph(m_fontName, m_fontSize, m_bBold ? 1 : 0, m_bItalic ? 1 : 0, (unsigned short)keyValue, &glyph))
 		return NULL;
-	size.cx = gw;
-	size.cy = gh;
-	lAdvance = gadv;
+	size.cx = glyph.bmpWidth;
+	size.cy = glyph.bmpHeight;
+	lAdvance = glyph.advance;
+	(void)stABC;
 #else
 	if (!GetTextExtentPoint32W(hDC, &keyValue, 1, &size) || !GetCharABCWidthsFloatW(hDC, keyValue, keyValue, &stABC))
 		return NULL;
@@ -287,10 +285,11 @@ CGraphicFontTexture::TCharacterInfomation* CGraphicFontTexture::UpdateCharacterI
 	DWORD* pdwDIBRow = pdwDIBData + nDIBWidth * m_y + m_x;
 	for (int nChrY = 0; nChrY < nChrHeight; ++nChrY, pdwDIBRow += nDIBWidth)
 	{
+		const unsigned char* pAlphaRow = glyph.alpha + nChrY * glyph.alphaStride;
 		for (int nChrX = 0; nChrX < nChrWidth; ++nChrX)
 		{
-			uint32_t px = glyphPixels[nChrY * 64 + nChrX];
-			uint32_t alpha4 = ((px >> 24) & 0xFF) >> 4;
+			// 8-bit coverage -> A4R4G4B4 white (rounded, not truncated)
+			const DWORD alpha4 = ((DWORD)pAlphaRow[nChrX] * 15 + 127) / 255;
 			pdwDIBRow[nChrX] = (alpha4 > 0) ? ((alpha4 << 12) | 0x0FFF) : 0;
 		}
 	}
@@ -323,12 +322,23 @@ CGraphicFontTexture::TCharacterInfomation* CGraphicFontTexture::UpdateCharacterI
 	TCharacterInfomation& rNewCharInfo = m_charInfoMap[code];
 
 	rNewCharInfo.index = m_pFontTextureVector.size() - 1;
+#ifdef __ANDROID__
+	// Quad size in UI pixels = PC cell size; UVs span cell * rasterScale atlas pixels,
+	// so one atlas pixel lands on one device pixel.
+	rNewCharInfo.width = glyph.cellWidth;
+	rNewCharInfo.height = glyph.cellHeight;
+	rNewCharInfo.left = float(m_x) * rhwidth;
+	rNewCharInfo.top = float(m_y) * rhheight;
+	rNewCharInfo.right = (float(m_x) + float(glyph.cellWidth) * glyph.rasterScale) * rhwidth;
+	rNewCharInfo.bottom = (float(m_y) + float(glyph.cellHeight) * glyph.rasterScale) * rhheight;
+#else
 	rNewCharInfo.width = size.cx;
 	rNewCharInfo.height = size.cy;
 	rNewCharInfo.left = float(m_x) * rhwidth;
 	rNewCharInfo.top = float(m_y) * rhheight;
 	rNewCharInfo.right = float(m_x+size.cx) * rhwidth;
 	rNewCharInfo.bottom = float(m_y+size.cy) * rhheight;
+#endif
 	rNewCharInfo.advance = (float) lAdvance;
 
 	static constexpr auto CHAR_SPACING = 2;
@@ -355,4 +365,4 @@ void CGraphicFontTexture::SelectTexture(DWORD dwTexture)
 	assert(CheckTextureIndex(dwTexture));
 	m_lpd3dTexture = m_pFontTextureVector[dwTexture]->GetD3DTexture();
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

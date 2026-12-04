@@ -197,6 +197,13 @@ PyObject * textTailEnablePKTitle(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildNone();
 }
 
+// World Online language layer (uilanguage.py): the player picked another language
+PyObject * textTailRefreshLanguage(PyObject * poSelf, PyObject * poArgs)
+{
+	CPythonTextTail::Instance().RefreshLanguage();
+	return Py_BuildNone();
+}
+
 void initTextTail()
 {
 	static PyMethodDef s_methods[] =
@@ -221,6 +228,7 @@ void initTextTail()
 		{ "SelectItemName",				textTailSelectItemName,				METH_VARARGS },
 
 		{ "EnablePKTitle",				textTailEnablePKTitle,				METH_VARARGS },
+		{ "RefreshLanguage",			textTailRefreshLanguage,			METH_VARARGS },
 
 		// For Test
 		{ "RegisterCharacterTextTail",	textTailRegisterCharacterTextTail,	METH_VARARGS },
@@ -231,6 +239,10 @@ void initTextTail()
 		{ NULL, NULL, NULL },
 	};
 
-	Py_InitModule("textTail", s_methods);
+	PyObject * poModule = Py_InitModule("textTail", s_methods);
+
+	// World Online language layer: the longest value of a quest script tag this client reads
+	// (EterLib/parser.cpp). uilanguage.py shortens a longer translated answer instead of losing the tag.
+	PyModule_AddIntConstant(poModule, "QUEST_ARGUMENT_LIMIT", 255);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

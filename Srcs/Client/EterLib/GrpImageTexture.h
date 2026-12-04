@@ -36,4 +36,4 @@ class CGraphicImageTexture : public CGraphicTexture
 
 		std::string m_stFileName;
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

@@ -59,4 +59,14 @@ private:
 	float						m_fAccumTime;
 };
 
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+// The instances of one tree type, as the render loops walk them.
+// Mobile: a view on the instance array (no list copy per loop, see SpeedTreeWrapper.h). PC: unchanged.
+#ifdef __ANDROID__
+typedef CSpeedTreeWrapper::CMobileInstanceView TSpeedTreeInstanceList;
+#define SPEEDTREE_GET_INSTANCES(pMainTree, uiCount) ((pMainTree)->MobileGetInstances(uiCount))
+#else
+typedef std::list<CSpeedTreeForest::SpeedTreeWrapperWeakPtr> TSpeedTreeInstanceList;
+#define SPEEDTREE_GET_INSTANCES(pMainTree, uiCount) ((pMainTree)->GetInstances(uiCount))
+#endif
+
+

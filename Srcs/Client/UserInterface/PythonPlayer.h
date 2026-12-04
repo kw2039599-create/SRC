@@ -875,4 +875,4 @@ extern const float c_fRotatingStepTime;
 extern const float c_fComboDistance;
 extern const float c_fPickupDistance;
 extern const float c_fClickDistance;
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

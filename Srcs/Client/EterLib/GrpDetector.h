@@ -163,4 +163,4 @@ class D3D_CDisplayModeAutoDetector
 		D3D_CAdapterInfo	m_akD3DAdapterInfo[D3DADAPTERINFO_NUM];
 		UINT				m_uD3DAdapterInfoCount;
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

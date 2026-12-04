@@ -21,6 +21,26 @@
 
 #include "../eterPythonLib/PythonWindowManager.h"
 
+#ifdef __ANDROID__
+// Mobile: zoom of the normal atlas (1 = its own size). The hold-to-view map on the minimap sets it and
+// puts it back to 1 when the finger is lifted, so the atlas window itself is never affected.
+static float s_fMobileAtlasZoom = 1.0f;
+
+extern "C" void MobileAtlas_SetZoom(float fZoom)
+{
+	if (!(fZoom > 0.25f))
+		fZoom = 0.25f;
+	if (fZoom > 8.0f)
+		fZoom = 8.0f;
+	s_fMobileAtlasZoom = fZoom;
+}
+
+extern "C" float MobileAtlas_GetZoom()
+{
+	return s_fMobileAtlasZoom;
+}
+#endif
+
 void CPythonMiniMap::AddObserver(DWORD dwVID, float fSrcX, float fSrcY)
 {
 	std::map<DWORD, SObserver>::iterator f=m_kMap_dwVID_kObserver.find(dwVID);
@@ -679,7 +699,7 @@ typedef struct _MINIMAPVERTEX
 
 bool CPythonMiniMap::Create()
 {
-	const std::string strImageRoot = YMIR_STR("D:/y2wk work/ui/");
+	const std::string strImageRoot = YMIR_STR("D:/world online/ui/");
 	#ifdef ENABLE_OPENGL
 	const std::string strImageFilter = "mark/m_minimap_mask.tga";
 #else
@@ -729,11 +749,11 @@ bool CPythonMiniMap::Create()
 		m_TargetMarkGraphicImageInstances[k].SetRenderingMode(CGraphicExpandedImageInstance::RENDERING_MODE_SCREEN);
 	}
 
-	m_GuildAreaFlagImageInstance.SetImagePointer((CGraphicSubImage *) CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/y2wk work/ui/minimap/GuildArea01.sub")));
+	m_GuildAreaFlagImageInstance.SetImagePointer((CGraphicSubImage *) CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/world online/ui/minimap/GuildArea01.sub")));
 #if defined(ENABLE_NPC_LOCATION_HELPER)
 	for (int iMyPos = 0; iMyPos < ATLAS_HELPER_MY_POSITION_IMAGE_COUNT; ++iMyPos)
 	{
-		sprintf(buf, YMIR_STR("d:/y2wk work/ui/game/npc_location_helper/my_position_%02d.sub"), iMyPos + 1);
+		sprintf(buf, YMIR_STR("d:/world online/ui/game/npc_location_helper/my_position_%02d.sub"), iMyPos + 1);
 		m_AtlasHelperMyPositionMarks[iMyPos].SetImagePointer(
 			(CGraphicSubImage*)CResourceManager::Instance().GetResourcePointer(buf));
 		m_AtlasHelperMyPositionMarks[iMyPos].SetRenderingMode(CGraphicExpandedImageInstance::RENDERING_MODE_SCREEN);
@@ -1074,7 +1094,7 @@ void BuildAtlasSubFileName(char* atlasFileName, size_t cbAtlasFileName, const ch
 
 	if (bNpcHelperResize)
 	{
-		snprintf(atlasFileName, cbAtlasFileName, YMIR_STR("d:/y2wk work/ui/atlas_resize/%s/atlas.sub"), pszMapName);
+		snprintf(atlasFileName, cbAtlasFileName, YMIR_STR("d:/world online/ui/atlas_resize/%s/atlas.sub"), pszMapName);
 		if (CEterPackManager::Instance().isExist(atlasFileName))
 			return;
 	}
@@ -1083,7 +1103,7 @@ void BuildAtlasSubFileName(char* atlasFileName, size_t cbAtlasFileName, const ch
 	if (CEterPackManager::Instance().isExist(atlasFileName))
 		return;
 
-	snprintf(atlasFileName, cbAtlasFileName, YMIR_STR("d:/y2wk work/ui/atlas/%s/atlas.sub"), pszMapName);
+	snprintf(atlasFileName, cbAtlasFileName, YMIR_STR("d:/world online/ui/atlas/%s/atlas.sub"), pszMapName);
 }
 }
 #endif
@@ -1095,7 +1115,7 @@ bool CPythonMiniMap::LoadAtlas()
 		return false;
 
 	CMapOutdoor& rkMap=rkBG.GetMapOutdoorRef();
-	const char* playerMarkFileName = YMIR_STR("d:/y2wk work/ui/minimap/playermark.sub");
+	const char* playerMarkFileName = YMIR_STR("d:/world online/ui/minimap/playermark.sub");
 	char atlasFileName[1024+1];
 
 #if defined(ENABLE_NPC_LOCATION_HELPER)
@@ -1104,7 +1124,7 @@ bool CPythonMiniMap::LoadAtlas()
 	snprintf(atlasFileName, sizeof(atlasFileName), "%s/atlas.sub", rkMap.GetName().c_str());
 	if (!CEterPackManager::Instance().isExist(atlasFileName))
 	{
-		snprintf(atlasFileName, sizeof(atlasFileName), YMIR_STR("d:/y2wk work/ui/atlas/%s/atlas.sub"), rkMap.GetName().c_str());
+		snprintf(atlasFileName, sizeof(atlasFileName), YMIR_STR("d:/world online/ui/atlas/%s/atlas.sub"), rkMap.GetName().c_str());
 	}
 #endif
 
@@ -1152,7 +1172,7 @@ bool CPythonMiniMap::LoadAtlasForMapName(const char* pszMapName)
 	if (!pszMapName || '\0' == pszMapName[0])
 		return false;
 
-	const char* playerMarkFileName = YMIR_STR("d:/y2wk work/ui/minimap/playermark.sub");
+	const char* playerMarkFileName = YMIR_STR("d:/world online/ui/minimap/playermark.sub");
 
 	char atlasFileName[1024 + 1];
 	BuildAtlasSubFileName(atlasFileName, sizeof(atlasFileName), pszMapName, m_bAtlasNpcHelperView);
@@ -1313,10 +1333,26 @@ void CPythonMiniMap::RenderAtlas(float fScreenX, float fScreenY)
 	}
 #endif
 
+#ifdef __ANDROID__
+	// Hold-to-view map: the picture and every mark on it are drawn through one matrix, so scaling the
+	// matrix enlarges all of them together and keeps the marks on their places.
+	const float fMobileAtlasZoom = s_fMobileAtlasZoom;
+	D3DXMATRIX matMobileAtlas = m_matWorldAtlas;
+	matMobileAtlas._11 = fMobileAtlasZoom;
+	matMobileAtlas._22 = fMobileAtlasZoom;
+	STATEMANAGER.SetTransform(D3DTS_WORLD, &matMobileAtlas);
+#else
 	STATEMANAGER.SetTransform(D3DTS_WORLD, &m_matWorldAtlas);
+#endif
 #ifdef DIRECTX9
+#ifdef __ANDROID__
+	// Enlarged: smooth the picture instead of showing big square pixels.
+	STATEMANAGER.SaveSamplerState(0, D3DSAMP_MINFILTER, (fMobileAtlasZoom != 1.0f) ? D3DTEXF_LINEAR : D3DTEXF_POINT);
+	STATEMANAGER.SaveSamplerState(0, D3DSAMP_MAGFILTER, (fMobileAtlasZoom != 1.0f) ? D3DTEXF_LINEAR : D3DTEXF_POINT);
+#else
 	STATEMANAGER.SaveSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_POINT);
 	STATEMANAGER.SaveSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
+#endif
 #else
 	STATEMANAGER.RestoreTextureStageState(0, D3DTSS_MINFILTER);
 	STATEMANAGER.RestoreTextureStageState(0, D3DTSS_MAGFILTER);
@@ -1437,8 +1473,13 @@ void CPythonMiniMap::RenderAtlas(float fScreenX, float fScreenY)
 		{
 			TGuildAreaInfo & rInfo = *itor;
 
+#ifdef __ANDROID__
+			m_GuildAreaFlagImageInstance.SetPosition(fScreenX+(rInfo.fsxRender+rInfo.fexRender)/2.0f*fMobileAtlasZoom - m_GuildAreaFlagImageInstance.GetWidth()/2,
+													 fScreenY+(rInfo.fsyRender+rInfo.feyRender)/2.0f*fMobileAtlasZoom - m_GuildAreaFlagImageInstance.GetHeight()/2);
+#else
 			m_GuildAreaFlagImageInstance.SetPosition(fScreenX+(rInfo.fsxRender+rInfo.fexRender)/2.0f - m_GuildAreaFlagImageInstance.GetWidth()/2,
 													 fScreenY+(rInfo.fsyRender+rInfo.feyRender)/2.0f - m_GuildAreaFlagImageInstance.GetHeight()/2);
+#endif
 			m_GuildAreaFlagImageInstance.Render();
 
 //			CScreen::RenderBar2d(fScreenX+rInfo.fsxRender,
@@ -2042,6 +2083,49 @@ void CPythonMiniMap::ShowAtlas()
 	m_bShowAtlas=true;
 }
 
+#ifdef __ANDROID__
+// A point of the normal atlas as it is drawn now (window position and mobile zoom included) -> map position.
+bool CPythonMiniMap::MobileAtlasScreenToMap(float fScreenX, float fScreenY, float* pfMapX, float* pfMapY) const
+{
+	if (!pfMapX || !pfMapY || !m_bAtlas)
+		return false;
+#if defined(ENABLE_NPC_LOCATION_HELPER)
+	if (m_bAtlasNpcHelperView)
+		return false;
+#endif
+	if (m_fAtlasMaxX <= 0.0f || m_fAtlasMaxY <= 0.0f || m_fAtlasImageSizeX <= 0.0f || m_fAtlasImageSizeY <= 0.0f)
+		return false;
+
+	const float fImgX = (fScreenX - m_fAtlasScreenX) / s_fMobileAtlasZoom;
+	const float fImgY = (fScreenY - m_fAtlasScreenY) / s_fMobileAtlasZoom;
+	if (fImgX < 0.0f || fImgY < 0.0f || fImgX > m_fAtlasImageSizeX || fImgY > m_fAtlasImageSizeY)
+		return false;
+
+	*pfMapX = fImgX * (m_fAtlasMaxX / m_fAtlasImageSizeX);
+	*pfMapY = fImgY * (m_fAtlasMaxY / m_fAtlasImageSizeY);
+	return true;
+}
+
+// Position on the current map -> where it is on the normal atlas as it is drawn now.
+bool CPythonMiniMap::MobileAtlasMapToScreen(float fMapX, float fMapY, float* pfScreenX, float* pfScreenY) const
+{
+	if (!pfScreenX || !pfScreenY || !m_bAtlas)
+		return false;
+#if defined(ENABLE_NPC_LOCATION_HELPER)
+	if (m_bAtlasNpcHelperView)
+		return false;
+#endif
+	if (m_fAtlasMaxX <= 0.0f || m_fAtlasMaxY <= 0.0f || m_fAtlasImageSizeX <= 0.0f || m_fAtlasImageSizeY <= 0.0f)
+		return false;
+	if (fMapX < 0.0f || fMapY < 0.0f || fMapX > m_fAtlasMaxX || fMapY > m_fAtlasMaxY)
+		return false;
+
+	*pfScreenX = m_fAtlasScreenX + fMapX / m_fAtlasMaxX * m_fAtlasImageSizeX * s_fMobileAtlasZoom;
+	*pfScreenY = m_fAtlasScreenY + fMapY / m_fAtlasMaxY * m_fAtlasImageSizeY * s_fMobileAtlasZoom;
+	return true;
+}
+#endif
+
 void CPythonMiniMap::HideAtlas()
 {
 	m_bShowAtlas=false;
@@ -2219,7 +2303,7 @@ namespace
 		return iBest;
 	}
 
-	const char* c_szNPCLocationDirectionEffect = YMIR_STR("d:/y2wk work/effect/etc/npc_location/npc_location_direction.mse");
+	const char* c_szNPCLocationDirectionEffect = YMIR_STR("d:/world online/effect/etc/npc_location/npc_location_direction.mse");
 	const float c_fNPCLocationDirectionArriveRadius = 300.0f;
 	const DWORD c_dwNPCLocationDirectionGraceMS = 400;
 
@@ -3209,4 +3293,4 @@ extern "C" bool MobileTutorial_GetQuestTargetWorldPos(DWORD dwTargetNPCVnum, flo
 {
 	return CMiniMapTutorialAccessor::GetTargetOrNPCWorldPos(dwTargetNPCVnum, outX, outY, outVID);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

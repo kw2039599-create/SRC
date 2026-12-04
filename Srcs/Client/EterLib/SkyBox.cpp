@@ -220,6 +220,16 @@ CSkyBox::CSkyBox()
 {
 	m_ucVirticalGradientLevelUpper = 0;
 	m_ucVirticalGradientLevelLower = 0;
+#ifdef __ANDROID__
+	m_bMobileLayers = false;
+	m_fMobileCloudAlpha = 1.0f;
+	for (int i = 0; i < MOBILE_SKY_LAYER_NUM; ++i)
+	{
+		for (int j = 0; j < 6; ++j)
+			m_akMobileLayer[i].apkImage[j] = NULL;
+		__MobileResetLayer(m_akMobileLayer[i]);
+	}
+#endif
 }
 
 CSkyBox::~CSkyBox()
@@ -230,6 +240,9 @@ CSkyBox::~CSkyBox()
 void CSkyBox::Destroy()
 {
 	Unload();
+#ifdef __ANDROID__
+	MobileEnableLayers(false);
+#endif
 }
 
 void CSkyBox::SetSkyBoxScale(const D3DXVECTOR3 & c_rv3Scale)
@@ -804,6 +817,44 @@ void CSkyBox::Update()
 
 void CSkyBox::Render()
 {
+#ifdef __ANDROID__
+	if (m_bMobileLayers)
+	{
+		// Mobile day / weather cycle: an untextured (gradient) layer is always the opaque base,
+		// otherwise layer 0. The other layer is blended over it with its own weight.
+		const SMobileSkyLayer & rkL0 = m_akMobileLayer[0];
+		const SMobileSkyLayer & rkL1 = m_akMobileLayer[1];
+		const bool bUse0 = rkL0.bUsed && MobileIsLayerReady(0);
+		const bool bUse1 = rkL1.bUsed && MobileIsLayerReady(1);
+
+		const SMobileSkyLayer * pkBase = NULL;
+		const SMobileSkyLayer * pkOver = NULL;
+		if (bUse0 && bUse1)
+		{
+			if (!rkL1.bTextureMode && rkL0.bTextureMode)
+			{
+				pkBase = &rkL1;
+				pkOver = &rkL0;
+			}
+			else
+			{
+				pkBase = &rkL0;
+				pkOver = &rkL1;
+			}
+		}
+		else if (bUse0)
+			pkBase = &rkL0;
+		else if (bUse1)
+			pkBase = &rkL1;
+
+		if (pkBase)
+			__MobileRenderLayer(*pkBase, false);
+		if (pkOver && pkOver->fAlpha > 0.004f)
+			__MobileRenderLayer(*pkOver, true);
+		return;
+	}
+#endif
+
 	STATEMANAGER.SaveRenderState(D3DRS_ZENABLE,	TRUE);
 	STATEMANAGER.SaveRenderState(D3DRS_ZWRITEENABLE, FALSE);
 	STATEMANAGER.SaveRenderState(D3DRS_LIGHTING, FALSE);
@@ -886,6 +937,13 @@ void CSkyBox::RenderCloud()
 	if (!pCloudGraphicImageInstance)
 		return;
 
+#ifdef __ANDROID__
+	// mobile day / weather cycle: the clouds of the map's own sky fade with that sky
+	const bool bMobileCloudFade = m_bMobileLayers && m_fMobileCloudAlpha < 0.995f;
+	if (m_bMobileLayers && m_fMobileCloudAlpha < 0.01f)
+		return;
+#endif
+
 	STATEMANAGER.SaveRenderState(D3DRS_ZENABLE,	TRUE);
 	STATEMANAGER.SaveRenderState(D3DRS_ZWRITEENABLE, FALSE);
 	STATEMANAGER.SaveRenderState(D3DRS_LIGHTING, FALSE);
@@ -924,7 +982,31 @@ void CSkyBox::RenderCloud()
 	STATEMANAGER.SetTransform(D3DTS_WORLD, &m_matWorldCloud);
 	STATEMANAGER.SaveTransform(D3DTS_PROJECTION, &matProjCloud);
 	STATEMANAGER.SetTexture(0, pCloudGraphicImageInstance->GetTexturePointer()->GetD3DTexture());
+#ifdef __ANDROID__
+	if (bMobileCloudFade)
+	{
+		// scale the cloud colour (blend is ONE / INVSRCCOLOR, so darker = more transparent)
+		const DWORD dwFade = (DWORD)(m_fMobileCloudAlpha * 255.0f + 0.5f) & 0xFF;
+		STATEMANAGER.SaveRenderState(D3DRS_TEXTUREFACTOR, 0xFF000000 | (dwFade << 16) | (dwFade << 8) | dwFade);
+		STATEMANAGER.SaveTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE);
+		STATEMANAGER.SaveTextureStageState(1, D3DTSS_COLORARG1, D3DTA_CURRENT);
+		STATEMANAGER.SaveTextureStageState(1, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+		STATEMANAGER.SaveTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+		STATEMANAGER.SaveTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_CURRENT);
+	}
+#endif
 	m_FaceCloud.Render();
+#ifdef __ANDROID__
+	if (bMobileCloudFade)
+	{
+		STATEMANAGER.RestoreTextureStageState(1, D3DTSS_ALPHAARG1);
+		STATEMANAGER.RestoreTextureStageState(1, D3DTSS_ALPHAOP);
+		STATEMANAGER.RestoreTextureStageState(1, D3DTSS_COLORARG2);
+		STATEMANAGER.RestoreTextureStageState(1, D3DTSS_COLORARG1);
+		STATEMANAGER.RestoreTextureStageState(1, D3DTSS_COLOROP);
+		STATEMANAGER.RestoreRenderState(D3DRS_TEXTUREFACTOR);
+	}
+#endif
 	STATEMANAGER.RestoreTransform(D3DTS_PROJECTION);
 
 	STATEMANAGER.RestoreTransform(D3DTS_TEXTURE0);
@@ -938,4 +1020,307 @@ void CSkyBox::RenderCloud()
 	STATEMANAGER.RestoreRenderState(D3DRS_SRCBLEND);
 	STATEMANAGER.RestoreRenderState(D3DRS_DESTBLEND);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+#ifdef __ANDROID__
+//////////////////////////////////////////////////////////////////////////
+// Mobile day / weather cycle - sky layers
+//////////////////////////////////////////////////////////////////////////
+
+namespace
+{
+	// The 6 faces in triangle-strip order, same corners and UVs as the texture mode of Refresh().
+	struct SMobileSkyCorner { float x, y, z, u, v; };
+	const SMobileSkyCorner c_aakMobileSkyFace[6][4] =
+	{
+		{ { 1.0f, -1.0f, -1.0f, 0.0f, 1.0f }, { -1.0f, -1.0f, -1.0f, 1.0f, 1.0f }, { 1.0f, -1.0f, 1.0f, 0.0f, 0.0f }, { -1.0f, -1.0f, 1.0f, 1.0f, 0.0f } },	// front
+		{ { -1.0f, 1.0f, -1.0f, 0.0f, 1.0f }, { 1.0f, 1.0f, -1.0f, 1.0f, 1.0f }, { -1.0f, 1.0f, 1.0f, 0.0f, 0.0f }, { 1.0f, 1.0f, 1.0f, 1.0f, 0.0f } },		// back
+		{ { 1.0f, 1.0f, -1.0f, 0.0f, 1.0f }, { 1.0f, -1.0f, -1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 0.0f, 0.0f }, { 1.0f, -1.0f, 1.0f, 1.0f, 0.0f } },		// left
+		{ { -1.0f, -1.0f, -1.0f, 0.0f, 1.0f }, { -1.0f, 1.0f, -1.0f, 1.0f, 1.0f }, { -1.0f, -1.0f, 1.0f, 0.0f, 0.0f }, { -1.0f, 1.0f, 1.0f, 1.0f, 0.0f } },	// right
+		{ { 1.0f, -1.0f, 1.0f, 0.0f, 1.0f }, { -1.0f, -1.0f, 1.0f, 1.0f, 1.0f }, { 1.0f, 1.0f, 1.0f, 0.0f, 0.0f }, { -1.0f, 1.0f, 1.0f, 1.0f, 0.0f } },		// top
+		{ { 1.0f, 1.0f, -1.0f, 0.0f, 1.0f }, { -1.0f, 1.0f, -1.0f, 1.0f, 1.0f }, { 1.0f, -1.0f, -1.0f, 0.0f, 0.0f }, { -1.0f, -1.0f, -1.0f, 1.0f, 0.0f } },	// bottom
+	};
+
+	inline DWORD MobileSkyColorToDWORD(const TColor & c, float fAlpha)
+	{
+		const float r = c.r < 0.0f ? 0.0f : (c.r > 1.0f ? 1.0f : c.r);
+		const float g = c.g < 0.0f ? 0.0f : (c.g > 1.0f ? 1.0f : c.g);
+		const float b = c.b < 0.0f ? 0.0f : (c.b > 1.0f ? 1.0f : c.b);
+		const float a = fAlpha < 0.0f ? 0.0f : (fAlpha > 1.0f ? 1.0f : fAlpha);
+		return ((DWORD)(a * 255.0f + 0.5f) << 24) | ((DWORD)(r * 255.0f + 0.5f) << 16) | ((DWORD)(g * 255.0f + 0.5f) << 8) | (DWORD)(b * 255.0f + 0.5f);
+	}
+
+	inline void MobileSkySetVertex(TPDTVertex & rkVertex, float x, float y, float z, float u, float v, DWORD dwColor)
+	{
+		rkVertex.position = D3DXVECTOR3(x, y, z);
+		rkVertex.diffuse = dwColor;
+		rkVertex.texCoord = D3DXVECTOR2(u, v);
+	}
+}
+
+void CSkyBox::__MobileResetLayer(SMobileSkyLayer & rkLayer)
+{
+	for (int i = 0; i < 6; ++i)
+	{
+		if (rkLayer.apkImage[i])
+			DeleteTexture(rkLayer.apkImage[i]);
+		rkLayer.apkImage[i] = NULL;
+		rkLayer.astrFace[i].clear();
+	}
+	rkLayer.bUsed = false;
+	rkLayer.bTextureMode = true;
+	rkLayer.kZenith = TColor(0.3f, 0.4f, 0.6f, 1.0f);
+	rkLayer.kHorizon = TColor(0.6f, 0.7f, 0.8f, 1.0f);
+	rkLayer.kGround = TColor(0.3f, 0.3f, 0.3f, 1.0f);
+	rkLayer.fAlpha = 0.0f;
+	rkLayer.fYaw = 0.0f;
+	rkLayer.kTint = TColor(1.0f, 1.0f, 1.0f, 1.0f);
+}
+
+void CSkyBox::MobileEnableLayers(bool bEnable)
+{
+	if (!bEnable)
+	{
+		for (int i = 0; i < MOBILE_SKY_LAYER_NUM; ++i)
+			__MobileResetLayer(m_akMobileLayer[i]);
+		m_fMobileCloudAlpha = 1.0f;
+	}
+	m_bMobileLayers = bEnable;
+}
+
+void CSkyBox::MobileSetLayer(int iLayer, const std::string * c_pastrFaces, bool bTextureMode,
+	const TColor & c_rkZenith, const TColor & c_rkHorizon, const TColor & c_rkGround)
+{
+	if (iLayer < 0 || iLayer >= MOBILE_SKY_LAYER_NUM)
+		return;
+
+	SMobileSkyLayer & rkLayer = m_akMobileLayer[iLayer];
+	__MobileResetLayer(rkLayer);
+
+	rkLayer.bUsed = true;
+	rkLayer.bTextureMode = bTextureMode;
+	rkLayer.kZenith = c_rkZenith;
+	rkLayer.kHorizon = c_rkHorizon;
+	rkLayer.kGround = c_rkGround;
+
+	if (bTextureMode && c_pastrFaces)
+	{
+		for (int i = 0; i < 6; ++i)
+			rkLayer.astrFace[i] = c_pastrFaces[i];
+	}
+}
+
+void CSkyBox::MobileClearLayer(int iLayer)
+{
+	if (iLayer < 0 || iLayer >= MOBILE_SKY_LAYER_NUM)
+		return;
+	__MobileResetLayer(m_akMobileLayer[iLayer]);
+}
+
+bool CSkyBox::MobileIsLayerReady(int iLayer) const
+{
+	if (iLayer < 0 || iLayer >= MOBILE_SKY_LAYER_NUM)
+		return false;
+
+	const SMobileSkyLayer & rkLayer = m_akMobileLayer[iLayer];
+	if (!rkLayer.bUsed)
+		return false;
+	if (!rkLayer.bTextureMode)
+		return true;
+
+	for (int i = 0; i < 6; ++i)
+	{
+		if (!rkLayer.astrFace[i].empty() && !rkLayer.apkImage[i])
+			return false;
+	}
+	return true;
+}
+
+bool CSkyBox::MobileLoadStep()
+{
+	for (int iLayer = 0; iLayer < MOBILE_SKY_LAYER_NUM; ++iLayer)
+	{
+		SMobileSkyLayer & rkLayer = m_akMobileLayer[iLayer];
+		if (!rkLayer.bUsed || !rkLayer.bTextureMode)
+			continue;
+
+		for (int i = 0; i < 6; ++i)
+		{
+			if (rkLayer.astrFace[i].empty() || rkLayer.apkImage[i])
+				continue;
+
+			CResource * pkResource = CResourceManager::Instance().GetResourcePointer(rkLayer.astrFace[i].c_str());
+			if (pkResource && pkResource->IsType(CGraphicImage::Type()))
+			{
+				rkLayer.apkImage[i] = CGraphicImageInstance::New();
+				rkLayer.apkImage[i]->SetImagePointer(static_cast<CGraphicImage *>(pkResource));
+			}
+			else
+			{
+				// missing file: drop the face so the layer does not wait for it forever
+				TraceError("CSkyBox::MobileLoadStep: cannot load %s", rkLayer.astrFace[i].c_str());
+				rkLayer.astrFace[i].clear();
+			}
+			return false;	// at most one texture per call
+		}
+	}
+	return true;
+}
+
+void CSkyBox::MobileSetLayerView(int iLayer, float fAlpha, float fYawRadian, const TColor & c_rkTint)
+{
+	if (iLayer < 0 || iLayer >= MOBILE_SKY_LAYER_NUM)
+		return;
+
+	SMobileSkyLayer & rkLayer = m_akMobileLayer[iLayer];
+	rkLayer.fAlpha = fAlpha;
+	rkLayer.fYaw = fYawRadian;
+	rkLayer.kTint = c_rkTint;
+}
+
+void CSkyBox::MobileSwapLayers()
+{
+	SMobileSkyLayer & rkL0 = m_akMobileLayer[0];
+	SMobileSkyLayer & rkL1 = m_akMobileLayer[1];
+
+	__MobileResetLayer(rkL0);
+	rkL0 = rkL1;			// takes over the image instances
+	for (int i = 0; i < 6; ++i)
+		rkL1.apkImage[i] = NULL;
+	__MobileResetLayer(rkL1);
+}
+
+void CSkyBox::__MobileRenderLayer(const SMobileSkyLayer & c_rkLayer, bool bBlend)
+{
+	// world: scale -> turn around the vertical axis -> follow the camera
+	D3DXMATRIX matScale, matRot, matWorld;
+	D3DXMatrixScaling(&matScale, m_fScaleX * 4.0f, m_fScaleY * 4.0f, m_fScaleZ * 4.0f);
+	D3DXMatrixRotationZ(&matRot, c_rkLayer.fYaw);
+	D3DXMatrixMultiply(&matWorld, &matScale, &matRot);
+	matWorld._41 = m_v3Position.x;
+	matWorld._42 = m_v3Position.y;
+	matWorld._43 = m_v3Position.z;
+
+	const DWORD dwFactor = MobileSkyColorToDWORD(c_rkLayer.kTint, bBlend ? c_rkLayer.fAlpha : 1.0f);
+
+	STATEMANAGER.SaveRenderState(D3DRS_ZENABLE, TRUE);
+	STATEMANAGER.SaveRenderState(D3DRS_ZWRITEENABLE, FALSE);
+	STATEMANAGER.SaveRenderState(D3DRS_LIGHTING, FALSE);
+	STATEMANAGER.SaveRenderState(D3DRS_FOGENABLE, FALSE);
+	STATEMANAGER.SaveRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+	STATEMANAGER.SaveRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+	STATEMANAGER.SaveRenderState(D3DRS_ALPHABLENDENABLE, bBlend ? TRUE : FALSE);
+	STATEMANAGER.SaveRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+	STATEMANAGER.SaveRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+	STATEMANAGER.SaveRenderState(D3DRS_TEXTUREFACTOR, dwFactor);
+
+	STATEMANAGER.SaveTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+	STATEMANAGER.SaveTextureStageState(0, D3DTSS_COLORARG1, c_rkLayer.bTextureMode ? D3DTA_TEXTURE : D3DTA_DIFFUSE);
+	STATEMANAGER.SaveTextureStageState(0, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+	STATEMANAGER.SaveTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+	STATEMANAGER.SaveTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TFACTOR);
+	STATEMANAGER.SaveTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+	STATEMANAGER.SaveTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+#ifdef DIRECTX9
+	STATEMANAGER.SaveSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+	STATEMANAGER.SaveSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+#else
+	STATEMANAGER.SaveTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+	STATEMANAGER.SaveTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+#endif
+	STATEMANAGER.SetTexture(1, NULL);
+
+#ifdef DIRECTX9
+	STATEMANAGER.SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+#else
+	STATEMANAGER.SetVertexShader(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+#endif
+	STATEMANAGER.SetTransform(D3DTS_WORLD, &matWorld);
+
+	TPDTVertex akVertex[4];
+
+	if (c_rkLayer.bTextureMode)
+	{
+		for (int iFace = 0; iFace < 6; ++iFace)
+		{
+			CGraphicImageInstance * pkImage = c_rkLayer.apkImage[iFace];
+			if (!pkImage || pkImage->IsEmpty())
+				continue;
+
+			STATEMANAGER.SetTexture(0, pkImage->GetTextureReference().GetD3DTexture());
+			for (int i = 0; i < 4; ++i)
+			{
+				const SMobileSkyCorner & c = c_aakMobileSkyFace[iFace][i];
+				MobileSkySetVertex(akVertex[i], c.x, c.y, c.z, c.u, c.v, 0xFFFFFFFF);
+			}
+			if (CGraphicBase::SetPDTStream(akVertex, 4))
+				STATEMANAGER.DrawPrimitive(D3DPT_TRIANGLESTRIP, 0, 2);
+		}
+	}
+	else
+	{
+		// simple 3-colour gradient: zenith -> horizon -> ground
+		STATEMANAGER.SetTexture(0, NULL);
+		const DWORD dwZenith = MobileSkyColorToDWORD(c_rkLayer.kZenith, 1.0f);
+		const DWORD dwHorizon = MobileSkyColorToDWORD(c_rkLayer.kHorizon, 1.0f);
+		const DWORD dwGround = MobileSkyColorToDWORD(c_rkLayer.kGround, 1.0f);
+
+		for (int iFace = 0; iFace < 4; ++iFace)
+		{
+			const SMobileSkyCorner & a = c_aakMobileSkyFace[iFace][0];	// (P0, -1)
+			const SMobileSkyCorner & b = c_aakMobileSkyFace[iFace][1];	// (P1, -1)
+
+			MobileSkySetVertex(akVertex[0], a.x, a.y, 0.0f, 0.0f, 0.0f, dwHorizon);
+			MobileSkySetVertex(akVertex[1], b.x, b.y, 0.0f, 0.0f, 0.0f, dwHorizon);
+			MobileSkySetVertex(akVertex[2], a.x, a.y, 1.0f, 0.0f, 0.0f, dwZenith);
+			MobileSkySetVertex(akVertex[3], b.x, b.y, 1.0f, 0.0f, 0.0f, dwZenith);
+			if (CGraphicBase::SetPDTStream(akVertex, 4))
+				STATEMANAGER.DrawPrimitive(D3DPT_TRIANGLESTRIP, 0, 2);
+
+			MobileSkySetVertex(akVertex[0], a.x, a.y, -1.0f, 0.0f, 0.0f, dwGround);
+			MobileSkySetVertex(akVertex[1], b.x, b.y, -1.0f, 0.0f, 0.0f, dwGround);
+			MobileSkySetVertex(akVertex[2], a.x, a.y, 0.0f, 0.0f, 0.0f, dwHorizon);
+			MobileSkySetVertex(akVertex[3], b.x, b.y, 0.0f, 0.0f, 0.0f, dwHorizon);
+			if (CGraphicBase::SetPDTStream(akVertex, 4))
+				STATEMANAGER.DrawPrimitive(D3DPT_TRIANGLESTRIP, 0, 2);
+		}
+
+		for (int iFace = 4; iFace < 6; ++iFace)
+		{
+			const DWORD dwColor = (iFace == 4) ? dwZenith : dwGround;
+			for (int i = 0; i < 4; ++i)
+			{
+				const SMobileSkyCorner & c = c_aakMobileSkyFace[iFace][i];
+				MobileSkySetVertex(akVertex[i], c.x, c.y, c.z, 0.0f, 0.0f, dwColor);
+			}
+			if (CGraphicBase::SetPDTStream(akVertex, 4))
+				STATEMANAGER.DrawPrimitive(D3DPT_TRIANGLESTRIP, 0, 2);
+		}
+	}
+
+#ifdef DIRECTX9
+	STATEMANAGER.RestoreSamplerState(0, D3DSAMP_ADDRESSV);
+	STATEMANAGER.RestoreSamplerState(0, D3DSAMP_ADDRESSU);
+#else
+	STATEMANAGER.RestoreTextureStageState(0, D3DTSS_ADDRESSV);
+	STATEMANAGER.RestoreTextureStageState(0, D3DTSS_ADDRESSU);
+#endif
+	STATEMANAGER.RestoreTextureStageState(1, D3DTSS_ALPHAOP);
+	STATEMANAGER.RestoreTextureStageState(1, D3DTSS_COLOROP);
+	STATEMANAGER.RestoreTextureStageState(0, D3DTSS_ALPHAARG1);
+	STATEMANAGER.RestoreTextureStageState(0, D3DTSS_ALPHAOP);
+	STATEMANAGER.RestoreTextureStageState(0, D3DTSS_COLORARG2);
+	STATEMANAGER.RestoreTextureStageState(0, D3DTSS_COLORARG1);
+	STATEMANAGER.RestoreTextureStageState(0, D3DTSS_COLOROP);
+
+	STATEMANAGER.RestoreRenderState(D3DRS_TEXTUREFACTOR);
+	STATEMANAGER.RestoreRenderState(D3DRS_DESTBLEND);
+	STATEMANAGER.RestoreRenderState(D3DRS_SRCBLEND);
+	STATEMANAGER.RestoreRenderState(D3DRS_ALPHABLENDENABLE);
+	STATEMANAGER.RestoreRenderState(D3DRS_ALPHATESTENABLE);
+	STATEMANAGER.RestoreRenderState(D3DRS_CULLMODE);
+	STATEMANAGER.RestoreRenderState(D3DRS_FOGENABLE);
+	STATEMANAGER.RestoreRenderState(D3DRS_LIGHTING);
+	STATEMANAGER.RestoreRenderState(D3DRS_ZWRITEENABLE);
+	STATEMANAGER.RestoreRenderState(D3DRS_ZENABLE);
+}
+#endif // __ANDROID__
+

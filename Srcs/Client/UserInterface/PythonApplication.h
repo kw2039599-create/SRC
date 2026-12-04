@@ -547,4 +547,4 @@ class CPythonApplication : public CMSApplication, public CInputKeyboard, public 
 		DWORD m_dwLastAttackGuardCheck;
 #endif
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

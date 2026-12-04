@@ -749,16 +749,16 @@ void CPythonItem::Destroy()
 void CPythonItem::Create()
 {
 	//Default
-	__RegisterEffect(DROP_ITEM_EFFECT_NORMAL, YMIR_STR("d:/y2wk work/effect/etc/dropitem/dropitem.mse"));
+	__RegisterEffect(DROP_ITEM_EFFECT_NORMAL, YMIR_STR("d:/world online/effect/etc/dropitem/dropitem.mse"));
 	
 	//Rare
-	__RegisterEffect(DROP_ITEM_EFFECT_RARE, YMIR_STR("d:/y2wk work/realis_effects/dropeffect/rare_green.mse"));
+	__RegisterEffect(DROP_ITEM_EFFECT_RARE, YMIR_STR("d:/world online/realis_effects/dropeffect/rare_green.mse"));
 	
 	//Epic
-	__RegisterEffect(DROP_ITEM_EFFECT_EPIC, YMIR_STR("d:/y2wk work/realis_effects/dropeffect/rare_pink.mse"));
+	__RegisterEffect(DROP_ITEM_EFFECT_EPIC, YMIR_STR("d:/world online/realis_effects/dropeffect/rare_pink.mse"));
 	
 	//Epic
-	__RegisterEffect(DROP_ITEM_EFFECT_LEGENARY, YMIR_STR("d:/y2wk work/realis_effects/dropeffect/rare_red.mse"));
+	__RegisterEffect(DROP_ITEM_EFFECT_LEGENARY, YMIR_STR("d:/world online/realis_effects/dropeffect/rare_red.mse"));
 }
 
 #ifdef ENABLE_DS_SET
@@ -980,7 +980,7 @@ int CPythonItem::__AttachEffect(DWORD dwVnum, BYTE byType, BYTE bySubType)
 	
 	return DROP_ITEM_EFFECT_NORMAL; //Default
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+
 #if defined(__BL_PICK_FILTER__)
 #include "PythonPlayer.h"
 

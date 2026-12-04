@@ -26,4 +26,4 @@ class CNetworkDatagram
 		fd_set m_fdsRecv;
 		fd_set m_fdsSend;
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

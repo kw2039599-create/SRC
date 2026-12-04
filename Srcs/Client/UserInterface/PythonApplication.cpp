@@ -16,6 +16,9 @@ float g_androidSubTimingMs[8] = {0.0f}; // 0:BGUpd, 1:IkaUpd, 2:ChrUpd, 3:EftUpd
 #ifdef ENABLE_RENDER_TARGET
 #include "CRenderTargetManager.h"
 #endif
+#ifdef __ANDROID__
+#include "../EterLib/GrpMobilePostFX.h"
+#endif
 #include "ProcessScanner.h"
 
 #include "CheckLatestFiles.h"
@@ -457,6 +460,11 @@ void CPythonApplication::RenderGame()
 			GetPostProcessingChain().BeginScene();
 		}
 #endif
+#ifdef __ANDROID__
+		// Mobile light shafts / bloom / cinematic colours: from here the scene is drawn into the
+		// post-processing target (does nothing when all three options are off).
+		MobilePostFX_BeginScene();
+#endif
 
 		// 3. Re-establish clean game render state, camera view/proj matrices, and buffers after offscreen passes
 		STATEMANAGER.DisableClipPlane(0);
@@ -473,6 +481,54 @@ void CPythonApplication::RenderGame()
 		m_pyGraphic.PushState();
 		m_pyGraphic.SetPerspective(fFOV, fAspect, fNearClip, fFarClip);
 		m_pyGraphic.Clear(); // Clears both Target and Depth on the PostProcessing surface so it can never freeze
+
+#ifdef __ANDROID__
+		// Tell the mobile post-processing where the sun is for this camera (light shafts).
+		{
+			const TEnvironmentData* c_pFxEnvData = NULL;
+			m_pyBackground.GetCurrentEnvironmentData(&c_pFxEnvData);
+			if (c_pFxEnvData)
+			{
+				const D3DLIGHT8& c_rkFxLight = c_pFxEnvData->DirLights[ENV_DIRLIGHT_BACKGROUND];
+				D3DXVECTOR3 v3FxLightDir(c_rkFxLight.Direction.x, c_rkFxLight.Direction.y, c_rkFxLight.Direction.z);
+				bool bFxNight = false;
+
+				if (Frustum::Instance().graphicsLevel != 0)
+				{
+					// with graphics on the shadows follow this vector, keep the beams aligned with them
+					const D3DXVECTOR3& c_rv3FxSun = m_pyBackground.GetMapOutdoorRef().current_v3SunPosition;
+					if (c_rv3FxSun.z < -0.05f && c_rv3FxSun.z >= -2.0f &&
+						c_rv3FxSun.x >= -2.0f && c_rv3FxSun.x <= 2.0f &&
+						c_rv3FxSun.y >= -2.0f && c_rv3FxSun.y <= 2.0f)
+						v3FxLightDir = c_rv3FxSun;
+
+					bFxNight = (Frustum::Instance().isNightEnvironment > 0.5f);
+				}
+
+				D3DXMATRIX matFxView, matFxProj;
+				STATEMANAGER.GetTransform(D3DTS_VIEW, &matFxView);
+				STATEMANAGER.GetTransform(D3DTS_PROJECTION, &matFxProj);
+
+				// A thin sun-lit haze carries the beams over a wider angle. Only where the map has daylight:
+				// not indoors and not in maps with dark fog (caves, night).
+				float fFxHaze = 0.0f;
+				if (!Frustum::Instance().isIndoor)
+				{
+					const D3DXCOLOR kFxFogColor(STATEMANAGER.GetRenderState(D3DRS_FOGCOLOR));
+					const float fFxFogLuma = kFxFogColor.r * 0.299f + kFxFogColor.g * 0.587f + kFxFogColor.b * 0.114f;
+					fFxHaze = (fFxFogLuma - 0.15f) / 0.35f;
+					if (fFxHaze < 0.0f) fFxHaze = 0.0f;
+					if (fFxHaze > 1.0f) fFxHaze = 1.0f;
+				}
+
+				const float afFxLightDir[3] = { v3FxLightDir.x, v3FxLightDir.y, v3FxLightDir.z };
+				const float afFxLightColor[3] = { c_rkFxLight.Diffuse.r, c_rkFxLight.Diffuse.g, c_rkFxLight.Diffuse.b };
+				// day / weather cycle: clouds and rain hide the sun
+				MobilePostFX_SetSunVisibility(m_pyBackground.MobileWeatherIsActive() ? m_pyBackground.MobileWeatherGetSunVisibility() : 1.0f);
+				MobilePostFX_SetSceneLight(&matFxView._11, &matFxProj._11, afFxLightDir, afFxLightColor, bFxNight, fFxHaze);
+			}
+		}
+#endif
 
 		{
 			long lx, ly;
@@ -581,11 +637,20 @@ void CPythonApplication::RenderGame()
 			GetPostProcessingChain().EndScene();
 		}
 #endif
+#ifdef __ANDROID__
+		// The 3D scene is complete: add the effects and put the picture on the real screen (before the UI).
+		MobilePostFX_EndScene();
+#endif
 		SAFE_RELEASE(Frustum::Instance().TextureReflectionMap);
 
-#if defined(ENABLE_RENDER_TARGET) && !defined(__ANDROID__)
-		CRenderTargetManager::Instance().RenderBackgrounds();
-		CRenderTargetManager::Instance().RenderModels();
+#ifdef ENABLE_RENDER_TARGET
+#ifdef __ANDROID__
+		if (CRenderTargetManager::InstancePtr())
+#endif
+		{
+			CRenderTargetManager::Instance().RenderBackgrounds();
+			CRenderTargetManager::Instance().RenderModels();
+		}
 #endif
 
 		return;
@@ -691,9 +756,14 @@ void CPythonApplication::RenderGame()
 void CPythonApplication::UpdateGame()
 {
 	DWORD t1=ELTimer_GetMSec();
-#if defined(ENABLE_RENDER_TARGET) && !defined(__ANDROID__)
-	CRenderTargetManager::Instance().UpdateModels();
-	CRenderTargetManager::Instance().DeformModels();
+#ifdef ENABLE_RENDER_TARGET
+#ifdef __ANDROID__
+	if (CRenderTargetManager::InstancePtr())
+#endif
+	{
+		CRenderTargetManager::Instance().UpdateModels();
+		CRenderTargetManager::Instance().DeformModels();
+	}
 #endif
 	POINT ptMouse;
 	GetMousePosition(&ptMouse);
@@ -853,7 +923,7 @@ bool CPythonApplication::Process()
 		if (!ValidateCShield())
 		{
 #ifdef ENABLE_CSHIELD_DEBUG
-			ErrorMessage("Could not validate CShield");
+			ErrorMessage(YMIR_STR("Could not validate ACGuard"));
 #endif
 			CShieldClose();
 		}
@@ -1788,8 +1858,8 @@ bool CPythonApplication::Create(PyObject * poSelf, const char * c_szName, int wi
 
 
 	// SphereMap
-	CGrannyMaterial::CreateSphereMap(0, YMIR_STR("d:/y2wk work/special/spheremap.jpg"));
-	CGrannyMaterial::CreateSphereMap(1, YMIR_STR("d:/y2wk work/special/spheremap01.jpg"));
+	CGrannyMaterial::CreateSphereMap(0, YMIR_STR("d:/world online/special/spheremap.jpg"));
+	CGrannyMaterial::CreateSphereMap(1, YMIR_STR("d:/world online/special/spheremap01.jpg"));
 
 #ifdef __ANDROID__
 	extern int g_AndroidScreenWidth;
@@ -1942,8 +2012,13 @@ void CPythonApplication::Destroy()
 	m_kItemMgr.Destroy();
 
 	m_pyBackground.Destroy();
-#if defined(ENABLE_RENDER_TARGET) && !defined(__ANDROID__)
-	CRenderTargetManager::Instance().Destroy();
+#ifdef ENABLE_RENDER_TARGET
+#ifdef __ANDROID__
+	if (CRenderTargetManager::InstancePtr())
+#endif
+	{
+		CRenderTargetManager::Instance().Destroy();
+	}
 #endif
 	m_kEftMgr.Destroy();
 #ifdef ENABLE_MINI_GAME_YUTNORI
@@ -2021,4 +2096,3 @@ HWND CPythonApplication::GetMainWindowHandle()
     return GetWindowHandle();
 }
 #endif
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075

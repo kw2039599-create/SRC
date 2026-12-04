@@ -520,15 +520,15 @@ void CMapOutdoor::CreateCharacterShadowTexture()
 	}
 
 	// Base helper textures + Water & Puddle files (Loaded in BOTH Mode 3 and Mode 4)
-	LoadDepthTerrainTexture(YMIR_STR("d:/y2wk work/terrainmaps/temp/shadowhelper.png"), &Frustum::Instance().shadowTexture);
-	LoadDepthTerrainTexture(YMIR_STR("d:/y2wk work/terrainmaps/temp/shadowhelperblack.png"), &Frustum::Instance().shadowTextureBlack);
-	LoadDepthTerrainTexture(YMIR_STR("d:/y2wk work/terrainmaps/temp/spheremap.jpg"), &Frustum::Instance().specularTexture);
+	LoadDepthTerrainTexture(YMIR_STR("d:/world online/terrainmaps/temp/shadowhelper.png"), &Frustum::Instance().shadowTexture);
+	LoadDepthTerrainTexture(YMIR_STR("d:/world online/terrainmaps/temp/shadowhelperblack.png"), &Frustum::Instance().shadowTextureBlack);
+	LoadDepthTerrainTexture(YMIR_STR("d:/world online/terrainmaps/temp/spheremap.jpg"), &Frustum::Instance().specularTexture);
 
 	// Required for Mode 3 flat terrain + Mode 3 & 4 puddles and water foam
-	LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/empty.dds"), &Frustum::Instance().emptyNormalMap);
-	LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/brown_mud_03_nor_gl_2k.dds"), &Frustum::Instance().brown_mud_03_diff_2k);
-	LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/dry_ground_01_nor_gl_2k.dds"), &Frustum::Instance().dry_ground_01_diff_4k);
-	LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/foam.jpg"), &Frustum::Instance().foam);
+	LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/empty.dds"), &Frustum::Instance().emptyNormalMap);
+	LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/brown_mud_03_nor_gl_2k.dds"), &Frustum::Instance().brown_mud_03_diff_2k);
+	LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/dry_ground_01_nor_gl_2k.dds"), &Frustum::Instance().dry_ground_01_diff_4k);
+	LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/foam.jpg"), &Frustum::Instance().foam);
 #ifdef __ANDROID__
 	if (!Frustum::Instance().foam && ms_lpd3dDevice)
 	{
@@ -557,10 +557,10 @@ void CMapOutdoor::CreateCharacterShadowTexture()
 	}
 #endif
 #ifdef __ANDROID__
-	LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/specular/ground_0007_roughness_2k.dds"), &Frustum::Instance().waterSandSpecularTexture);
-	LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/specular/ground_0019_color_2k.dds"), &Frustum::Instance().waterLeavesSpecularTexture);
-	LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/specular/ground_0030_color_specular.dds"), &Frustum::Instance().iceSpecularTexture);
-	LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/specular/Ground050_2K-JPG_Roughness.dds"), &Frustum::Instance().sandSpecularTexture);
+	LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/specular/ground_0007_roughness_2k.dds"), &Frustum::Instance().waterSandSpecularTexture);
+	LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/specular/ground_0019_color_2k.dds"), &Frustum::Instance().waterLeavesSpecularTexture);
+	LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/specular/ground_0030_color_specular.dds"), &Frustum::Instance().iceSpecularTexture);
+	LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/specular/Ground050_2K-JPG_Roughness.dds"), &Frustum::Instance().sandSpecularTexture);
 #endif
 	loadTerrainTexture = false;
 
@@ -569,130 +569,130 @@ void CMapOutdoor::CreateCharacterShadowTexture()
 	if (loadTerrainTextureMode4 && false)
 	{
 		//JTX UPDATE V1.0.4 Textures create
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/tile_final_normal.dds"), &Frustum::Instance().normalMapTile01);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/dirt_normal.dds"), &Frustum::Instance().normalMapRacketDirt);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/leafy_grass_nor_gl_2k.dds"), &Frustum::Instance().normalMapGrass);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/stone_normal.dds"), &Frustum::Instance().normalMapStone);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/snow_steps_normal.dds"), &Frustum::Instance().normalMapSnow);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/beach_normal.dds"), &Frustum::Instance().normalMapBitch);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/field.dds"), &Frustum::Instance().normalMapField);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/sand01_normal.dds"), &Frustum::Instance().normalMapSand01);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/sand03_normal.dds"), &Frustum::Instance().normalMapSand03);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/dry_ground_rocks_nor_gl_1k.dds"), &Frustum::Instance().normalMapDryGroundRock);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/cobblestone_color_nor_gl_2k.dds"), &Frustum::Instance().normalMapCobblestoneTemple1);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/cobblestone_floor_13_nor_gl_2k.dds"), &Frustum::Instance().normalMapCobblestoneTemple2);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/aerial_grass_rock_nor_gl_1k.dds"), &Frustum::Instance().normalMapAerialGrass);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/snow_02_nor_gl_1k.dds"), &Frustum::Instance().normalMapSnow1);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/snow1.dds"), &Frustum::Instance().normalMapSnow2);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/snow2.dds"), &Frustum::Instance().normalMapSnow3);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/snow3.dds"), &Frustum::Instance().normalMapSnow4);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/ice1.dds"), &Frustum::Instance().normalMapSnowIce);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/forest_leaves_03_nor_gl_1k.dds"), &Frustum::Instance().forest_leaves_03_diff_1k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/dirt_aerial_02_nor_gl_1k.dds"), &Frustum::Instance().dirt_aerial_02_diff_1k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/mud_cracked_dry_riverbed_002_nor_gl_2k.dds"), &Frustum::Instance().mud_cracked_dry_riverbed_002_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/rocky_trail_02_nor_gl_1k.dds"), &Frustum::Instance().rocky_trail_02_diff_1k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/rock_wall_02_nor_gl_2k.dds"), &Frustum::Instance().rock_wall_02_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/leafy_grass_nor_gl_1k.dds"), &Frustum::Instance().leafy_grass_diff_1k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/mud_forest_nor_gl_2k.dds"), &Frustum::Instance().mud_forest_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/grass_map1_n.dds"), &Frustum::Instance().grass_map1);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/mossy_rock_nor_gl_1k.dds"), &Frustum::Instance().mossy_rock_diff_1k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/brown_mud_leaves_01_nor_gl_1k.dds"), &Frustum::Instance().brown_mud_leaves_01_diff_1k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/cobblestone_large_01_nor_gl_1k.dds"), &Frustum::Instance().cobblestone_large_01_diff_1k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/cobblestone_05_nor_gl_1k.dds"), &Frustum::Instance().cobblestone_05_diff_1k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/playground_sand_nor_gl_1k.dds"), &Frustum::Instance().playground_sand_diff_1k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/monastery_stone_floor_nor_gl_2k.dds"), &Frustum::Instance().monastery_stone_floor_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/cobblestone_floor_01_nor_gl_2k.dds"), &Frustum::Instance().cobblestone_floor_01_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/cobblestone_floor_02_nor_gl_2k.dds"), &Frustum::Instance().cobblestone_floor_02_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/concrete_rock_path_nor_gl_2k.dds"), &Frustum::Instance().concrete_rock_path_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/dirt_floor_nor_gl_2k.dds"), &Frustum::Instance().dirt_floor_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/forest_floor_nor_gl_2k.dds"), &Frustum::Instance().forest_floor_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/forrest_ground_03_nor_gl_2k.dds"), &Frustum::Instance().forrest_ground_03_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/gray_rocks_nor_gl_2k.dds"), &Frustum::Instance().gray_rocks_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/grey_stone_path_nor_gl_2k.dds"), &Frustum::Instance().grey_stone_path_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/leaves_forest_ground_nor_gl_2k.dds"), &Frustum::Instance().leaves_forest_ground_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/rock_06_nor_gl_2k.dds"), &Frustum::Instance().rock_06_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/rock_boulder_cracked_nor_gl_2k.dds"), &Frustum::Instance().rock_boulder_cracked_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/rock_face_03_nor_gl_2k.dds"), &Frustum::Instance().rock_face_03_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/rustic_stone_wall_nor_gl_2k.dds"), &Frustum::Instance().rustic_stone_wall_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/ground_0019_normal_directx_2k.dds"), &Frustum::Instance().ground_0019_color_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/ground_0007_normal_directx_2k.dds"), &Frustum::Instance().ground_0007_color_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/sand_dunes_n.dds"), &Frustum::Instance().sand_dunes);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/sandstone_cracks_nor_gl_2k.dds"), &Frustum::Instance().sandstone_cracks_diff_4k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/dry_ground_01_nor_gl_2k.dds"), &Frustum::Instance().dry_ground_01_diff_4k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/ice_0002_normal_directx_2k.dds"), &Frustum::Instance().ice_0002_color_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/ground_0030_normal_directx_2k.dds"), &Frustum::Instance().ground_0030_color_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/ground_0031_normal_directx_2k.dds"), &Frustum::Instance().ground_0031_color_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/rock_0008_normal_directx_2k.dds"), &Frustum::Instance().rock_0008_color_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/grassy_cobblestone_nor_gl_2k.dds"), &Frustum::Instance().grassy_cobblestone_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/aerial_rocks_04_nor_gl_2k.dds"), &Frustum::Instance().aerial_rocks_04_diff_1k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/coast_sand_rocks_02_nor_gl_2k.dds"), &Frustum::Instance().coast_sand_rocks_02_diff_1k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/brown_mud_03_nor_gl_2k.dds"), &Frustum::Instance().brown_mud_03_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/slate_driveway_nor_gl_2k.dds"), &Frustum::Instance().slate_driveway_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/cracked_red_ground_nor_gl_2k.dds"), &Frustum::Instance().cracked_red_ground_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/concrete_floor_painted_nor_gl_2k.dds"), &Frustum::Instance().concrete_floor_painted_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/burned_ground_01_nor_gl_2k.dds"), &Frustum::Instance().burned_ground_01_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/brown_mud_dry_nor_gl_2k.dds"), &Frustum::Instance().brown_mud_dry_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/brown_mud_nor_gl_2k.dds"), &Frustum::Instance().brown_mud_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/brown_mud_02_nor_gl_2k.dds"), &Frustum::Instance().brown_mud_02_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/lichen_rock_nor_gl_2k.dds"), &Frustum::Instance().lichen_rock_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/lava1_n.dds"), &Frustum::Instance().lava1);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/lava2_n.dds"), &Frustum::Instance().lava2);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/grass_2k_n.dds"), &Frustum::Instance().grass_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Gravel014_2K-JPG_NormalDX.dds"), &Frustum::Instance().Gravel014_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground033_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground033_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground035_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground035_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground044_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground044_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground049B_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground049B_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground050_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground050_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground051_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground051_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground054_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground054_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground059_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground059_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground071_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground071_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Rock029_2K-JPG_NormalDX.dds"), &Frustum::Instance().Rock029_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/ground013_2.dds"), &Frustum::Instance().ground013);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground019_2K-JPG_NormalDX.dds"), &Frustum::Instance().ground019);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground030_2K-JPG_NormalDX.dds"), &Frustum::Instance().ground030);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground037_2K-JPG_NormalDX.dds"), &Frustum::Instance().ground037);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground069_2K-JPG_NormalDX.dds"), &Frustum::Instance().ground069);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/PavingStones009_2K-JPG_NormalDX.dds"), &Frustum::Instance().pavingstones009);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Rock028_2K-JPG_NormalDX.dds"), &Frustum::Instance().rock028);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Rock051_2K-JPG_NormalDX.dds"), &Frustum::Instance().rock051);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/forest_leaves_02_nor_gl_2k.dds"), &Frustum::Instance().forest_leaves_02_diffuse_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/forest_leaves_04_nor_gl_2k.dds"), &Frustum::Instance().forest_leaves_04_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/forrest_ground_01_nor_gl_2k.dds"), &Frustum::Instance().forrest_ground_01_diff_2k);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground018_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground018_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground023_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground023_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground024_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground024_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground038_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground038_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground040_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground040_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground042_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground042_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground067_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground067_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/Ground068_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground068_2K);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/empty.dds"), &Frustum::Instance().emptyNormalMap);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/normalmaps/sand_02_nor_gl_2k.dds"), &Frustum::Instance().sand_02_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/tile_final_normal.dds"), &Frustum::Instance().normalMapTile01);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/dirt_normal.dds"), &Frustum::Instance().normalMapRacketDirt);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/leafy_grass_nor_gl_2k.dds"), &Frustum::Instance().normalMapGrass);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/stone_normal.dds"), &Frustum::Instance().normalMapStone);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/snow_steps_normal.dds"), &Frustum::Instance().normalMapSnow);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/beach_normal.dds"), &Frustum::Instance().normalMapBitch);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/field.dds"), &Frustum::Instance().normalMapField);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/sand01_normal.dds"), &Frustum::Instance().normalMapSand01);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/sand03_normal.dds"), &Frustum::Instance().normalMapSand03);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/dry_ground_rocks_nor_gl_1k.dds"), &Frustum::Instance().normalMapDryGroundRock);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/cobblestone_color_nor_gl_2k.dds"), &Frustum::Instance().normalMapCobblestoneTemple1);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/cobblestone_floor_13_nor_gl_2k.dds"), &Frustum::Instance().normalMapCobblestoneTemple2);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/aerial_grass_rock_nor_gl_1k.dds"), &Frustum::Instance().normalMapAerialGrass);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/snow_02_nor_gl_1k.dds"), &Frustum::Instance().normalMapSnow1);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/snow1.dds"), &Frustum::Instance().normalMapSnow2);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/snow2.dds"), &Frustum::Instance().normalMapSnow3);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/snow3.dds"), &Frustum::Instance().normalMapSnow4);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/ice1.dds"), &Frustum::Instance().normalMapSnowIce);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/forest_leaves_03_nor_gl_1k.dds"), &Frustum::Instance().forest_leaves_03_diff_1k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/dirt_aerial_02_nor_gl_1k.dds"), &Frustum::Instance().dirt_aerial_02_diff_1k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/mud_cracked_dry_riverbed_002_nor_gl_2k.dds"), &Frustum::Instance().mud_cracked_dry_riverbed_002_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/rocky_trail_02_nor_gl_1k.dds"), &Frustum::Instance().rocky_trail_02_diff_1k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/rock_wall_02_nor_gl_2k.dds"), &Frustum::Instance().rock_wall_02_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/leafy_grass_nor_gl_1k.dds"), &Frustum::Instance().leafy_grass_diff_1k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/mud_forest_nor_gl_2k.dds"), &Frustum::Instance().mud_forest_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/grass_map1_n.dds"), &Frustum::Instance().grass_map1);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/mossy_rock_nor_gl_1k.dds"), &Frustum::Instance().mossy_rock_diff_1k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/brown_mud_leaves_01_nor_gl_1k.dds"), &Frustum::Instance().brown_mud_leaves_01_diff_1k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/cobblestone_large_01_nor_gl_1k.dds"), &Frustum::Instance().cobblestone_large_01_diff_1k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/cobblestone_05_nor_gl_1k.dds"), &Frustum::Instance().cobblestone_05_diff_1k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/playground_sand_nor_gl_1k.dds"), &Frustum::Instance().playground_sand_diff_1k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/monastery_stone_floor_nor_gl_2k.dds"), &Frustum::Instance().monastery_stone_floor_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/cobblestone_floor_01_nor_gl_2k.dds"), &Frustum::Instance().cobblestone_floor_01_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/cobblestone_floor_02_nor_gl_2k.dds"), &Frustum::Instance().cobblestone_floor_02_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/concrete_rock_path_nor_gl_2k.dds"), &Frustum::Instance().concrete_rock_path_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/dirt_floor_nor_gl_2k.dds"), &Frustum::Instance().dirt_floor_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/forest_floor_nor_gl_2k.dds"), &Frustum::Instance().forest_floor_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/forrest_ground_03_nor_gl_2k.dds"), &Frustum::Instance().forrest_ground_03_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/gray_rocks_nor_gl_2k.dds"), &Frustum::Instance().gray_rocks_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/grey_stone_path_nor_gl_2k.dds"), &Frustum::Instance().grey_stone_path_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/leaves_forest_ground_nor_gl_2k.dds"), &Frustum::Instance().leaves_forest_ground_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/rock_06_nor_gl_2k.dds"), &Frustum::Instance().rock_06_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/rock_boulder_cracked_nor_gl_2k.dds"), &Frustum::Instance().rock_boulder_cracked_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/rock_face_03_nor_gl_2k.dds"), &Frustum::Instance().rock_face_03_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/rustic_stone_wall_nor_gl_2k.dds"), &Frustum::Instance().rustic_stone_wall_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/ground_0019_normal_directx_2k.dds"), &Frustum::Instance().ground_0019_color_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/ground_0007_normal_directx_2k.dds"), &Frustum::Instance().ground_0007_color_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/sand_dunes_n.dds"), &Frustum::Instance().sand_dunes);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/sandstone_cracks_nor_gl_2k.dds"), &Frustum::Instance().sandstone_cracks_diff_4k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/dry_ground_01_nor_gl_2k.dds"), &Frustum::Instance().dry_ground_01_diff_4k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/ice_0002_normal_directx_2k.dds"), &Frustum::Instance().ice_0002_color_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/ground_0030_normal_directx_2k.dds"), &Frustum::Instance().ground_0030_color_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/ground_0031_normal_directx_2k.dds"), &Frustum::Instance().ground_0031_color_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/rock_0008_normal_directx_2k.dds"), &Frustum::Instance().rock_0008_color_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/grassy_cobblestone_nor_gl_2k.dds"), &Frustum::Instance().grassy_cobblestone_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/aerial_rocks_04_nor_gl_2k.dds"), &Frustum::Instance().aerial_rocks_04_diff_1k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/coast_sand_rocks_02_nor_gl_2k.dds"), &Frustum::Instance().coast_sand_rocks_02_diff_1k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/brown_mud_03_nor_gl_2k.dds"), &Frustum::Instance().brown_mud_03_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/slate_driveway_nor_gl_2k.dds"), &Frustum::Instance().slate_driveway_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/cracked_red_ground_nor_gl_2k.dds"), &Frustum::Instance().cracked_red_ground_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/concrete_floor_painted_nor_gl_2k.dds"), &Frustum::Instance().concrete_floor_painted_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/burned_ground_01_nor_gl_2k.dds"), &Frustum::Instance().burned_ground_01_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/brown_mud_dry_nor_gl_2k.dds"), &Frustum::Instance().brown_mud_dry_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/brown_mud_nor_gl_2k.dds"), &Frustum::Instance().brown_mud_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/brown_mud_02_nor_gl_2k.dds"), &Frustum::Instance().brown_mud_02_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/lichen_rock_nor_gl_2k.dds"), &Frustum::Instance().lichen_rock_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/lava1_n.dds"), &Frustum::Instance().lava1);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/lava2_n.dds"), &Frustum::Instance().lava2);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/grass_2k_n.dds"), &Frustum::Instance().grass_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Gravel014_2K-JPG_NormalDX.dds"), &Frustum::Instance().Gravel014_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground033_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground033_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground035_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground035_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground044_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground044_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground049B_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground049B_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground050_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground050_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground051_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground051_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground054_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground054_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground059_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground059_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground071_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground071_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Rock029_2K-JPG_NormalDX.dds"), &Frustum::Instance().Rock029_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/ground013_2.dds"), &Frustum::Instance().ground013);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground019_2K-JPG_NormalDX.dds"), &Frustum::Instance().ground019);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground030_2K-JPG_NormalDX.dds"), &Frustum::Instance().ground030);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground037_2K-JPG_NormalDX.dds"), &Frustum::Instance().ground037);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground069_2K-JPG_NormalDX.dds"), &Frustum::Instance().ground069);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/PavingStones009_2K-JPG_NormalDX.dds"), &Frustum::Instance().pavingstones009);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Rock028_2K-JPG_NormalDX.dds"), &Frustum::Instance().rock028);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Rock051_2K-JPG_NormalDX.dds"), &Frustum::Instance().rock051);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/forest_leaves_02_nor_gl_2k.dds"), &Frustum::Instance().forest_leaves_02_diffuse_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/forest_leaves_04_nor_gl_2k.dds"), &Frustum::Instance().forest_leaves_04_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/forrest_ground_01_nor_gl_2k.dds"), &Frustum::Instance().forrest_ground_01_diff_2k);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground018_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground018_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground023_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground023_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground024_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground024_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground038_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground038_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground040_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground040_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground042_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground042_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground067_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground067_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/Ground068_2K-JPG_NormalDX.dds"), &Frustum::Instance().Ground068_2K);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/empty.dds"), &Frustum::Instance().emptyNormalMap);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/normalmaps/sand_02_nor_gl_2k.dds"), &Frustum::Instance().sand_02_diff_2k);
 
 		//V1.0.4b Specular Texture
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/specular/ground_0007_roughness_2k.dds"), &Frustum::Instance().waterSandSpecularTexture);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/specular/ground_0019_color_2k.dds"), &Frustum::Instance().waterLeavesSpecularTexture);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/specular/ground_0030_color_specular.dds"), &Frustum::Instance().iceSpecularTexture);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/specular/Ground050_2K-JPG_Roughness.dds"), &Frustum::Instance().sandSpecularTexture);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/cobblestone_05_disp_2k2.jpg"), &Frustum::Instance().displacementTexture);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/specular/ground_0007_roughness_2k.dds"), &Frustum::Instance().waterSandSpecularTexture);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/specular/ground_0019_color_2k.dds"), &Frustum::Instance().waterLeavesSpecularTexture);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/specular/ground_0030_color_specular.dds"), &Frustum::Instance().iceSpecularTexture);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/specular/Ground050_2K-JPG_Roughness.dds"), &Frustum::Instance().sandSpecularTexture);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/cobblestone_05_disp_2k2.jpg"), &Frustum::Instance().displacementTexture);
 
 		//V1.0.5 itemshop & tree bark
 		D3DXCreateTextureFromFile(ms_lpd3dDevice, "a1-007-itemshop-02.dds", &Frustum::Instance().c1_itemshop_normal);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/tree/pine_bark_nor_gl_2k.dds"), &Frustum::Instance().treeBarkNormal);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/tree/pine_bark_rough_4k.jpg"), &Frustum::Instance().treeBarkSpecular);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/temp/tree/treewillowoakbarkmoss.dds"), &Frustum::Instance().treeBarkTexture);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/tree/pine_bark_nor_gl_2k.dds"), &Frustum::Instance().treeBarkNormal);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/tree/pine_bark_rough_4k.jpg"), &Frustum::Instance().treeBarkSpecular);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/temp/tree/treewillowoakbarkmoss.dds"), &Frustum::Instance().treeBarkTexture);
 
 		//V1.0.6 grass
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/grass/grass_map1_1.dds"), &Frustum::Instance().grass_map1_1);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/grass/grass_map1_2.dds"), &Frustum::Instance().grass_map1_2);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/grass/grass_map1_3.dds"), &Frustum::Instance().grass_map1_3);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/grass/grass_map1_4.dds"), &Frustum::Instance().grass_map1_4);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/grass/grains1.dds"), &Frustum::Instance().grass_grain_1);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/grass/grains2.dds"), &Frustum::Instance().grass_grain_2);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/grass/flower1.dds"), &Frustum::Instance().grass_flower_1);
-		LoadDepthTerrainTexture(YMIR_STR("D:/y2wk work/terrainmaps/grass/flower2.dds"), &Frustum::Instance().grass_flower_2);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/grass/grass_map1_1.dds"), &Frustum::Instance().grass_map1_1);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/grass/grass_map1_2.dds"), &Frustum::Instance().grass_map1_2);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/grass/grass_map1_3.dds"), &Frustum::Instance().grass_map1_3);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/grass/grass_map1_4.dds"), &Frustum::Instance().grass_map1_4);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/grass/grains1.dds"), &Frustum::Instance().grass_grain_1);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/grass/grains2.dds"), &Frustum::Instance().grass_grain_2);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/grass/flower1.dds"), &Frustum::Instance().grass_flower_1);
+		LoadDepthTerrainTexture(YMIR_STR("D:/world online/terrainmaps/grass/flower2.dds"), &Frustum::Instance().grass_flower_2);
 
 		loadTerrainTextureMode4 = false;
 	}
@@ -1185,6 +1185,137 @@ void CMapOutdoor::ReleaseReflectionTexture()
 
 DWORD dwLightEnable = FALSE;
 
+#ifdef __ANDROID__
+namespace
+{
+	// Same values as the sky-name table in CMapOutdoor::SkyUtil() (kept separate so the PC path is untouched).
+	struct SMobileSkyLightParams
+	{
+		float fTerrainLight;
+		float fNight;
+		float fStorm;
+		float fCharacterSpecular;
+		float fWaterOpacity;
+		float fTreeNormalMap;
+		float fTreeFinalColor;
+		D3DXVECTOR3 v3Ambient;
+		D3DXVECTOR3 v3WaterSun;
+		bool bNoapte;
+	};
+
+	void MobileClassifySkyLight(const std::string & c_rstrFace, int iProfile, SMobileSkyLightParams & r)
+	{
+		r.fTerrainLight = 6.0f;
+		r.fNight = 0.0f;
+		r.fStorm = 0.0f;
+		r.fCharacterSpecular = 0.8f;
+		r.fWaterOpacity = 1.0f;
+		r.fTreeNormalMap = 2.0f;
+		r.fTreeFinalColor = 65.0f;
+		r.v3Ambient = D3DXVECTOR3(0.4f, 0.4f, 0.4f);
+		r.v3WaterSun = D3DXVECTOR3(0.0f, 0.0f, 0.0f);
+		r.bNoapte = false;
+
+		std::string strKey;
+		switch (iProfile)
+		{
+			case 1: strKey = "environment01_front"; break;
+			case 2: strKey = "rain"; break;
+			case 3: strKey = "storm"; break;
+			case 4: strKey = ""; break;
+			default: strKey = c_rstrFace; break;
+		}
+
+		if (strKey.find("environment01_front") != std::string::npos)
+		{
+			r.fTerrainLight = 7.0f; r.fNight = 1.0f; r.fWaterOpacity = 0.7f; r.bNoapte = true;
+		}
+		else if (strKey.find("environment02_front") != std::string::npos)
+		{
+			r.fTerrainLight = 5.0f; r.fCharacterSpecular = 1.4f; r.fWaterOpacity = 1.0f;
+		}
+		else if (strKey.find("environment03_front") != std::string::npos)
+		{
+			r.fTerrainLight = 4.5f; r.fCharacterSpecular = 1.0f; r.fWaterOpacity = 1.0f;
+		}
+		else if (strKey.find("environment04_front") != std::string::npos)
+		{
+			r.fTerrainLight = 7.0f; r.fWaterOpacity = 0.6f;
+		}
+		else if (strKey.find("environment05_front") != std::string::npos)
+		{
+			r.fTerrainLight = 4.0f; r.fCharacterSpecular = 1.1f; r.fWaterOpacity = 1.0f; r.v3Ambient = D3DXVECTOR3(0.03f, 0.03f, 0.03f);
+		}
+		else if (strKey.find("environment06_front") != std::string::npos)
+		{
+			r.fTerrainLight = 8.0f; r.fCharacterSpecular = 1.6f; r.fWaterOpacity = 1.0f; r.v3Ambient = D3DXVECTOR3(0.8f, 0.8f, 0.8f);
+		}
+		else if (strKey.find("environment07_front") != std::string::npos)
+		{
+			r.fTerrainLight = 7.0f; r.fCharacterSpecular = 1.1f; r.fWaterOpacity = 1.0f; r.v3Ambient = D3DXVECTOR3(0.03f, 0.03f, 0.03f);
+		}
+		else if (strKey.find("environment08_front") != std::string::npos)
+		{
+			r.fTerrainLight = 4.0f; r.fCharacterSpecular = 1.1f; r.fWaterOpacity = 0.8f; r.fTreeNormalMap = 2.0f; r.fTreeFinalColor = 25.0f;
+		}
+		else if (strKey.find("environment09_front") != std::string::npos)
+		{
+			r.fTerrainLight = 11.5f; r.fCharacterSpecular = 1.1f; r.fWaterOpacity = 0.7f; r.v3Ambient = D3DXVECTOR3(0.8f, 0.8f, 0.8f);
+		}
+		else if (strKey.find("environment10_front") != std::string::npos)
+		{
+			r.fTerrainLight = 7.5f; r.fCharacterSpecular = 1.45f; r.fWaterOpacity = 1.5f; r.v3Ambient = D3DXVECTOR3(0.8f, 0.8f, 0.8f);
+		}
+		else if (strKey.find("environment11_front") != std::string::npos)
+		{
+			r.fTerrainLight = 7.5f; r.v3WaterSun = D3DXVECTOR3(-0.020000f, -0.967921f, -0.215650f); r.fCharacterSpecular = 2.1f;
+			r.fWaterOpacity = 1.5f; r.v3Ambient = D3DXVECTOR3(0.03f, 0.03f, 0.03f); r.fTreeNormalMap = 0.0f; r.fTreeFinalColor = 155.0f;
+		}
+		else if (strKey.find("rain") != std::string::npos)
+		{
+			r.fTerrainLight = 7.0f; r.fCharacterSpecular = 2.0f; r.fNight = 1.0f; r.fWaterOpacity = 1.0f; r.bNoapte = true;
+		}
+		else if (strKey.find("storm") != std::string::npos)
+		{
+			r.fTerrainLight = 10.0f; r.fCharacterSpecular = 2.0f; r.fNight = 1.0f; r.fStorm = 1.0f; r.fWaterOpacity = 1.0f; r.bNoapte = true;
+		}
+		else
+		{
+			r.fTerrainLight = 6.0f; r.fCharacterSpecular = 1.0f; r.fNight = 0.0f; r.fStorm = 1.0f; r.fWaterOpacity = 1.0f;
+		}
+	}
+
+	inline float MobileSkyLerp(float a, float b, float t) { return a + (b - a) * t; }
+}
+
+void CMapOutdoor::__MobileApplySkyProfileBlend()
+{
+	SMobileSkyLightParams a, b;
+	MobileClassifySkyLight(ms_kMobileSkyProfile.astrFace[0], ms_kMobileSkyProfile.aiProfile[0], a);
+	MobileClassifySkyLight(ms_kMobileSkyProfile.astrFace[1], ms_kMobileSkyProfile.aiProfile[1], b);
+
+	float t = ms_kMobileSkyProfile.fBlend;
+	if (!(t >= 0.0f)) t = 0.0f;
+	if (t > 1.0f) t = 1.0f;
+
+	Frustum & rkFrustum = Frustum::Instance();
+	rkFrustum.terrainLightPowerEnvBased = MobileSkyLerp(a.fTerrainLight, b.fTerrainLight, t);
+	rkFrustum.isNightEnvironment = MobileSkyLerp(a.fNight, b.fNight, t);
+	rkFrustum.isStormEnvironment = MobileSkyLerp(a.fStorm, b.fStorm, t);
+	rkFrustum.characterSpecularLightPower = MobileSkyLerp(a.fCharacterSpecular, b.fCharacterSpecular, t);
+	rkFrustum.waterOpacity = MobileSkyLerp(a.fWaterOpacity, b.fWaterOpacity, t);
+	rkFrustum.treeNormalMap = MobileSkyLerp(a.fTreeNormalMap, b.fTreeNormalMap, t);
+	rkFrustum.treeFinalColor = MobileSkyLerp(a.fTreeFinalColor, b.fTreeFinalColor, t);
+	rkFrustum.AmbientLight = a.v3Ambient + (b.v3Ambient - a.v3Ambient) * t;
+	rkFrustum.waterSunDirection = a.v3WaterSun + (b.v3WaterSun - a.v3WaterSun) * t;
+	isNoapteEnvironment = (t < 0.5f) ? a.bNoapte : b.bNoapte;
+
+#ifndef JTX_WATER_REFLECTION
+	rkFrustum.waterOpacity = 0.7f;
+#endif
+}
+#endif
+
 void CMapOutdoor::SkyUtil()
 {
 	static int s_iLastShaderMode = -1;
@@ -1367,6 +1498,12 @@ void CMapOutdoor::SkyUtil()
 	Frustum::Instance().waterOpacity = 0.7f;
 #endif
 
+#ifdef __ANDROID__
+	// mobile day / weather cycle: blend the lighting profiles of the two skies being mixed
+	if (ms_kMobileSkyProfile.bActive)
+		__MobileApplySkyProfileBlend();
+#endif
+
 	SanitizeSunVector(current_v3SunPosition, &v3SunPosition);
 	Frustum::Instance().treeLightDirection = current_v3SunPosition;
 }
@@ -1403,8 +1540,8 @@ bool CMapOutdoor::BeginRenderCharacterShadowToTexture()
 	D3DXVECTOR3 v3SunPosition = envData->DirLights[ENV_DIRLIGHT_BACKGROUND].Direction;
 	v3SunPosition.z = v3SunPosition.z * 1.5f;
 
-	if (std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_skipia_dungeon_02")) != 0
-		&& std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_skipia_dungeon_boss")) != 0)
+	if (std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_grotto_dungeon_02")) != 0
+		&& std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_grotto_dungeon_boss")) != 0)
 	{
 		if ((Frustum::Instance().selectRainFrustun == 16 || Frustum::Instance().selectRainFrustun == 25 || Frustum::Instance().selectRainFrustun == 8) && std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), "map_n_snowm_01") != 0)
 		{
@@ -1543,6 +1680,11 @@ void CMapOutdoor::EndRenderCharacterShadowToTexture()
 {
 	ms_lpd3dDevice->SetViewport(&m_BackupViewport);
 
+#ifdef __ANDROID__
+	// The pass is finished and its depth buffer is cleared again by the next Begin: let the GPU drop it.
+	ms_lpd3dDevice->DiscardRenderTargetDepth();
+#endif
+
 #ifdef DIRECTX9
 	ms_lpd3dDevice->SetDepthStencilSurface(m_lpBackupDepthSurface);
 	ms_lpd3dDevice->SetRenderTarget(0, m_lpBackupRenderTargetSurface);
@@ -1634,8 +1776,8 @@ bool CMapOutdoor::BeginRenderCharacterShadowToTexture2()
 	if (std::abs(current_v3SunPosition.z - v3SunPosition.z) <= tolerance)
 		current_v3SunPosition.z = v3SunPosition.z;
 
-	if (std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_skipia_dungeon_02")) != 0
-		&& std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_skipia_dungeon_boss")) != 0)
+	if (std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_grotto_dungeon_02")) != 0
+		&& std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_grotto_dungeon_boss")) != 0)
 	{
 		if ((Frustum::Instance().selectRainFrustun == 16 || Frustum::Instance().selectRainFrustun == 25 || Frustum::Instance().selectRainFrustun == 8) && std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), "map_n_snowm_01") != 0)
 		{
@@ -1748,6 +1890,11 @@ void CMapOutdoor::EndRenderCharacterShadowToTexture2()
 {
 	ms_lpd3dDevice->SetViewport(&m_BackupViewport);
 
+#ifdef __ANDROID__
+	// The pass is finished and its depth buffer is cleared again by the next Begin: let the GPU drop it.
+	ms_lpd3dDevice->DiscardRenderTargetDepth();
+#endif
+
 #ifdef DIRECTX9
 	ms_lpd3dDevice->SetDepthStencilSurface(m_lpBackupDepthSurface);
 	ms_lpd3dDevice->SetRenderTarget(0, m_lpBackupRenderTargetSurface);
@@ -1812,8 +1959,8 @@ bool CMapOutdoor::BeginRenderCharacterShadowToTexture3()
 		Frustum::instance().isChangingSky = false;
 	}
 
-	if (std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_skipia_dungeon_02")) != 0
-		&& std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_skipia_dungeon_boss")) != 0)
+	if (std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_grotto_dungeon_02")) != 0
+		&& std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_grotto_dungeon_boss")) != 0)
 	{
 		if ((Frustum::Instance().selectRainFrustun == 16 || Frustum::Instance().selectRainFrustun == 25 || Frustum::Instance().selectRainFrustun == 8) && std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), "map_n_snowm_01") != 0)
 		{
@@ -2028,12 +2175,26 @@ bool CMapOutdoor::BeginRenderCharacterShadowToTexture3()
 	D3DXMatrixMultiplyTranspose(&m_MatLightViewProj, &matLightView, &matLightProj);
 	ms_lpd3dDevice->SetVertexShaderConstantF(4, (float*)&m_MatLightViewProj, 4);
 
+#ifdef __ANDROID__
+	// mobile: the static casters (trees, buildings) of this pass are chosen by this shadow volume,
+	// see CGraphicObjectInstance::isShadowCaster
+	if (bSuccess)
+		CGraphicObjectInstance::SetShadowCasterLightVolume(matLightView, currentValue);
+#endif
 	return bSuccess;
 }
 
 void CMapOutdoor::EndRenderCharacterShadowToTexture3()
 {
+#ifdef __ANDROID__
+	CGraphicObjectInstance::ClearShadowCasterLightVolume();
+#endif
 	ms_lpd3dDevice->SetViewport(&m_BackupViewport);
+
+#ifdef __ANDROID__
+	// The pass is finished and its depth buffer is cleared again by the next Begin: let the GPU drop it.
+	ms_lpd3dDevice->DiscardRenderTargetDepth();
+#endif
 
 #ifdef DIRECTX9
 	ms_lpd3dDevice->SetDepthStencilSurface(m_lpBackupDepthSurface);
@@ -2190,12 +2351,26 @@ bool CMapOutdoor::BeginRenderCharacterShadowToTexture4()
 	D3DXMatrixMultiplyTranspose(&m_MatLightViewProj2, &matLightView, &matLightProj);
 	ms_lpd3dDevice->SetVertexShaderConstantF(4, (float*)&m_MatLightViewProj2, 4);
 
+#ifdef __ANDROID__
+	// mobile: the static casters (trees, buildings) of this pass are chosen by this shadow volume,
+	// see CGraphicObjectInstance::isShadowCaster
+	if (bSuccess)
+		CGraphicObjectInstance::SetShadowCasterLightVolume(matLightView, fShadowSpaceSize4);
+#endif
 	return bSuccess;
 }
 
 void CMapOutdoor::EndRenderCharacterShadowToTexture4()
 {
+#ifdef __ANDROID__
+	CGraphicObjectInstance::ClearShadowCasterLightVolume();
+#endif
 	ms_lpd3dDevice->SetViewport(&m_BackupViewport);
+
+#ifdef __ANDROID__
+	// The pass is finished and its depth buffer is cleared again by the next Begin: let the GPU drop it.
+	ms_lpd3dDevice->DiscardRenderTargetDepth();
+#endif
 
 #ifdef DIRECTX9
 	ms_lpd3dDevice->SetDepthStencilSurface(m_lpBackupDepthSurface);
@@ -2382,6 +2557,11 @@ void CMapOutdoor::EndRenderCharacterShadowToTextureOriginal()
 {
 	ms_lpd3dDevice->SetViewport(&m_BackupViewport);
 
+#ifdef __ANDROID__
+	// The pass is finished and its depth buffer is cleared again by the next Begin: let the GPU drop it.
+	ms_lpd3dDevice->DiscardRenderTargetDepth();
+#endif
+
 #ifdef DIRECTX9
 	ms_lpd3dDevice->SetDepthStencilSurface(m_lpBackupDepthSurface);
 	ms_lpd3dDevice->SetRenderTarget(0, m_lpBackupRenderTargetSurface);
@@ -2398,4 +2578,4 @@ void CMapOutdoor::EndRenderCharacterShadowToTextureOriginal()
 	STATEMANAGER.SetRenderState(D3DRS_LIGHTING, dwLightEnable);
 	STATEMANAGER.RestoreRenderState(D3DRS_TEXTUREFACTOR);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

@@ -847,4 +847,4 @@ void SpherePackFactory::VisibilityCallback(const Frustum &f,SpherePack *sphere,V
 	SpherePack *link = (SpherePack *) sphere->GetUserData();
 	if (link) link->VisibilityTest(f,mCallback,state);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

@@ -113,6 +113,11 @@ void CCullingManager::Process()
 	UpdateViewMatrix();
 	UpdateProjMatrix();
 	BuildViewFrustum();
+#ifdef __ANDROID__
+	// the camera this frame is culled with: the mobile shadow passes use it to keep casters whose
+	// shadow is on screen although the caster itself is not (see CGraphicObjectInstance::isShadowCaster)
+	CGraphicObjectInstance::SetShadowCasterCameraMatrix(ms_matView * ms_matProj);
+#endif
 	m_Factory->FrustumTest(GetFrustum(), this);
 	//Tracef("cull process : %3d  ",ELTimer_GetMSec()-time);
 }
@@ -178,4 +183,3 @@ void CCullingManager::FindRayDistance(const Vector3d &p1, const Vector3d &dir, f
 	m_list.clear();
 	m_Factory->RayTrace(p1,dir,this);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075

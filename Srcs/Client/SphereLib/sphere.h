@@ -96,4 +96,4 @@ inline Sphere::Sphere()
 
 inline Sphere::Sphere(const Vector3d &center, float radius)
 : mCenter(center), mRadius(radius), mRadius2(radius*radius) { };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

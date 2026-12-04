@@ -17,7 +17,7 @@ void CTextureSet::Initialize()
 
 void CTextureSet::Create()
 {
-	CResource * pResource = CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/y2wk work/special/error.tga"));
+	CResource * pResource = CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/world online/special/error.tga"));
 	m_ErrorTexture.ImageInstance.SetImagePointer(static_cast<CGraphicImage *> (pResource));
 	AddEmptyTexture();
 }
@@ -272,4 +272,4 @@ bool CTextureSet::Save(const char * c_pszFileName)
 	fclose(pFile);
 	return true;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

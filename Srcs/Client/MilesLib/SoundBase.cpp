@@ -68,4 +68,4 @@ CSoundData * CSoundBase::AddFile(DWORD dwFileCRC, const char* filename)
 	ms_dataMap.insert(TSoundDataMap::value_type(dwFileCRC, pSoundData));
 	return pSoundData;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

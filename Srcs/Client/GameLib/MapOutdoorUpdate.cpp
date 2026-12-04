@@ -1120,4 +1120,3 @@ void CMapOutdoor::UpdateQuadTreeHeights(CTerrainQuadtreeNode *Node)
 	if (Node->SE_Node != NULL)
 		UpdateQuadTreeHeights(Node->SE_Node);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075

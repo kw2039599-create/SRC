@@ -1,5 +1,6 @@
 #include "StdAfx.h"
 #include "GrpOpenGL.h"
+#include <string>
 
 #if defined(ENABLE_OPENGL) && defined(ANDROID)
 
@@ -18,6 +19,11 @@
 extern "C" int g_AndroidPhysWidth;
 extern "C" int g_AndroidPhysHeight;
 extern "C" uint32_t g_AndroidGLContextGen = 1;
+// Size in pixels of the framebuffer the engine currently treats as "the screen". The mobile
+// post-processing sets it while the 3D scene is drawn into a smaller target (render scale) and puts
+// it back to 0 (= the real screen, g_AndroidPhysWidth / Height) before the UI is drawn.
+extern "C" int g_MobileScreenTargetWidth = 0;
+extern "C" int g_MobileScreenTargetHeight = 0;
 
 //#define ENABLE_MOBILE_PERF_DEBUGGER // <-- Comment out to disable the profiler
 
@@ -824,7 +830,12 @@ namespace {
         PROG_MODE1_DISCARD = 3,
         PROG_UBER_OPAQUE = 4,
         PROG_UBER_DISCARD = 5,
-        PROG_COUNT = 6
+        // mobile snow cover: the same shaders plus the snow mix, used only for the terrain while snow lies
+        PROG_UBER_SNOW_OPAQUE = 6,
+        PROG_UBER_SNOW_DISCARD = 7,
+        PROG_MODE0_SNOW_OPAQUE = 8,
+        PROG_MODE0_SNOW_DISCARD = 9,
+        PROG_COUNT = 10
     };
 
     struct GLProgramInstance {
@@ -872,6 +883,9 @@ namespace {
         float cPsShininess, cPsShadowOp, cPsSpecEn, cPsAlphaOvr, cPsTime, cPsUVScale, cPsPuddle;
         float cPsCharPos[3], cPsPrevCharPos[3], cPsCharMoved;
         float cPsAlphaVal, cPsWaterTint[3], cPsWaterOp, cPsWavesTimer;
+
+        GLint uSnowLoc = -1;    // only the snow programs have it
+        float cSnow[4];
 
         void Init(GLuint vShader, const char* fSource) {
             GLuint fShader = CompileShader(GL_FRAGMENT_SHADER, fSource);
@@ -980,6 +994,8 @@ namespace {
             uPsWaterTintLoc = glGetUniformLocation(prog, "uPsWaterTint");
             uPsWaterOpacityLoc = glGetUniformLocation(prog, "uPsWaterOpacity");
             uPsWavesTimerLoc = glGetUniformLocation(prog, "uPsWavesTimer");
+            uSnowLoc = glGetUniformLocation(prog, "uSnow");
+            cSnow[0] = cSnow[1] = cSnow[2] = cSnow[3] = -999.f;
 
             glUseProgram(prog);
             const char* samplerNames[8] = {
@@ -995,6 +1011,96 @@ namespace {
 
     static GLProgramInstance s_progs[PROG_COUNT];
     static GLProgramInstance* s_curProg = NULL;
+
+    // ---- mobile snow cover -------------------------------------------------------------------
+    // The snow programs are built from the normal fragment shaders with a few lines added, so the
+    // normal programs stay exactly as they are; if a snow program does not build, snow is simply
+    // not drawn.
+    static bool s_snowUberOk = false;       // terrain pixel shader path
+    static bool s_snowMode0Ok = false;      // fixed-function terrain path
+    static bool s_snowPass = false;         // the terrain is being drawn with the snow programs
+    static float s_snow[4] = { 0.0f, 1.0f, 1.0f, 0.0f };   // cover, snow uv scale u / v, lit
+
+    #define SNOW_MASK_FUNCTIONS \
+        "uniform vec4 uSnow;\n" \
+        "float SnowHash(vec2 p) {\n" \
+        "  p = mod(p, vec2(251.0));\n" \
+        "  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);\n" \
+        "}\n" \
+        "float SnowNoise(vec2 p) {\n" \
+        "  vec2 i = floor(p);\n" \
+        "  vec2 f = fract(p);\n" \
+        "  f = f * f * (3.0 - 2.0 * f);\n" \
+        "  float a = SnowHash(i);\n" \
+        "  float b = SnowHash(i + vec2(1.0, 0.0));\n" \
+        "  float c = SnowHash(i + vec2(0.0, 1.0));\n" \
+        "  float d = SnowHash(i + vec2(1.0, 1.0));\n" \
+        "  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);\n" \
+        "}\n" \
+        "float SnowMask(vec2 wp, float cover, vec3 ground) {\n" \
+        "  if (cover >= 0.999) return 1.0;\n" \
+        "  float n = SnowNoise(wp * 0.0011) * 0.62 + SnowNoise(wp * 0.0047 + vec2(31.7, 11.3)) * 0.38;\n" \
+        "  n += (dot(ground, vec3(0.333)) - 0.4) * 0.14;\n" \
+        "  float thr = 0.93 - cover * 0.86;\n" \
+        "  return smoothstep(thr - 0.08, thr + 0.08, n);\n" \
+        "}\n"
+
+    // patches of snow, 9 m and 2 m large, that grow with the cover (world position -> same places
+    // for every frame and every player); the brightness of the ground texture breaks up their edges,
+    // so the snow settles on the light spots of the ground first
+    static const char* s_snowDeclsUber = SNOW_MASK_FUNCTIONS;
+    static const char* s_snowDeclsMode0 = "uniform sampler2D uTexture2;\n" SNOW_MASK_FUNCTIONS;
+
+    static const char* s_snowStmtUber =
+        "    if (uSnow.x > 0.001) {\n"
+        "      vec2 snowUV = vTexCoord0 * uSnow.yz;\n"
+        "      vec3 snowCol = texture(uTexture2, snowUV).rgb;\n"
+        "      if (uSnow.w > 0.5) {\n"
+        "        vec3 snowNM = ComputeProceduralNM(uTexture2, snowCol, snowUV, 1024.0, 0.15) * 2.0 - 1.0;\n"
+        "        snowCol *= (0.85 + 0.25 * clamp(dot(snowNM, normalize(-uPsSunDir)), 0.0, 1.0));\n"
+        "      }\n"
+        "      Color.rgb = mix(Color.rgb, snowCol, SnowMask(vWorldPos.xy, uSnow.x, Color.rgb));\n"
+        "    }\n";
+
+    static const char* s_snowStmtMode0 =
+        "  if (uSnow.x > 0.001) {\n"
+        "    vec3 snowCol = texture(uTexture2, vTexCoord0 * uSnow.yz).rgb;\n"
+        "    c.rgb = mix(c.rgb, snowCol * vColor.rgb, SnowMask(vWorldPos.xy, uSnow.x, c.rgb));\n"
+        "  }\n";
+
+    // base shader + declarations in front of main() + the snow lines in front of the marker line
+    static std::string BuildSnowFragmentSource(const char* base, const char* decls, const char* marker, const char* stmt) {
+        std::string s(base);
+        const size_t markerPos = s.find(marker);
+        if (markerPos == std::string::npos || s.find(marker, markerPos + 1) != std::string::npos)
+            return std::string();
+        const size_t lineEnd = s.rfind('\n', markerPos);
+        s.insert((lineEnd == std::string::npos) ? 0 : lineEnd + 1, stmt);
+        const size_t mainPos = s.find("void main() {");
+        if (mainPos == std::string::npos)
+            return std::string();
+        s.insert(mainPos, decls);
+        return s;
+    }
+
+    static bool InitSnowProgram(GLProgramInstance& rkProg, GLuint vShader, const std::string& c_rstrSource) {
+        if (c_rstrSource.empty())
+            return false;
+        rkProg.Init(vShader, c_rstrSource.c_str());
+        GLint linked = 0;
+        if (rkProg.prog != 0)
+            glGetProgramiv(rkProg.prog, GL_LINK_STATUS, &linked);
+        if (!linked || rkProg.uSnowLoc < 0) {
+            LOGE("Mobile snow cover: a snow shader program could not be built, snow on the ground is off");
+            return false;
+        }
+        return true;
+    }
+
+    // The framebuffer the wrapper returns to when the engine asks for "the screen".
+    // Normally the real window framebuffer; the mobile post-processing temporarily points it at
+    // its own scene target (see GrpMobilePostFX.cpp).
+    static GLint s_defaultScreenFbo = 0;
     static bool s_bProgramsInitialized = false;
 
     static unsigned int s_enabledAttribMask = 0;
@@ -1199,6 +1305,24 @@ namespace {
         s_progs[PROG_UBER_OPAQUE].Init(vsUber, fShaderUberOpaque);
         s_progs[PROG_UBER_DISCARD].Init(vsUber, fShaderUberDiscard);
 
+        // mobile snow cover (both variants of a path must build, otherwise that path draws no snow)
+        s_snowPass = false;
+        s_snow[0] = 0.0f;
+        {
+            const char* c_szUberMarker = "float isPuddle = ";
+            const char* c_szMode0Marker = "if (uColorOp1 != 1 && (uHasTexture1";
+            const bool bUberOpaque = InitSnowProgram(s_progs[PROG_UBER_SNOW_OPAQUE], vsUber,
+                BuildSnowFragmentSource(fShaderUberOpaque, s_snowDeclsUber, c_szUberMarker, s_snowStmtUber));
+            const bool bUberDiscard = InitSnowProgram(s_progs[PROG_UBER_SNOW_DISCARD], vsUber,
+                BuildSnowFragmentSource(fShaderUberDiscard, s_snowDeclsUber, c_szUberMarker, s_snowStmtUber));
+            const bool bMode0Opaque = InitSnowProgram(s_progs[PROG_MODE0_SNOW_OPAQUE], vs0,
+                BuildSnowFragmentSource(fShaderMode0Opaque, s_snowDeclsMode0, c_szMode0Marker, s_snowStmtMode0));
+            const bool bMode0Discard = InitSnowProgram(s_progs[PROG_MODE0_SNOW_DISCARD], vs0,
+                BuildSnowFragmentSource(fShaderMode0Discard, s_snowDeclsMode0, c_szMode0Marker, s_snowStmtMode0));
+            s_snowUberOk = bUberOpaque && bUberDiscard;
+            s_snowMode0Ok = bMode0Opaque && bMode0Discard;
+        }
+
         glDeleteShader(vs0);
         glDeleteShader(vs1);
         glDeleteShader(vsUber);
@@ -1358,6 +1482,18 @@ namespace {
         const bool hasClip = (dev->m_ClipPlaneEnable != 0);
         const bool hasAlphaTest = (dev->m_AlphaTestEnable != 0);
 
+        // mobile snow cover: while the terrain is drawn with snow, the same choices among the snow programs
+        if (s_snowPass) {
+            if (shaderMode == 0 && s_snowMode0Ok)
+                return (hasAlphaTest || hasClip) ? PROG_MODE0_SNOW_DISCARD : PROG_MODE0_SNOW_OPAQUE;
+            if (shaderMode >= 2 && s_snowUberOk) {
+                if (hasClip) return PROG_UBER_SNOW_DISCARD;
+                if (shaderMode == 2 && dev->m_psConsts[15][0] <= 0.5f) return PROG_UBER_SNOW_DISCARD;
+                if ((shaderMode == 4 || shaderMode == 7) && hasAlphaTest) return PROG_UBER_SNOW_DISCARD;
+                return PROG_UBER_SNOW_OPAQUE;
+            }
+        }
+
         if (shaderMode == 0) {
             return (hasAlphaTest || hasClip) ? PROG_MODE0_DISCARD : PROG_MODE0_OPAQUE;
         }
@@ -1413,6 +1549,9 @@ namespace {
             p->lastAlphaRef = dev->m_AlphaRef;
             glUniform1f(p->uAlphaRefLoc, (float)dev->m_AlphaRef / 255.0f);
         }
+
+        if (p->uSnowLoc >= 0)   // snow programs only
+            UploadVec4IfChanged(p->uSnowLoc, p->cSnow, s_snow);
 
         DWORD dirty = p->pendingDirtyFlags;
         if (dirty == 0)
@@ -1666,7 +1805,6 @@ HRESULT IDirect3D8::CreateDevice(UINT Adapter, D3DDEVTYPE DeviceType, HWND hFocu
 
 HRESULT IDirect3DDevice8::SetRenderTarget(LPDIRECT3DSURFACE8 pRenderTarget, LPDIRECT3DSURFACE8) {
     EnsureProgramInitialized();
-    static GLint s_defaultScreenFbo = 0;
     static uint32_t s_fboCtxGen = 1;
     if (s_fboCtxGen != g_AndroidGLContextGen) {
         s_fboCtxGen = g_AndroidGLContextGen;
@@ -1720,14 +1858,50 @@ HRESULT IDirect3DDevice8::SetRenderTarget(LPDIRECT3DSURFACE8 pRenderTarget, LPDI
         m_pCurrentRenderTargetTex = NULL;
         m_Viewport = m_ScreenViewport;
         glViewport(0, 0,
-            (g_AndroidPhysWidth > 0) ? g_AndroidPhysWidth : m_ScreenViewport.Width,
-            (g_AndroidPhysHeight > 0) ? g_AndroidPhysHeight : m_ScreenViewport.Height);
+            (MobileGL_ScreenPixelWidth() > 0) ? MobileGL_ScreenPixelWidth() : m_ScreenViewport.Width,
+            (MobileGL_ScreenPixelHeight() > 0) ? MobileGL_ScreenPixelHeight() : m_ScreenViewport.Height);
     }
 #ifdef ENABLE_MOBILE_PERF_DEBUGGER
     ++g_mobileGLStats.fboSwitches;
 #endif
     m_DirtyFlags |= 4;
     return S_OK;
+}
+
+void MobileGL_SetScreenFramebuffer(GLuint fbo) {
+    s_defaultScreenFbo = (GLint)fbo;
+}
+
+bool MobileGL_BeginTerrainSnow(bool bShaderTerrain, float fCover, float fScaleU, float fScaleV, bool bLit) {
+    if (!s_bProgramsInitialized || !(bShaderTerrain ? s_snowUberOk : s_snowMode0Ok))
+        return false;
+    if (!(fCover > 0.0f) || !(fScaleU == fScaleU) || !(fScaleV == fScaleV))
+        return false;
+    s_snowPass = true;
+    s_snow[0] = (fCover < 1.0f) ? fCover : 1.0f;
+    s_snow[1] = fScaleU;
+    s_snow[2] = fScaleV;
+    s_snow[3] = bLit ? 1.0f : 0.0f;
+    return true;
+}
+
+void MobileGL_ClearTerrainSnow() {
+    s_snow[0] = 0.0f;
+}
+
+void MobileGL_EndTerrainSnow() {
+    s_snowPass = false;
+    s_snow[0] = 0.0f;
+}
+
+void IDirect3DDevice8::DiscardRenderTargetDepth() {
+    // Only for our own offscreen FBOs; the color attachment (the texture that gets sampled) is kept.
+    if (!m_pCurrentRenderTargetTex || !m_pCurrentRenderTargetTex->glFbo)
+        return;
+    if (m_pCurrentRenderTargetTex->contextGen != g_AndroidGLContextGen)
+        return;
+    static const GLenum s_depthAttachment[1] = { GL_DEPTH_ATTACHMENT };
+    glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, s_depthAttachment);
 }
 
 HRESULT IDirect3DDevice8::Clear(DWORD Count, const D3DRECT* pRects, DWORD Flags, D3DCOLOR Color, float Z, DWORD Stencil) {
@@ -1965,8 +2139,9 @@ HRESULT IDirect3DDevice8::SetTexture(DWORD Stage, LPDIRECT3DBaseTexture8 pTextur
             glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, tex->m_rgbaBackup.data());
             if (tex->format == D3DFMT_A4R4G4B4) {
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+                const GLint fontFilter = g_MobileTextPixelExact ? GL_NEAREST : GL_LINEAR;
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, fontFilter);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, fontFilter);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
                 tex->lastWrapS = GL_CLAMP_TO_EDGE;

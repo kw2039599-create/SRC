@@ -1620,13 +1620,13 @@ struct SWindowBaseLayout
 
 	CNumberLine::CNumberLine(PyObject * ppyObject) : CWindow(ppyObject)
 	{
-		m_strPath = YMIR_STR("d:/y2wk work/ui/game/taskbar/");
+		m_strPath = YMIR_STR("d:/world online/ui/game/taskbar/");
 		m_iHorizontalAlign = HORIZONTAL_ALIGN_LEFT;
 		m_dwWidthSummary = 0;
 	}
 	CNumberLine::CNumberLine(CWindow * pParent) : CWindow(NULL)
 	{
-		m_strPath = YMIR_STR("d:/y2wk work/ui/game/taskbar/");
+		m_strPath = YMIR_STR("d:/world online/ui/game/taskbar/");
 		m_iHorizontalAlign = HORIZONTAL_ALIGN_LEFT;
 		m_dwWidthSummary = 0;
 
@@ -3218,4 +3218,4 @@ struct SWindowBaseLayout
 #endif
 
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

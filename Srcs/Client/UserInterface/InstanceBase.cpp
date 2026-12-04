@@ -3876,7 +3876,7 @@ float CInstanceBase::GetBaseHeight()
 	return fRaceHeight;
 }
 #endif
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+
 #ifdef ELEMENT_SPELL_WORLDARD
 
 void CInstanceBase::SetElementEffect(BYTE wElementsEffect)

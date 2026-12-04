@@ -181,4 +181,4 @@ class CParticleSystemInstance : public CEffectElementBaseInstance
 		CParticleProperty * m_pParticleProperty;
 		CEmitterProperty * m_pEmitterProperty;
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

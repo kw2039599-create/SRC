@@ -1,8 +1,8 @@
 #include "StdAfx.h"
 #include "GameType.h"
 
-std::string g_strResourcePath = YMIR_STR("d:/y2wk work/");
-std::string g_strImagePath = YMIR_STR("d:/y2wk work/ui/");
+std::string g_strResourcePath = YMIR_STR("d:/world online/");
+std::string g_strImagePath = YMIR_STR("d:/world online/ui/");
 
 std::string g_strGuildSymbolPathName = "mark/10/";
 
@@ -165,4 +165,4 @@ int* GetAuraRefineInfo(BYTE bLevel)
 	return NULL;
 }
 #endif
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

@@ -64,14 +64,18 @@ namespace script
 
 			std::string &       GetError();
 
+			// World Online language layer: the script came as UTF-8 ("@9999" in front)
+			bool                IsUtf8() const { return m_isUtf8; }
+
 		private:
 			void                SetError(const char *str);
 			bool                GetArg(const char * c_atr_base, int arg_len, TArgList & argList);
 
 			std::string         m_stError;
 			std::list<TCmd>     m_cmdList;
+			bool                m_isUtf8;
     };
 }
 
 #endif
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

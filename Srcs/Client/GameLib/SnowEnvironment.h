@@ -4,6 +4,20 @@
 
 class CSnowParticle;
 
+#ifdef __ANDROID__
+// Mobile day / weather cycle: lets CPythonBackground drive the rain / snow particles without
+// touching the player's rain / snow options. iType 0 = not driven (normal behaviour).
+struct SMobileWeatherParticles
+{
+	int iType;				// 0 = not driven, 1 = rain, 2 = snow
+	int iRainFrustum;		// rain strength while raining: 8 (light) / 16 / 25 (storm)
+	float fIntensity;		// 0..1, scales how many drops / flakes are spawned
+	float fMinDistance;		// new particles only appear further than this from the player
+	float fSpawnCarry;		// fractional spawn count carried to the next frame
+};
+extern SMobileWeatherParticles g_kMobileWeatherParticles;
+#endif
+
 class CSnowEnvironment : public CScreen
 {
 public:
@@ -15,6 +29,9 @@ public:
 
 	void Enable();
 	void Disable();
+#ifdef __ANDROID__
+	bool IsEnabled() const { return m_bSnowEnable ? true : false; }
+#endif
 
 	void Update(const D3DXVECTOR3& c_rv3Pos);
 	void Deform();
@@ -57,4 +74,4 @@ protected:
 
 
 
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

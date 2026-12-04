@@ -1521,8 +1521,8 @@ void CPythonPlayer::AlarmHaveToGo()
 
 	PixelPosition.y *= -1.0f;
 
-	CEffectManager::Instance().RegisterEffect(YMIR_STR("d:/y2wk work/effect/etc/compass/appear_middle.mse"));
-	CEffectManager::Instance().CreateEffect(YMIR_STR("d:/y2wk work/effect/etc/compass/appear_middle.mse"), PixelPosition, v3Rotation);
+	CEffectManager::Instance().RegisterEffect(YMIR_STR("d:/world online/effect/etc/compass/appear_middle.mse"));
+	CEffectManager::Instance().CreateEffect(YMIR_STR("d:/world online/effect/etc/compass/appear_middle.mse"), PixelPosition, v3Rotation);
 }
 
 #include <map>
@@ -2242,7 +2242,7 @@ void CPythonPlayer::RefreshInventory()
 }
 #endif
 #endif
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+
 #if defined(__BL_PARTY_POSITION__)
 void CPythonPlayer::UpdatePartyMemberPosition(DWORD dwPID, long lX, long lY)
 {
@@ -2378,6 +2378,82 @@ static float s_fMobileTutorialLastTargetY = 0.0f;
 static float s_fMobileTutorialLastDistMeters = 0.0f;
 static DWORD s_dwMobileTutorialLastVID = 0;
 static bool s_bMobileTutorialHasValidTarget = false;
+
+// ---------------------------------------------------------------------------------------------
+// Tap-to-walk (mobile): a free destination chosen on the atlas. It uses the same path finder and
+// golden footsteps as the tutorial guide and also walks the main character along the trail.
+// Driven from RenderMobileTutorialFootsteps(); started / stopped through player.MobileNav*().
+// ---------------------------------------------------------------------------------------------
+enum
+{
+	MOBILE_NAV_IDLE      = 0,
+	MOBILE_NAV_WALKING   = 1,
+	MOBILE_NAV_ARRIVED   = 2,
+	MOBILE_NAV_BLOCKED   = 3,	// no way to the place, or the character could not move
+	MOBILE_NAV_CANCELLED = 4,	// the player took over (joystick, tap, attack), died or changed map
+};
+
+static bool  s_bMobileNavActive = false;
+static bool  s_bMobileNavJustStarted = false;
+static float s_fMobileNavX = 0.0f;
+static float s_fMobileNavY = 0.0f;
+static int   s_iMobileNavResult = MOBILE_NAV_IDLE;
+static DWORD s_dwMobileNavSerial = 0;
+static DWORD s_dwMobileNavStartMs = 0;
+static size_t s_nMobileNavProgressStep = 0;
+static std::vector<D3DXVECTOR2> s_vecMobileNavTrail;	// thinned copy of the trail for the map
+
+extern "C" void MobileNav_Start(float fX, float fY)
+{
+	s_bMobileNavActive = true;
+	s_bMobileNavJustStarted = true;
+	s_fMobileNavX = fX;
+	s_fMobileNavY = fY;
+	s_iMobileNavResult = MOBILE_NAV_WALKING;
+	s_nMobileNavProgressStep = 0;
+	s_vecMobileNavTrail.clear();
+	s_dwMobileNavStartMs = ELTimer_GetMSec();
+	++s_dwMobileNavSerial;
+}
+
+extern "C" void MobileNav_Stop(int iResult)
+{
+	if (!s_bMobileNavActive)
+		return;
+	s_bMobileNavActive = false;
+	s_bMobileNavJustStarted = false;
+	s_iMobileNavResult = iResult;
+	s_vecMobileNavTrail.clear();
+}
+
+extern "C" int MobileNav_GetState(float* outX, float* outY)
+{
+	if (outX) *outX = s_fMobileNavX;
+	if (outY) *outY = s_fMobileNavY;
+	return s_bMobileNavActive ? (int)MOBILE_NAV_WALKING : s_iMobileNavResult;
+}
+
+// Copies the part of the trail that is still ahead of the player (x, y pairs). Returns the point count.
+extern "C" int MobileNav_GetTrail(float* outXY, int iMaxPoints)
+{
+	if (!s_bMobileNavActive || !outXY || iMaxPoints <= 0)
+		return 0;
+
+	const size_t kThin = 3;	// the copy keeps every 3rd footprint
+	size_t uStart = s_nMobileNavProgressStep / kThin + 1;
+	int iCount = 0;
+	for (size_t i = uStart; i < s_vecMobileNavTrail.size() && iCount < iMaxPoints - 1; ++i)
+	{
+		outXY[iCount * 2 + 0] = s_vecMobileNavTrail[i].x;
+		outXY[iCount * 2 + 1] = s_vecMobileNavTrail[i].y;
+		++iCount;
+	}
+	outXY[iCount * 2 + 0] = s_fMobileNavX;
+	outXY[iCount * 2 + 1] = s_fMobileNavY;
+	return iCount + 1;
+}
+
+extern "C" bool AndroidGetJoystickMoveDir(float* outDeg);
 
 extern "C" void MobileTutorial_SetGuideTarget(bool bEnable, DWORD dwNPCVnum)
 {
@@ -3117,27 +3193,78 @@ static void BakeStationaryFootprintsFromPath(CPythonBackground& rkBG, CMapOutdoo
 
 static void RenderMobileTutorialFootsteps(CPythonPlayer* pPlayer)
 {
-	if (!s_bMobileTutorialGuideActive || !pPlayer || !CPythonBackground::InstancePtr())
+	if (!pPlayer || !CPythonBackground::InstancePtr())
+		return;
+
+	// Tap-to-walk shares the trail with the tutorial guide; while it is active it owns the target.
+	const bool bNav = s_bMobileNavActive;
+	if (!s_bMobileTutorialGuideActive && !bNav)
 		return;
 
 	CPythonBackground& rkBG = CPythonBackground::Instance();
 	if (!rkBG.IsMapOutdoor() || !rkBG.IsMapReady())
+	{
+		if (bNav)
+			MobileNav_Stop(MOBILE_NAV_CANCELLED);
 		return;
+	}
 
 	float targetX = 0.0f, targetY = 0.0f;
 	DWORD targetVID = 0;
-	if (!MobileTutorial_GetGuideState(&targetX, &targetY, NULL, &targetVID))
+	if (bNav)
+	{
+		targetX = s_fMobileNavX;
+		targetY = s_fMobileNavY;
+	}
+	else if (!MobileTutorial_GetGuideState(&targetX, &targetY, NULL, &targetVID))
 		return;
 
 	TPixelPosition kPlayerPos;
 	pPlayer->NEW_GetMainActorPosition(&kPlayerPos);
 
 	float totalDist = hypotf(targetX - kPlayerPos.x, targetY - kPlayerPos.y);
-	if (totalDist < 130.0f)
+
+	CInstanceBase* pkNavMain = NULL;
+	static float s_navPrevX = 0.0f;
+	static float s_navPrevY = 0.0f;
+	static DWORD s_navSeenSerial = 0;
+	const bool bNavNewRequest = (bNav && s_navSeenSerial != s_dwMobileNavSerial);
+	if (bNav)
+	{
+		pkNavMain = pPlayer->NEW_GetMainActorPtr();
+		float fJoyDeg = 0.0f;
+		if (!pkNavMain || pkNavMain->IsDead() || AndroidGetJoystickMoveDir(&fJoyDeg))
+		{
+			MobileNav_Stop(MOBILE_NAV_CANCELLED);
+			return;
+		}
+		// The player started to fight: the fight goes first. (Not in the first moments, so a hit that was
+		// already on its way when the map was tapped does not cancel the walk.)
+		if (!bNavNewRequest && (ELTimer_GetMSec() - s_dwMobileNavStartMs) > 1500 && pkNavMain->IsAttacking())
+		{
+			MobileNav_Stop(MOBILE_NAV_CANCELLED);
+			return;
+		}
+		// A warp or teleport moved the character somewhere else: the old destination means nothing now.
+		if (!bNavNewRequest && hypotf(kPlayerPos.x - s_navPrevX, kPlayerPos.y - s_navPrevY) > 3000.0f)
+		{
+			MobileNav_Stop(MOBILE_NAV_CANCELLED);
+			return;
+		}
+		s_navPrevX = kPlayerPos.x;
+		s_navPrevY = kPlayerPos.y;
+
+		if (totalDist < 110.0f)
+		{
+			MobileNav_Stop(MOBILE_NAV_ARRIVED);
+			return;
+		}
+	}
+	else if (totalDist < 130.0f)
 		return;
 
 	LPDIRECT3DTEXTURE8 lpTex = GetOrCreateGoldenFootstepTexture();
-	if (!lpTex)
+	if (!lpTex && !bNav)
 		return;
 
 	CMapOutdoor& rkMap = rkBG.GetMapOutdoorRef();
@@ -3193,6 +3320,33 @@ static void RenderMobileTutorialFootsteps(CPythonPlayer* pPlayer)
 			needRebuild = true;
 	}
 
+	static bool  s_navForceReplan = false;
+	static DWORD s_navLastPlanMs = 0;
+	static int   s_navPlanTerrainX = -9999;
+	static int   s_navPlanTerrainY = -9999;
+	if (bNav)
+	{
+		// Far parts of a trail are planned through map pieces that were not loaded yet. Plan again when the
+		// player enters another map piece, so the rest of the way also goes around what is in it.
+		const TOutdoorMapCoordinate& rNavCoord = rkMap.GetCurCoordinate();
+		const bool bNavNewPiece = ((int)rNavCoord.m_sTerrainCoordX != s_navPlanTerrainX || (int)rNavCoord.m_sTerrainCoordY != s_navPlanTerrainY);
+
+		if (bNavNewRequest || s_navForceReplan)
+			needRebuild = true;
+		else if (bNavNewPiece && (nowMs - s_navLastPlanMs) > 1200)
+			needRebuild = true;
+		else if (needRebuild && (nowMs - s_navLastPlanMs) < 1000)
+			needRebuild = false;	// e.g. a way too short for footsteps: never run the path finder every frame
+
+		if (needRebuild)
+		{
+			s_navForceReplan = false;
+			s_navLastPlanMs = nowMs;
+			s_navPlanTerrainX = (int)rNavCoord.m_sTerrainCoordX;
+			s_navPlanTerrainY = (int)rNavCoord.m_sTerrainCoordY;
+		}
+	}
+
 	if (needRebuild)
 	{
 		s_lastReplanCheckMs = nowMs;
@@ -3224,7 +3378,130 @@ static void RenderMobileTutorialFootsteps(CPythonPlayer* pPlayer)
 		BuildSmartFootstepPath(rkBG, rkMap, kPlayerPos.x, kPlayerPos.y, targetX, targetY, npcObstacles, waypoints);
 		BakeStationaryFootprintsFromPath(rkBG, rkMap, waypoints, targetX, targetY, s_bakedFootprints);
 		s_activeStartStep = 0;
+
+		if (bNav)
+		{
+			s_vecMobileNavTrail.clear();
+			for (size_t i = 0; i < s_bakedFootprints.size(); i += 3)
+				s_vecMobileNavTrail.push_back(D3DXVECTOR2(s_bakedFootprints[i].pathX, s_bakedFootprints[i].pathY));
+		}
 	}
+
+	if (bNav && pkNavMain)
+	{
+		const size_t kNoStep = (size_t)-1;
+		static size_t s_navIssuedStep = kNoStep;
+		static DWORD  s_navLastMoveMs = 0;
+		static float  s_navStuckX = 0.0f;
+		static float  s_navStuckY = 0.0f;
+		static DWORD  s_navStuckCheckMs = 0;
+		static int    s_navStuckCount = 0;
+
+		if (bNavNewRequest)
+		{
+			s_navSeenSerial = s_dwMobileNavSerial;
+			s_navStuckX = kPlayerPos.x;
+			s_navStuckY = kPlayerPos.y;
+			s_navStuckCheckMs = nowMs;
+			s_navStuckCount = 0;
+		}
+		if (needRebuild)
+			s_navIssuedStep = kNoStep;
+
+		const size_t uSteps = s_bakedFootprints.size();
+		s_nMobileNavProgressStep = (s_activeStartStep < uSteps) ? s_activeStartStep : 0;
+
+		// Does the trail lead to the place itself? When the path finder cannot reach it, the trail ends at
+		// the nearest open ground instead (the footsteps stop about two steps before a reached place).
+		bool bTrailReachesTarget = true;
+		if (uSteps > 0)
+			bTrailReachesTarget = (hypotf(targetX - s_bakedFootprints[uSteps - 1].pathX, targetY - s_bakedFootprints[uSteps - 1].pathY) < 420.0f);
+
+		const size_t kLookAhead = 4;	// walk towards the footprint ~5 m ahead: smooth turns, no corner cutting
+		size_t uGoalStep = kNoStep;
+		float fGoalX = targetX;
+		float fGoalY = targetY;
+		bool bStopHere = false;
+
+		if (uSteps == 0 || s_activeStartStep + kLookAhead >= uSteps)
+		{
+			if (bTrailReachesTarget)
+			{
+				uGoalStep = uSteps + 1;		// last part: straight to the place
+			}
+			else
+			{
+				const SBakedWorldFootprint& rLast = s_bakedFootprints[uSteps - 1];
+				if (hypotf(rLast.pathX - kPlayerPos.x, rLast.pathY - kPlayerPos.y) < 170.0f)
+					bStopHere = true;	// as close as the way goes
+				else
+				{
+					uGoalStep = uSteps - 1;
+					fGoalX = rLast.pathX;
+					fGoalY = rLast.pathY;
+				}
+			}
+		}
+		else
+		{
+			uGoalStep = s_activeStartStep + kLookAhead;
+			fGoalX = s_bakedFootprints[uGoalStep].pathX;
+			fGoalY = s_bakedFootprints[uGoalStep].pathY;
+		}
+
+		if (bStopHere)
+		{
+			pkNavMain->NEW_Stop();
+			MobileNav_Stop(MOBILE_NAV_BLOCKED);
+			return;
+		}
+
+		// Give a new move order when the goal moved two footprints on (so the character never stops between
+		// orders), on the last part, after a new plan, and now and then in case a hit or a skill stopped it.
+		bool bIssue = false;
+		if (s_navIssuedStep == kNoStep)
+			bIssue = true;
+		else if (uGoalStep != s_navIssuedStep && (uGoalStep >= uSteps || uGoalStep >= s_navIssuedStep + 2 || uGoalStep < s_navIssuedStep))
+			bIssue = true;
+		else if ((nowMs - s_navLastMoveMs) > 700)
+			bIssue = true;
+
+		if (bIssue)
+		{
+			TPixelPosition kNavDst;
+			kNavDst.x = fGoalX;
+			kNavDst.y = fGoalY;
+			kNavDst.z = kPlayerPos.z;
+			pkNavMain->NEW_MoveToDestPixelPositionDirection(kNavDst);
+			s_navIssuedStep = uGoalStep;
+			s_navLastMoveMs = nowMs;
+		}
+
+		// Not moving: plan again twice, then give up instead of pushing against something for ever.
+		if ((nowMs - s_navStuckCheckMs) > 1600)
+		{
+			if (hypotf(kPlayerPos.x - s_navStuckX, kPlayerPos.y - s_navStuckY) < 60.0f)
+			{
+				if (++s_navStuckCount >= 3)
+				{
+					pkNavMain->NEW_Stop();
+					MobileNav_Stop(MOBILE_NAV_BLOCKED);
+					return;
+				}
+				s_navForceReplan = true;
+			}
+			else
+			{
+				s_navStuckCount = 0;
+			}
+			s_navStuckX = kPlayerPos.x;
+			s_navStuckY = kPlayerPos.y;
+			s_navStuckCheckMs = nowMs;
+		}
+	}
+
+	if (!lpTex)
+		return;
 
 	if (s_bakedFootprints.empty() || s_activeStartStep >= s_bakedFootprints.size())
 		return;
@@ -3431,6 +3708,13 @@ static void RenderMobileTutorialFootsteps(CPythonPlayer* pPlayer)
 void CPythonPlayer::RenderAutoHuntCircle()
 {
 #ifdef __ANDROID__
+	if (s_bMobileNavJustStarted)
+	{
+		// A walk to a point on the map replaces a pending "go there and click / attack" order.
+		s_bMobileNavJustStarted = false;
+		__ClearReservedAction();
+		__ClearAutoAttackTargetActorID();
+	}
 	RenderMobileTutorialFootsteps(this);
 #endif
 	// 1. If visualizer is turned off, destroy the effect immediately
@@ -3473,7 +3757,7 @@ void CPythonPlayer::RenderAutoHuntCircle()
 	// 4. Register and create the effect instance once when visualizer turns on
 	if (m_dwAutoHuntCircleEffectIndex == 0)
 	{
-		const char* c_szEffectPath = YMIR_STR("d:/y2wk work/effect/etc/auto_hunt/auto_hunt_range_01.mse");
+		const char* c_szEffectPath = YMIR_STR("d:/world online/effect/etc/auto_hunt/auto_hunt_range_01.mse");
 
 		DWORD dwEffectCRC = 0;
 		if (!CEffectManager::Instance().RegisterEffect2(c_szEffectPath, &dwEffectCRC, false))

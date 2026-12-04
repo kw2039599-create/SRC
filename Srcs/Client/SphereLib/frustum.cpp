@@ -143,4 +143,3 @@ void Frustum::BuildViewFrustum2(D3DXMATRIX& mat, float fNear, float fFar, float 
 	BuildViewFrustum(mat);
 	m_bUsingSphere = true;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075

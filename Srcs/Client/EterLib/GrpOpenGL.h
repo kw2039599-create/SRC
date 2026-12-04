@@ -67,6 +67,17 @@
 		#include <arm_neon.h>
 	#endif
 	void NotifyAndroidGLBufferDeleted(GLuint vbo, GLuint ibo);
+	// Tells the wrapper which framebuffer is "the screen" (used by the mobile post-processing).
+	void MobileGL_SetScreenFramebuffer(GLuint fbo);
+	// Mobile snow cover on the terrain (GameLib/MapOutdoorRenderHTP.cpp). The terrain is drawn with
+	// extra shader programs that mix a snow texture (texture stage 2) into the ground in patches.
+	// Begin: bShaderTerrain = the terrain pixel shader is active (else fixed function). fCover 0..1,
+	// fScaleU / fScaleV turn the ground texture coordinate into the snow texture coordinate,
+	// bLit = give the snow the same fine relief lighting as the detailed ground.
+	// Returns false when the snow programs are not available (then draw normally).
+	bool MobileGL_BeginTerrainSnow(bool bShaderTerrain, float fCover, float fScaleU, float fScaleV, bool bLit);
+	void MobileGL_ClearTerrainSnow();	// the next draws get no snow (the snow programs stay selected)
+	void MobileGL_EndTerrainSnow();		// back to the normal programs
 #else
 	#ifndef WIN32_LEAN_AND_MEAN
 		#define WIN32_LEAN_AND_MEAN
@@ -1476,6 +1487,11 @@ extern "C" int g_AndroidPhysWidth;
 extern "C" int g_AndroidPhysHeight;
 extern "C" int g_AndroidScreenWidth;
 extern "C" int g_AndroidScreenHeight;
+// see GrpOpenGL.cpp: pixel size of "the screen" while the mobile post-processing draws a scaled scene
+extern "C" int g_MobileScreenTargetWidth;
+extern "C" int g_MobileScreenTargetHeight;
+inline int MobileGL_ScreenPixelWidth() { return (g_MobileScreenTargetWidth > 0) ? g_MobileScreenTargetWidth : g_AndroidPhysWidth; }
+inline int MobileGL_ScreenPixelHeight() { return (g_MobileScreenTargetHeight > 0) ? g_MobileScreenTargetHeight : g_AndroidPhysHeight; }
 #endif
 
 struct IDirect3DDevice8 {
@@ -1682,6 +1698,10 @@ struct IDirect3DDevice8 {
 	HRESULT GetViewport(D3DVIEWPORT8* pVp) { if (pVp) *pVp = m_Viewport; return S_OK; }
 	#ifdef ANDROID
 	HRESULT SetRenderTarget(LPDIRECT3DSURFACE8 pRenderTarget, LPDIRECT3DSURFACE8 pNewZStencil);
+	// Call at the end of an offscreen pass (shadow map, reflection) while its target is still bound.
+	// Mobile GPUs are tile based: without this hint they copy the whole depth buffer of the pass
+	// back to memory although nothing ever reads it. Does nothing for the screen framebuffer.
+	void DiscardRenderTargetDepth();
 #else
 	HRESULT SetRenderTarget(LPDIRECT3DSURFACE8 pRenderTarget, LPDIRECT3DSURFACE8) {
 #ifndef ANDROID
@@ -1723,18 +1743,20 @@ struct IDirect3DDevice8 {
 			} else {
 				m_Viewport = *v;
 #ifdef __ANDROID__
+				const int iPixW = MobileGL_ScreenPixelWidth();
+				const int iPixH = MobileGL_ScreenPixelHeight();
 				if (v->X == 0 && v->Y == 0) {
 					m_ScreenViewport = *v;
 					glViewport(0, 0,
-						(g_AndroidPhysWidth > 0) ? g_AndroidPhysWidth : v->Width,
-						(g_AndroidPhysHeight > 0) ? g_AndroidPhysHeight : v->Height);
-				} else if (g_AndroidPhysWidth > 0 && g_AndroidPhysHeight > 0 && g_AndroidScreenWidth > 0 && g_AndroidScreenHeight > 0) {
-					float sx = (float)g_AndroidPhysWidth / (float)g_AndroidScreenWidth;
-					float sy = (float)g_AndroidPhysHeight / (float)g_AndroidScreenHeight;
+						(iPixW > 0) ? iPixW : v->Width,
+						(iPixH > 0) ? iPixH : v->Height);
+				} else if (iPixW > 0 && iPixH > 0 && g_AndroidScreenWidth > 0 && g_AndroidScreenHeight > 0) {
+					float sx = (float)iPixW / (float)g_AndroidScreenWidth;
+					float sy = (float)iPixH / (float)g_AndroidScreenHeight;
 					GLint vx = (GLint)(v->X * sx + 0.5f);
 					GLint vw = (GLint)(v->Width * sx + 0.5f);
 					GLint vh = (GLint)(v->Height * sy + 0.5f);
-					GLint vy = g_AndroidPhysHeight - (GLint)((v->Y + v->Height) * sy + 0.5f);
+					GLint vy = iPixH - (GLint)((v->Y + v->Height) * sy + 0.5f);
 					glViewport(vx, vy, vw, vh);
 				} else {
 					glViewport(v->X, v->Y, v->Width, v->Height);
@@ -2496,15 +2518,23 @@ inline HRESULT IDirect3DTexture8::UnlockRect(UINT Level) {
 		glBindTexture(GL_TEXTURE_2D, glId);
 		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 		if (format == D3DFMT_A4R4G4B4) {
-			// High-contrast alpha LUT for CGraphicFontTexture 4-bit font atlases (eliminates muddy gray text halo)
+			// Plain 4-bit -> 8-bit expansion. Font weight/contrast is decided once in
+			// MobileRenderGlyph (PC/GDI emulation); a second curve here would also
+			// change every other A4R4G4B4 texture.
+#ifndef __ANDROID__
 			static const DWORD s_crispFontAlphaLUT[16] = {
 				0, 0, 28, 64, 104, 144, 180, 210, 232, 245, 252, 255, 255, 255, 255, 255
 			};
+#endif
 			std::vector<DWORD> rgba((size_t)w * (size_t)h);
 			const WORD* src = (const WORD*)pLockedData;
 			for (int i = 0; i < w * h; ++i) {
 				WORD c = src[i];
+#ifdef __ANDROID__
+				DWORD a = ((c >> 12) & 0xF) * 17;
+#else
 				DWORD a = s_crispFontAlphaLUT[(c >> 12) & 0xF];
+#endif
 				DWORD r = ((c >> 8) & 0xF) * 17;
 				DWORD g = ((c >> 4) & 0xF) * 17;
 				DWORD b = (c & 0xF) * 17;
@@ -2563,8 +2593,9 @@ inline HRESULT IDirect3DTexture8::UnlockRect(UINT Level) {
 		}
 #ifdef __ANDROID__
 		if (format == D3DFMT_A4R4G4B4) {
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+			const GLint fontFilter = g_MobileTextPixelExact ? GL_NEAREST : GL_LINEAR;
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, fontFilter);
+			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, fontFilter);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 			lastWrapS = GL_CLAMP_TO_EDGE;

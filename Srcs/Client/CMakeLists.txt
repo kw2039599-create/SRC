@@ -3,12 +3,14 @@ project("WorldOnline")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include \"${CMAKE_CURRENT_SOURCE_DIR}/EterBase/ObfStr.h\" -O3 -g0 -fvisibility=hidden -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-stack-protector -fsigned-char -fms-extensions -fno-autolink -ferror-limit=0 -Wno-pragma-pack -Wno-invalid-token-paste -Wno-register")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include \"${CMAKE_CURRENT_SOURCE_DIR}/EterBase/CoreCompat.h\" -O3 -g0 -fvisibility=hidden -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-stack-protector -fsigned-char -fms-extensions -fno-autolink -ferror-limit=0 -Wno-pragma-pack -Wno-invalid-token-paste -Wno-register")
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O3 -g0 -fvisibility=hidden -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-stack-protector -fsigned-char -fms-extensions -fno-autolink -ferror-limit=0 -Wno-pragma-pack -Wno-invalid-token-paste")
 set(CMAKE_C_FLAGS_DEBUG "-O3 -g0 -fvisibility=hidden -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-stack-protector" CACHE STRING "" FORCE)
-set(CMAKE_CXX_FLAGS_DEBUG "-include \"${CMAKE_CURRENT_SOURCE_DIR}/EterBase/ObfStr.h\" -O3 -g0 -fvisibility=hidden -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-stack-protector" CACHE STRING "" FORCE)
-add_compile_options(-O3 -g0 -fvisibility=hidden -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-stack-protector)
+set(CMAKE_CXX_FLAGS_DEBUG "-include \"${CMAKE_CURRENT_SOURCE_DIR}/EterBase/CoreCompat.h\" -O3 -g0 -fvisibility=hidden -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-stack-protector" CACHE STRING "" FORCE)
+get_filename_component(WO_SRCS_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
+add_compile_options(-O3 -g0 -fvisibility=hidden -fno-strict-aliasing -fno-math-errno -fno-trapping-math -fno-stack-protector "-fmacro-prefix-map=${WO_SRCS_ROOT}=." "-ffile-prefix-map=${WO_SRCS_ROOT}=.")
 
+add_definitions(-DNDEBUG)
 add_definitions(-DENABLE_OPENGL)
 add_definitions(-DENABLE_MOBILE_CONTROLS)
 add_definitions(-DLOCALE_SERVICE_EUROPE)
@@ -496,6 +498,12 @@ list(FILTER GAME_LIB_SOURCES EXCLUDE REGEX ".*(CRenderTarget|RenderTargetManager
 
 file(GLOB ETER_LIB_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/EterLib/*.cpp")
 list(FILTER ETER_LIB_SOURCES EXCLUDE REGEX ".*(CRenderTarget|RenderTargetManager)\\.cpp$")
+# Notes:
+#  - EterLib/GrpMobilePostFX.cpp (mobile light shafts / bloom / cinematic colours) is picked up by the glob above.
+#  - UserInterface/PythonBackgroundMobileWeather.cpp (mobile day / weather cycle) is picked up by the UserInterface
+#    glob below; the whole file is inside #ifdef __ANDROID__ (Android and iOS).
+#  - The render target (3D model preview) code is UserInterface/CRenderTarget*.cpp - the same files the PC project
+#    builds. The EterLib copies are empty leftovers and stay excluded.
 
 # Grab all the UserInterface files FIRST and ensure VoiceChat.cpp is included
 file(GLOB USER_INTERFACE_SOURCES 
@@ -669,6 +677,7 @@ elseif(APPLE)
         "-framework GLKit"
         "-framework OpenGLES"
         "-framework CoreGraphics"
+        "-framework CoreText"
         "-framework ImageIO"
         "-framework AVFoundation"
         "-framework CoreMedia"

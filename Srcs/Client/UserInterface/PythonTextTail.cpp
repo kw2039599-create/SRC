@@ -9,6 +9,43 @@
 #include <algorithm>
 #include <filesystem>
 
+// World Online language layer (uilanguage.py) ---------------------------------------------------
+// The names drawn above monsters, NPCs and items on the ground, in the player's language. The
+// instance keeps its own (Arabic) name: only the text of the name plate changes. Unchanged while
+// the client is in Arabic, or when the language module is not loaded.
+static const char* __LanguageTailName(const char* c_szName, std::string& rstBuffer)
+{
+	if (!c_szName || !*c_szName)
+		return c_szName;
+
+	PyObject* poModules = PyImport_GetModuleDict();
+	PyObject* poModule = poModules ? PyDict_GetItemString(poModules, "uiLanguage") : NULL;
+	if (!poModule)
+		return c_szName;
+
+	PyObject* poRet = PyObject_CallMethod(poModule, (char*)"TranslateTail", (char*)"s", c_szName);
+	if (!poRet)
+	{
+		PyErr_Clear();
+		return c_szName;
+	}
+
+	const char* c_szResult = c_szName;
+	if (PyString_Check(poRet))
+	{
+		rstBuffer.assign(PyString_AS_STRING(poRet), PyString_GET_SIZE(poRet));
+		c_szResult = rstBuffer.c_str();
+	}
+	Py_DECREF(poRet);
+	return c_szResult;
+}
+
+// The Arabic text of the item name plates and of the rank titles, kept to write them again
+// when the player picks another language (CPythonTextTail::RefreshLanguage).
+static std::unordered_map<DWORD, std::string> s_kLanguageItemTailNameMap;
+static std::unordered_map<DWORD, std::string> s_kLanguageTitleNameMap;
+// -----------------------------------------------------------------------------------------------
+
 const D3DXCOLOR c_TextTail_Player_Color = D3DXCOLOR(1.0f, 1.0f, 1.0f, 1.0f);
 const D3DXCOLOR c_TextTail_Monster_Color = D3DXCOLOR(1.0f, 0.0f, 0.0f, 1.0f);
 const D3DXCOLOR c_TextTail_Item_Color = D3DXCOLOR(1.0f, 1.0f, 1.0f, 1.0f);
@@ -651,8 +688,14 @@ void CPythonTextTail::RegisterCharacterTextTail(DWORD dwGuildID, DWORD dwVirtual
 		return;
 #endif
 
+	// World Online language layer: monsters and NPCs show their name in the player's language
+	std::string stTailName;
+	const char * c_szTailName = pCharacterInstance->GetNameString();
+	if (!pCharacterInstance->IsPC())
+		c_szTailName = __LanguageTailName(c_szTailName, stTailName);
+
 	TTextTail * pTextTail = RegisterTextTail(dwVirtualID,
-											 pCharacterInstance->GetNameString(),
+											 c_szTailName,
 											 pCharacterInstance->GetGraphicThingInstancePtr(),
 											 pCharacterInstance->GetGraphicThingInstanceRef().GetHeight() + fAddHeight,
 											 c_rColor);
@@ -751,7 +794,7 @@ void CPythonTextTail::RegisterCharacterTextTail(DWORD dwGuildID, DWORD dwVirtual
 			{
 				pTextTail->pCombatZoneRankInstance = CGraphicImageInstance::New();
 				char c_pszRank[256];
-				sprintf(c_pszRank, YMIR_STR("d:/y2wk work/effect/etc/ranking_battle/ranker_%d.tga"), iCombatZoneRankID);
+				sprintf(c_pszRank, YMIR_STR("d:/world online/effect/etc/ranking_battle/ranker_%d.tga"), iCombatZoneRankID);
 				pTextTail->pCombatZoneRankInstance->SetImagePointer((CGraphicImage*)CResourceManager::Instance().GetResourcePointer(c_pszRank));
 			}
 			break;
@@ -762,6 +805,11 @@ void CPythonTextTail::RegisterCharacterTextTail(DWORD dwGuildID, DWORD dwVirtual
 
 void CPythonTextTail::RegisterItemTextTail(DWORD VirtualID, const char * c_szText, CGraphicObjectInstance * pOwner)
 {
+	// World Online language layer: the name of an item on the ground in the player's language
+	s_kLanguageItemTailNameMap[VirtualID] = c_szText ? c_szText : "";
+	std::string stTailName;
+	c_szText = __LanguageTailName(c_szText, stTailName);
+
 #ifdef __DEBUG
 	char szName[256];
 	spritnf(szName, "%s[%d]", c_szText, VirtualID);
@@ -955,6 +1003,8 @@ void CPythonTextTail::SetItemTextTailOwner(DWORD dwVID, const char * c_szName)
 
 void CPythonTextTail::DeleteCharacterTextTail(DWORD VirtualID)
 {
+	s_kLanguageTitleNameMap.erase(VirtualID);
+
 	TTextTailMap::iterator itorCharacter = m_CharacterTextTailMap.find(VirtualID);
 	TTextTailMap::iterator itorChat = m_ChatTailMap.find(VirtualID);
 
@@ -984,6 +1034,8 @@ void CPythonTextTail::DeleteCharacterTextTail(DWORD VirtualID)
 
 void CPythonTextTail::DeleteItemTextTail(DWORD VirtualID)
 {
+	s_kLanguageItemTailNameMap.erase(VirtualID);
+
 	TTextTailMap::iterator itor = m_ItemTextTailMap.find(VirtualID);
 
 	if (m_ItemTextTailMap.end() == itor)
@@ -1134,6 +1186,11 @@ void CPythonTextTail::AttachTitle(DWORD dwVID, const char * c_szName, const D3DX
 
 	TTextTail * pTextTail = itor->second;
 
+	// World Online language layer: the rank title in the player's language
+	s_kLanguageTitleNameMap[dwVID] = c_szName ? c_szName : "";
+	std::string stTitleName;
+	c_szName = __LanguageTailName(c_szName, stTitleName);
+
 	CGraphicTextInstance *& prTitle = pTextTail->pTitleTextInstance;
 	if (!prTitle)
 	{
@@ -1151,6 +1208,8 @@ void CPythonTextTail::AttachTitle(DWORD dwVID, const char * c_szName, const D3DX
 
 void CPythonTextTail::DetachTitle(DWORD dwVID)
 {
+	s_kLanguageTitleNameMap.erase(dwVID);
+
 	if (!bPKTitleEnable)
 		return;
 
@@ -1262,6 +1321,69 @@ void CPythonTextTail::Initialize()
 	m_ItemTextTailList.reserve(256);
 }
 
+// World Online language layer: the player picked another language. The name plates that are
+// already on the screen are written again: monsters, NPCs, items on the ground and rank titles.
+// Player names, guild names and levels are not texts of the game and stay as they are.
+void CPythonTextTail::RefreshLanguage()
+{
+	CPythonCharacterManager & rkChrMgr = CPythonCharacterManager::Instance();
+
+	for (TTextTailMap::iterator itor = m_CharacterTextTailMap.begin(); itor != m_CharacterTextTailMap.end(); ++itor)
+	{
+		TTextTail * pTextTail = itor->second;
+		if (!pTextTail)
+			continue;
+
+		CInstanceBase * pInstance = rkChrMgr.GetInstancePtr(itor->first);
+		if (pInstance && !pInstance->IsPC() && pTextTail->pTextInstance)
+		{
+			std::string stName;
+			const char * c_szName = __LanguageTailName(pInstance->GetNameString(), stName);
+
+			pTextTail->pTextInstance->SetValue(c_szName);
+			pTextTail->pTextInstance->Update();
+
+			int xSize, ySize;
+			pTextTail->pTextInstance->GetTextSize(&xSize, &ySize);
+			pTextTail->xStart = (float) (-xSize / 2 - 2);
+			pTextTail->xEnd = (float) (xSize / 2 + 2);
+			pTextTail->yEnd = (float) ySize;
+		}
+
+		if (pTextTail->pTitleTextInstance)
+		{
+			std::unordered_map<DWORD, std::string>::iterator itTitle = s_kLanguageTitleNameMap.find(itor->first);
+			if (itTitle != s_kLanguageTitleNameMap.end())
+			{
+				std::string stTitle;
+				pTextTail->pTitleTextInstance->SetValue(__LanguageTailName(itTitle->second.c_str(), stTitle));
+				pTextTail->pTitleTextInstance->Update();
+			}
+		}
+	}
+
+	for (TTextTailMap::iterator itor = m_ItemTextTailMap.begin(); itor != m_ItemTextTailMap.end(); ++itor)
+	{
+		TTextTail * pTextTail = itor->second;
+		if (!pTextTail || !pTextTail->pTextInstance)
+			continue;
+
+		std::unordered_map<DWORD, std::string>::iterator itName = s_kLanguageItemTailNameMap.find(itor->first);
+		if (itName == s_kLanguageItemTailNameMap.end())
+			continue;
+
+		std::string stName;
+		pTextTail->pTextInstance->SetValue(__LanguageTailName(itName->second.c_str(), stName));
+		pTextTail->pTextInstance->Update();
+
+		int xSize, ySize;
+		pTextTail->pTextInstance->GetTextSize(&xSize, &ySize);
+		pTextTail->xStart = (float) (-xSize / 2 - 2);
+		pTextTail->xEnd = (float) (xSize / 2 + 2);
+		pTextTail->yEnd = (float) ySize;
+	}
+}
+
 void CPythonTextTail::Destroy()
 {
 	m_TextTailPool.Clear();
@@ -1269,6 +1391,9 @@ void CPythonTextTail::Destroy()
 
 void CPythonTextTail::Clear()
 {
+	s_kLanguageItemTailNameMap.clear();
+	s_kLanguageTitleNameMap.clear();
+
 	m_CharacterTextTailMap.clear();
 	m_CharacterTextTailList.clear();
 	m_ItemTextTailMap.clear();

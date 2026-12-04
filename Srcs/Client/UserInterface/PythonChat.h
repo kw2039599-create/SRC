@@ -240,4 +240,4 @@ class CPythonChat : public CSingleton<CPythonChat>, public IAbstractChat
 
 		D3DXCOLOR m_akD3DXClrChat[CHAT_TYPE_MAX_NUM];
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

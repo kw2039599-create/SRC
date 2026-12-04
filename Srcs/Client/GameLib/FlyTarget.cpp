@@ -112,4 +112,4 @@ void CFlyTarget::GetFlyTargetData(CFlyTarget * pFlyTarget)
 	pFlyTarget->m_v3FlyTargetPosition = m_v3FlyTargetPosition;
 	pFlyTarget->m_pFlyTarget = m_pFlyTarget;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

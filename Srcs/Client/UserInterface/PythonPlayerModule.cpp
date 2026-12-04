@@ -3362,6 +3362,61 @@ PyObject* playerNPOS(PyObject* poSelf, PyObject* poArgs)
 	return Py_BuildValue("(ii)", NPOS.window_type, NPOS.cell);
 }
 
+#ifdef __ANDROID__
+// Tap-to-walk on the atlas (mobile). The logic lives in PythonPlayer.cpp.
+extern "C" void MobileNav_Start(float fX, float fY);
+extern "C" void MobileNav_Stop(int iResult);
+extern "C" int MobileNav_GetState(float* outX, float* outY);
+extern "C" int MobileNav_GetTrail(float* outXY, int iMaxPoints);
+
+// player.MobileNavStart(x, y) -> 1 when the walk was started. x, y: position on the current map (in cm).
+PyObject* playerMobileNavStart(PyObject* poSelf, PyObject* poArgs)
+{
+	float fX = 0.0f;
+	if (!PyTuple_GetFloat(poArgs, 0, &fX))
+		return Py_BuildException();
+	float fY = 0.0f;
+	if (!PyTuple_GetFloat(poArgs, 1, &fY))
+		return Py_BuildException();
+
+	CPythonPlayer& rkPlayer = CPythonPlayer::Instance();
+	CInstanceBase* pkInstMain = rkPlayer.NEW_GetMainActorPtr();
+	if (!pkInstMain || pkInstMain->IsDead() || rkPlayer.IsOpenPrivateShop())
+		return Py_BuildValue("i", 0);
+	if (fX <= 0.0f || fY <= 0.0f)
+		return Py_BuildValue("i", 0);
+
+	MobileNav_Start(fX, fY);
+	return Py_BuildValue("i", 1);
+}
+
+// player.MobileNavStop()
+PyObject* playerMobileNavStop(PyObject* poSelf, PyObject* poArgs)
+{
+	MobileNav_Stop(4);	// MOBILE_NAV_CANCELLED
+	return Py_BuildNone();
+}
+
+// player.MobileNavGetState() -> (state, x, y); state: 0 idle, 1 walking, 2 arrived, 3 blocked, 4 cancelled
+PyObject* playerMobileNavGetState(PyObject* poSelf, PyObject* poArgs)
+{
+	float fX = 0.0f, fY = 0.0f;
+	int iState = MobileNav_GetState(&fX, &fY);
+	return Py_BuildValue("iff", iState, fX, fY);
+}
+
+// player.MobileNavGetTrail() -> list of (x, y) still ahead of the character, the destination last
+PyObject* playerMobileNavGetTrail(PyObject* poSelf, PyObject* poArgs)
+{
+	static float s_afTrail[512 * 2];
+	int iCount = MobileNav_GetTrail(s_afTrail, 512);
+	PyObject* poList = PyList_New(iCount);
+	for (int i = 0; i < iCount; ++i)
+		PyList_SetItem(poList, i, Py_BuildValue("ff", s_afTrail[i * 2 + 0], s_afTrail[i * 2 + 1]));
+	return poList;
+}
+#endif
+
 void initPlayer()
 {
 	static PyMethodDef s_methods[] =
@@ -3626,8 +3681,8 @@ void initPlayer()
 #endif
 
 #ifdef ENABLE_MINI_GAME_YUTNORI
-		{ "YutnoriShow",					playerYutnoriShow,					METH_VARARGS },
-		{ "YutnoriChangeMotion",			playerYutnoriChangeMotion,			METH_VARARGS },
+		{ YMIR_STR("BgameabShow"),					playerYutnoriShow,					METH_VARARGS },
+		{ YMIR_STR("BgameabChangeMotion"),			playerYutnoriChangeMotion,			METH_VARARGS },
 #endif
 #ifdef ENABLE_AURA_SYSTEM
 		{ "GetAuraItemID",							playerGetAuraItemID,						METH_VARARGS },
@@ -3649,6 +3704,12 @@ void initPlayer()
 		{ "GetAuraRefineInfoLevel",					playerGetAuraRefineInfoLevel,				METH_VARARGS },
 #endif
 		{ "NPOS",									playerNPOS,									METH_VARARGS },
+#ifdef __ANDROID__
+		{ "MobileNavStart",							playerMobileNavStart,						METH_VARARGS },
+		{ "MobileNavStop",							playerMobileNavStop,						METH_VARARGS },
+		{ "MobileNavGetState",						playerMobileNavGetState,					METH_VARARGS },
+		{ "MobileNavGetTrail",						playerMobileNavGetTrail,					METH_VARARGS },
+#endif
 
 		{ NULL,							NULL,								NULL },
 	};
@@ -3658,10 +3719,10 @@ void initPlayer()
 #ifdef ENABLE_CONQUEROR_LEVEL	
 	PyModule_AddIntConstant(poModule, "CONQUEROR_LEVEL", POINT_CONQUEROR_LEVEL);
 	PyModule_AddIntConstant(poModule, "CONQUEROR_LEVEL_STEP", POINT_CONQUEROR_LEVEL_STEP);
-	PyModule_AddIntConstant(poModule, "SUNGMA_STR", POINT_SUNGMA_STR);
-	PyModule_AddIntConstant(poModule, "SUNGMA_HP", POINT_SUNGMA_HP);
-	PyModule_AddIntConstant(poModule, "SUNGMA_MOVE", POINT_SUNGMA_MOVE);
-	PyModule_AddIntConstant(poModule, "SUNGMA_INMUNE", POINT_SUNGMA_INMUNE);
+	PyModule_AddIntConstant(poModule, YMIR_STR("AURAST_STR"), POINT_SUNGMA_STR);
+	PyModule_AddIntConstant(poModule, YMIR_STR("AURAST_HP"), POINT_SUNGMA_HP);
+	PyModule_AddIntConstant(poModule, YMIR_STR("AURAST_MOVE"), POINT_SUNGMA_MOVE);
+	PyModule_AddIntConstant(poModule, YMIR_STR("AURAST_INMUNE"), POINT_SUNGMA_INMUNE);
 	PyModule_AddIntConstant(poModule, "CONQUEROR_POINT", POINT_CONQUEROR_POINT);
 	PyModule_AddIntConstant(poModule, "CONQUEROR_EXP", POINT_CONQUEROR_EXP);
 	PyModule_AddIntConstant(poModule, "CONQUEROR_NEXT_EXP", POINT_CONQUEROR_NEXT_EXP);
@@ -3674,9 +3735,9 @@ void initPlayer()
     PyModule_AddIntConstant(poModule, "SP",						POINT_SP);
     PyModule_AddIntConstant(poModule, "MAX_SP",					POINT_MAX_SP);
 #ifdef ENABLE_IKASHOP_RENEWAL
-	PyModule_AddIntConstant(poModule, "IKASHOP_OFFLINESHOP", IKASHOP_OFFLINESHOP);
-	PyModule_AddIntConstant(poModule, "IKASHOP_SAFEBOX", IKASHOP_SAFEBOX);
-	PyModule_AddIntConstant(poModule, "IKASHOP_AUCTION", IKASHOP_AUCTION);
+	PyModule_AddIntConstant(poModule, YMIR_STR("MKTSHOP_OFFLINESHOP"), IKASHOP_OFFLINESHOP);
+	PyModule_AddIntConstant(poModule, YMIR_STR("MKTSHOP_SAFEBOX"), IKASHOP_SAFEBOX);
+	PyModule_AddIntConstant(poModule, YMIR_STR("MKTSHOP_AUCTION"), IKASHOP_AUCTION);
 #endif
     PyModule_AddIntConstant(poModule, "STAMINA",				POINT_STAMINA);
     PyModule_AddIntConstant(poModule, "MAX_STAMINA",			POINT_MAX_STAMINA);
@@ -3750,7 +3811,7 @@ void initPlayer()
 	PyModule_AddIntConstant(poModule, "ATTBONUS_PER_HUMAN", POINT_ATTBONUS_PER_HUMAN);
 	PyModule_AddIntConstant(poModule, "ATTBONUS_PER_ANIMAL", POINT_ATTBONUS_PER_ANIMAL);
 	PyModule_AddIntConstant(poModule, "ATTBONUS_PER_ORC", POINT_ATTBONUS_PER_ORC);
-	PyModule_AddIntConstant(poModule, "ATTBONUS_PER_MILGYO", POINT_ATTBONUS_PER_MILGYO);
+	PyModule_AddIntConstant(poModule, YMIR_STR("ATTBONUS_PER_TMPLEA"), POINT_ATTBONUS_PER_MILGYO);
 	PyModule_AddIntConstant(poModule, "ATTBONUS_PER_UNDEAD", POINT_ATTBONUS_PER_UNDEAD);
 	PyModule_AddIntConstant(poModule, "ATTBONUS_PER_DEVIL", POINT_ATTBONUS_PER_DEVIL);
 	PyModule_AddIntConstant(poModule, "ENCHANT_PER_ELECT", POINT_ENCHANT_PER_ELECT);
@@ -3809,7 +3870,7 @@ void initPlayer()
 	PyModule_AddIntConstant(poModule, "FOOTBALL_EVENT", FOOTBALL_EVENT);
 	PyModule_AddIntConstant(poModule, "COSTUME_EVENT", COSTUME_EVENT);
 	PyModule_AddIntConstant(poModule, "HAIR_EVENT", HAIR_EVENT);
-	PyModule_AddIntConstant(poModule, "OKEY_EVENT", OKEY_EVENT);
+	PyModule_AddIntConstant(poModule, YMIR_STR("CARD_EVENT"), OKEY_EVENT);
 	PyModule_AddIntConstant(poModule, "MOUNT1_DROP", MOUNT1_DROP);
 	PyModule_AddIntConstant(poModule, "PET_EVENT", PET_EVENT);
 	PyModule_AddIntConstant(poModule, "HERB_EVENT", HERB_EVENT);
@@ -3928,15 +3989,15 @@ void initPlayer()
 	PyModule_AddIntConstant(poModule, "DRAGON_SOUL_INVENTORY",				DRAGON_SOUL_INVENTORY);
 	PyModule_AddIntConstant(poModule, "GROUND",								GROUND);
 #ifdef ENABLE_SWITCHBOT
-	PyModule_AddIntConstant(poModule, "SWITCHBOT",							SWITCHBOT);
-	PyModule_AddIntConstant(poModule, "SLOT_TYPE_SWITCHBOT",				SLOT_TYPE_SWITCHBOT);
+	PyModule_AddIntConstant(poModule, YMIR_STR("AUTOROLLR"),							SWITCHBOT);
+	PyModule_AddIntConstant(poModule, YMIR_STR("SLOT_TYPE_AUTOROLLR"),				SLOT_TYPE_SWITCHBOT);
 #endif
 #ifdef ENABLE_IKASHOP_RENEWAL
 #ifdef EXTEND_IKASHOP_ULTIMATE
 	PyModule_AddIntConstant(poModule, "SLOT_TYPE_OFFLINESHOP",				SLOT_TYPE_OFFLINESHOP);
-	PyModule_AddIntConstant(poModule, "IKASHOP_OFFLINESHOP",				IKASHOP_OFFLINESHOP);
-	PyModule_AddIntConstant(poModule, "IKASHOP_SAFEBOX",					IKASHOP_SAFEBOX);
-	PyModule_AddIntConstant(poModule, "IKASHOP_AUCTION",					IKASHOP_AUCTION);
+	PyModule_AddIntConstant(poModule, YMIR_STR("MKTSHOP_OFFLINESHOP"),				IKASHOP_OFFLINESHOP);
+	PyModule_AddIntConstant(poModule, YMIR_STR("MKTSHOP_SAFEBOX"),					IKASHOP_SAFEBOX);
+	PyModule_AddIntConstant(poModule, YMIR_STR("MKTSHOP_AUCTION"),					IKASHOP_AUCTION);
 #endif
 #endif
 	PyModule_AddIntConstant(poModule, "ITEM_MONEY",					-1);
@@ -3986,7 +4047,7 @@ void initPlayer()
  	PyModule_AddIntConstant(poModule, "ELEMENT_UPGRADE_ADD",				ELEMENT_UPGRADE_ADD);
  	PyModule_AddIntConstant(poModule, "ELEMENT_DOWNGRADE_CANT_ADD",			ELEMENT_DOWNGRADE_CANT_ADD);
  	PyModule_AddIntConstant(poModule, "ELEMENT_DOWNGRADE_ADD",				ELEMENT_DOWNGRADE_ADD);
- 	PyModule_AddIntConstant(poModule, "ELEMENT_CANT_WORLDARD",				ELEMENT_CANT_WORLDARD);
+ 	PyModule_AddIntConstant(poModule, YMIR_STR("ELEMENT_CANT_CRAFTSYS"),				ELEMENT_CANT_WORLDARD);
  	PyModule_AddIntConstant(poModule, "ELEMENT_CHANGE_ADD",					ELEMENT_CHANGE_ADD);
  	PyModule_AddIntConstant(poModule, "ELEMENT_CHANGE_CANT_ADD",			ELEMENT_CHANGE_CANT_ADD);
  	PyModule_AddIntConstant(poModule, "MAX_ELEMENTS_SPELL",					MAX_ELEMENTS_SPELL);
@@ -4159,4 +4220,4 @@ void initPlayer()
 	PyModule_AddIntConstant(poModule, "ITEM_VALUE_AURA_BOOST_UNLIMITED",	CPythonPlayer::ITEM_VALUE_AURA_BOOST_UNLIMITED);
 #endif
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

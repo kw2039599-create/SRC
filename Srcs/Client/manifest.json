@@ -45,7 +45,7 @@
                   {
                       "path":  "lib/copy.pyc",
                       "size":  13208,
-                      "md5":  "73b226a1117ce076f0c3799e5c6bbf37"
+                      "md5":  "067c3841d209012cfaf91bb8d2b72fad"
                   },
                   {
                       "path":  "lib/copy_reg.pyc",
@@ -180,7 +180,7 @@
                   {
                       "path":  "lib/weakref.pyc",
                       "size":  16037,
-                      "md5":  "7f902f59c719e09cc6c3c2a5420cccc0"
+                      "md5":  "5cfdec2883e6a62531c231fd7a79c107"
                   },
                   {
                       "path":  "lib/_abcoll.pyc",
@@ -240,27 +240,27 @@
                   {
                       "path":  "lib/xml/__init__.pyc",
                       "size":  1117,
-                      "md5":  "d77eef42f9e41eb50ab582412351cbd4"
+                      "md5":  "614873118770f68ef011b471697d439a"
                   },
                   {
                       "path":  "lib/xml/dom/domreg.pyc",
                       "size":  3506,
-                      "md5":  "09370b9749514cff735035a8114bf6e0"
+                      "md5":  "e8e79720757adc0cc504d49aa6ad2bd5"
                   },
                   {
                       "path":  "lib/xml/dom/expatbuilder.pyc",
                       "size":  36698,
-                      "md5":  "99ce76c7dbd0d173d203e746806571dd"
+                      "md5":  "1794167df4bfdfb62a0a320fe10963b4"
                   },
                   {
                       "path":  "lib/xml/dom/minicompat.pyc",
                       "size":  4144,
-                      "md5":  "145158dcf54c67d2c0d1fe645707f967"
+                      "md5":  "529e8fbd4a63f319d068c5f41f9519c2"
                   },
                   {
                       "path":  "lib/xml/dom/minidom.pyc",
                       "size":  74704,
-                      "md5":  "22fafd0d4cb4c115cd0df99e6eec7004"
+                      "md5":  "04562687c66d5ee17315e81b388ae9bf"
                   },
                   {
                       "path":  "lib/xml/dom/minidomer.pyc",
@@ -270,22 +270,22 @@
                   {
                       "path":  "lib/xml/dom/nodefilter.pyc",
                       "size":  1243,
-                      "md5":  "3ae2b7f8d51e70f13a2e47d7afb69514"
+                      "md5":  "163a5f81d2fc93760d4f46a55e9aebb6"
                   },
                   {
                       "path":  "lib/xml/dom/xmlbuilder.pyc",
                       "size":  18659,
-                      "md5":  "71c22aa04cdfbd24bf2a066e01a824d3"
+                      "md5":  "ff28141a9a40c188a8ef12069a37bd7a"
                   },
                   {
                       "path":  "lib/xml/dom/__init__.pyc",
                       "size":  7337,
-                      "md5":  "778c57fefcda231031d92e0169c7a677"
+                      "md5":  "452aad77c16e8646d28146696771b0bd"
                   },
                   {
                       "path":  "lib/xml/parsers/expat.pyc",
                       "size":  326,
-                      "md5":  "89df79d8988199e2aca1e041b9f8568a"
+                      "md5":  "23feae20d62a165ec83764f8372c9e39"
                   },
                   {
                       "path":  "lib/xml/parsers/invers.pyc",
@@ -295,7 +295,7 @@
                   {
                       "path":  "lib/xml/parsers/__init__.pyc",
                       "size":  353,
-                      "md5":  "a8a7ec29246d7aad571ebe31215a51af"
+                      "md5":  "a5008548f23e13385870fb61ca4b0232"
                   },
                   {
                       "path":  "mark/10.tga",

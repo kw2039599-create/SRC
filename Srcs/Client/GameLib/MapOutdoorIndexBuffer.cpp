@@ -527,4 +527,4 @@ void CMapOutdoor::ADDLvl2M(WORD * pIndices, WORD & rwCount, const WORD & c_rwCur
 	pIndices[rwCount++] = c_rwCurCount + c_rucNumLineWarp * 4 + 4;
 	pIndices[rwCount++] = c_rwCurCount + 4;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

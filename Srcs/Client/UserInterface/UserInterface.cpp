@@ -929,7 +929,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	if (myCShieldData.dwThreadId == 0)
 	{
 #ifdef ENABLE_CSHIELD_DEBUG
-		ErrorMessage("Couldnt initialize CShield");
+		ErrorMessage(YMIR_STR("Couldnt initialize ACGuard"));
 #endif
 		CShieldClose();
 	}
@@ -937,7 +937,7 @@ int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLi
 	if (!ValidateCShield())
 	{
 #ifdef ENABLE_CSHIELD_DEBUG
-		ErrorMessage("Couldnt validate CShield");
+		ErrorMessage(YMIR_STR("Couldnt validate ACGuard"));
 #endif
 		CShieldClose();
 	}
@@ -1111,4 +1111,4 @@ int Setup(LPSTR lpCmdLine)
     GrannySetLogCallback(&Callback);
 	return 1;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

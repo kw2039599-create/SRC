@@ -204,4 +204,4 @@ namespace NRaceData
 	extern CDynamicPool<TAttachingEffectData>	g_EffectDataPool;
 	extern CDynamicPool<TAttachingObjectData>	g_ObjectDataPool;
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

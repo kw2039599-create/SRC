@@ -19,11 +19,22 @@
 #include "TerrainDecal.h"
 #include "../UserInterface/PythonBackground.h"
 
+#ifdef __ANDROID__
+SMobileWeatherParticles g_kMobileWeatherParticles = { 0, 8, 0.0f, 0.0f, 0.0f };
+#endif
+
 // --- SMART WEATHER CHECK ---
 static bool IsRainMode()
 {
 	if (std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), "map_n_snowm_01") == 0)
 		return false; // Mount Sohan is ALWAYS snow
+
+#ifdef __ANDROID__
+	if (g_kMobileWeatherParticles.iType == 1)
+		return true;
+	if (g_kMobileWeatherParticles.iType == 2)
+		return false;
+#endif
 		
 	return (Frustum::Instance().selectRainFrustun > 0);
 }
@@ -119,10 +130,51 @@ void CSnowEnvironment::Deform()
 		else
 			spawnCount = 10; 
 
+#ifdef __ANDROID__
+		// mobile day / weather cycle: the amount follows the weather intensity, and while the weather
+		// is coming (or leaving) new drops only appear far away, so the front moves towards the player
+		const bool bMobileDriven = (g_kMobileWeatherParticles.iType != 0);
+		if (bMobileDriven)
+		{
+			float fIntensity = g_kMobileWeatherParticles.fIntensity;
+			if (!(fIntensity > 0.0f)) fIntensity = 0.0f;
+			if (fIntensity > 1.0f) fIntensity = 1.0f;
+
+			const float fBase = IsRainMode() ? (float)g_kMobileWeatherParticles.iRainFrustum / 2.5f : 10.0f;
+			float fWanted = fBase * fIntensity + g_kMobileWeatherParticles.fSpawnCarry;
+			spawnCount = (int)fWanted;
+			g_kMobileWeatherParticles.fSpawnCarry = fWanted - (float)spawnCount;
+		}
+		const float fMobileMinDistSq = bMobileDriven ? g_kMobileWeatherParticles.fMinDistance * g_kMobileWeatherParticles.fMinDistance : 0.0f;
+#endif
+
 		for (int p = 0; p < min(spawnCount, (int)(m_dwParticleMaxNum - m_kVct_pkParticleSnow.size())); ++p)
 		{
 			CSnowParticle* pSnowParticle = CSnowParticle::New();
 			pSnowParticle->Init(v3ChangedPos);
+#ifdef __ANDROID__
+			if (fMobileMinDistSq > 1.0f)
+			{
+				// one retry, then drop it (the spawn rate is already scaled down at that point)
+				for (int iTry = 0; iTry < 2; ++iTry)
+				{
+					const D3DXVECTOR3& c_rv3P = pSnowParticle->GetPosition();
+					const float dx = c_rv3P.x - c_rv3Pos.x;
+					const float dy = c_rv3P.y - c_rv3Pos.y;
+					if (dx * dx + dy * dy >= fMobileMinDistSq)
+						break;
+					if (iTry == 0)
+						pSnowParticle->Init(v3ChangedPos);
+					else
+					{
+						CSnowParticle::Delete(pSnowParticle);
+						pSnowParticle = NULL;
+					}
+				}
+				if (!pSnowParticle)
+					continue;
+			}
+#endif
 			m_kVct_pkParticleSnow.push_back(pSnowParticle);
 		}
 	}
@@ -225,7 +277,7 @@ void CSnowEnvironment::Render()
 
 	// --- INSTANT TEXTURE SYNC ---
 	CGraphicImage* pDesiredImage = (CGraphicImage*)CResourceManager::Instance().GetResourcePointer(
-		IsRainMode() ? YMIR_STR("d:/y2wk work/special/rain.dds") : YMIR_STR("d:/y2wk work/special/snow.dds"));
+		IsRainMode() ? YMIR_STR("d:/world online/special/rain.dds") : YMIR_STR("d:/world online/special/snow.dds"));
 
 	if (pDesiredImage && m_pImageInstance)
 	{
@@ -307,11 +359,11 @@ bool CSnowEnvironment::Create()
 		return false;
 
     // PRE-CACHE BOTH TEXTURES SO RAIN NEVER LOOKS LIKE SNOW ON THE FIRST CLICK!
-    CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/y2wk work/special/rain.dds"));
-    CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/y2wk work/special/snow.dds"));
+    CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/world online/special/rain.dds"));
+    CResourceManager::Instance().GetResourcePointer(YMIR_STR("d:/world online/special/snow.dds"));
 
 	CGraphicImage* pImage = (CGraphicImage*)CResourceManager::Instance().GetResourcePointer(
-		IsRainMode() ? YMIR_STR("d:/y2wk work/special/rain.dds") : YMIR_STR("d:/y2wk work/special/snow.dds"));
+		IsRainMode() ? YMIR_STR("d:/world online/special/rain.dds") : YMIR_STR("d:/world online/special/snow.dds"));
 		
 	m_pImageInstance = CGraphicImageInstance::New();
 	m_pImageInstance->SetImagePointer(pImage);

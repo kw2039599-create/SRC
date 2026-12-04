@@ -99,4 +99,4 @@ class CEffectInstance : public CGraphicObjectInstance
 		void SetMeshScale(D3DXVECTOR3 rv3MeshScale) { m_v3MeshScale = rv3MeshScale; }
 		D3DXVECTOR3 GetMeshScale() { return m_v3MeshScale; }
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

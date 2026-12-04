@@ -655,4 +655,4 @@ VOID D3D_CDisplayModeAutoDetector::GetString(std::string* pstEnumList)
 		rkAdapterInfo.GetString(pstEnumList);
 	}
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

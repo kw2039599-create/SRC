@@ -229,4 +229,4 @@ class CNetworkActorManager : public CReferenceObject
 
 		std::map<DWORD, SNetworkActorData> m_kNetActorDict;
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

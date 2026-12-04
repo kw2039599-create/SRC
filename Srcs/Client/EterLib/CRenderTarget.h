@@ -1,40 +1,9 @@
 ﻿#pragma once
-#include <memory>
-#include "../EterLib/GrpRenderTargetTexture.h"
-
-class CInstanceBase;
-class CGraphicImageInstance;
-
-class CRenderTarget
-{
-	using TCharacterInstanceMap = std::map<DWORD, CInstanceBase*>;
-	
-	public:
-		CRenderTarget(DWORD width, DWORD height);
-		~CRenderTarget();
-
-
-		void SetVisibility(bool isShow);
-		void RenderTexture() const;
-		void SetRenderingRect(RECT* rect) const;
-
-		void SelectModel(DWORD index);
-		bool CreateBackground(const char* imgPath, DWORD width, DWORD height);
-		void RenderBackground() const;
-		void UpdateModel();
-		void DeformModel() const;
-		void RenderModel() const;
-		void SetWeapon(DWORD dwVnum);
-		void SetArmor(DWORD vnum);
-		void SetAcce(DWORD vnum);
-		void ChangeHair(DWORD vnum);
-		void CreateTextures() const;
-		void ReleaseTextures() const;
-	
-	private:
-		std::unique_ptr<CInstanceBase> m_pModel; 
-		std::unique_ptr<CGraphicImageInstance> m_background;
-		std::unique_ptr<CGraphicRenderTargetTexture> m_renderTargetTexture;
-		float m_modelRotation;
-		bool m_visible;
-};
+// NOT USED - the render target (3D model preview) code lives in UserInterface/:
+//     UserInterface/CRenderTarget.h / .cpp
+//     UserInterface/CRenderTargetManager.h / .cpp
+// That is the implementation the PC project builds, and the mobile (Android / iOS) build uses
+// exactly the same files. The outdated copy that used to be here was removed so that only one
+// implementation exists (the original text is kept in _backup_postfx_rendertarget/).
+// This file can be deleted.
+#include "../UserInterface/CRenderTarget.h"

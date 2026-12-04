@@ -696,4 +696,4 @@ void CNetworkActorManager::SetActorOwner(DWORD dwOwnerVID, DWORD dwVictimVID)
 		pkInstFind->NEW_SetOwner(rkNetActorData.m_dwOwnerVID);
 	}
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

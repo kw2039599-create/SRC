@@ -21,6 +21,34 @@
 #endif
 #if defined(ENABLE_MESSENGER_RENEWAL)
 #include "PythonCommunity.h"
+
+// World Online language layer (uilanguage.py) ---------------------------------------------------
+// The server speaks Arabic only. Quest scripts and system messages are handed to uiLanguage, which
+// gives them back in the player's language (unchanged while the client is in Arabic).
+static bool __LanguageTranslate(const char* c_szFunc, std::string& rText)
+{
+	PyObject* poModules = PyImport_GetModuleDict();
+	PyObject* poModule = poModules ? PyDict_GetItemString(poModules, "uiLanguage") : NULL;
+	if (!poModule)
+		return false;
+
+	PyObject* poRet = PyObject_CallMethod(poModule, (char*)c_szFunc, (char*)"s#", rText.c_str(), (int)rText.size());
+	if (!poRet)
+	{
+		PyErr_Clear();
+		return false;
+	}
+
+	bool isDone = false;
+	if (PyString_Check(poRet))
+	{
+		rText.assign(PyString_AS_STRING(poRet), PyString_GET_SIZE(poRet));
+		isDone = true;
+	}
+	Py_DECREF(poRet);
+	return isDone;
+}
+// -----------------------------------------------------------------------------------------------
 #endif
 #include "../EterPack/EterPackManager.h"
 #include "../gamelib/ItemManager.h"
@@ -1704,6 +1732,23 @@ bool CPythonNetworkStream::RecvChatPacket()
 
 	buf[uChatSize]='\0';
 
+	// World Online language layer: system messages (not what players write) in the player's language
+	if (0 == kChat.dwVID && CHAT_TYPE_COMMAND != kChat.type && CHAT_TYPE_SHOUT != kChat.type &&
+		CHAT_TYPE_WHISPER != kChat.type && CHAT_TYPE_PARTY != kChat.type && CHAT_TYPE_GUILD != kChat.type &&
+		CHAT_TYPE_TALKING != kChat.type)
+	{
+		std::string stText(buf);
+		if (__LanguageTranslate("TranslateServer", stText))
+		{
+			size_t uLen = stText.size();
+			if (uLen > sizeof(buf) - 1)
+				uLen = sizeof(buf) - 1;
+			memcpy(buf, stText.c_str(), uLen);
+			buf[uLen] = '\0';
+			uChatSize = (UINT)uLen;
+		}
+	}
+
 	if (GetDefaultCodePage() == 1256)
 	{
 		char * p = strchr(buf, ':');
@@ -3351,6 +3396,16 @@ bool CPythonNetworkStream::RecvScriptPacket()
 		return false;
 
 	str[str.size()-1] = '\0';
+
+	// World Online language layer: the quest text in the player's language
+	{
+		std::string stScript(str.c_str());
+		if (__LanguageTranslate("TranslateScript", stScript))
+		{
+			str = stScript;
+			str.push_back('\0');
+		}
+	}
 
 	int iIndex = CPythonEventManager::Instance().RegisterEventSetFromString(str);
 
@@ -5924,9 +5979,9 @@ bool CPythonNetworkStream::RecvSungmaAttrUpdatePacket()
 	if (!Recv(sizeof(kSungmaAttrUpdate), &kSungmaAttrUpdate))
 		return false;
 
-	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "BINARY_SungMaAttr", Py_BuildValue("(iiii)", kSungmaAttrUpdate.bSTR, kSungmaAttrUpdate.bHP, kSungmaAttrUpdate.bMOVE, kSungmaAttrUpdate.bINMUNE));
+	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("BINARY_AuraStAttr"), Py_BuildValue("(iiii)", kSungmaAttrUpdate.bSTR, kSungmaAttrUpdate.bHP, kSungmaAttrUpdate.bMOVE, kSungmaAttrUpdate.bINMUNE));
 #ifdef _DEBUG
-	Tracef("RECV SUNGMA ATTR UPDATE : %d\n", kSungmaAttrUpdate.bSTR, kSungmaAttrUpdate.bHP, kSungmaAttrUpdate.bMOVE, kSungmaAttrUpdate.bINMUNE);
+	Tracef(YMIR_STR("RECV AURAST ATTR UPDATE : %d\n"), kSungmaAttrUpdate.bSTR, kSungmaAttrUpdate.bHP, kSungmaAttrUpdate.bMOVE, kSungmaAttrUpdate.bINMUNE);
 #endif
 	return true;
 }
@@ -6211,7 +6266,7 @@ void CPythonNetworkStream::Discord_Close()
 	Discord_Shutdown();
 }
 #endif
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+
 
 #if defined(ENABLE_VOICE_CHAT)
 bool CPythonNetworkStream::RecvVoiceChatPacket()
@@ -6257,7 +6312,7 @@ bool CPythonNetworkStream::RecvCShieldPacket()
 
 	if (!Recv(sizeof(TPacketGCCShield), &pCShieldPacket))
 	{
-		Tracen("Recv CShield Packet Error");
+		Tracen(YMIR_STR("Recv ACGuard Packet Error"));
 		return false;
 	}
 
@@ -6288,7 +6343,7 @@ bool CPythonNetworkStream::RecvCShieldStopPlayerPacket()
 	if (!Recv(sizeof(TPacketGCCShieldStopPlayer), &pCShieldStopPlayerPacket))
 	{
 #if !defined(ENABLE_CSHIELD) || !defined(HIDE_STRINGS)
-		Tracen("Recv CShieldStopPlayer Packet Error");
+		Tracen(YMIR_STR("Recv ACGuardStopPlayer Packet Error"));
 #endif
 		return false;
 	}
@@ -7119,7 +7174,7 @@ bool CPythonNetworkStream::RecvSwitchbotPacket()
 		}
 
 		CPythonSwitchbot::Instance().Update(table);
-		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "RefreshSwitchbotWindow", Py_BuildValue("()"));
+		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("RefreshAutorollrWindow"), Py_BuildValue("()"));
 	}
 	else if (pack.subheader == SUBHEADER_GC_SWITCHBOT_UPDATE_ITEM)
 	{
@@ -7150,7 +7205,7 @@ bool CPythonNetworkStream::RecvSwitchbotPacket()
 			rkPlayer.SetItemAttribute(pos, j, update.aAttr[j].bType, update.aAttr[j].sValue);
 		}
 
-		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "RefreshSwitchbotItem", Py_BuildValue("(i)", update.slot));
+		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("RefreshAutorollrItem"), Py_BuildValue("(i)", update.slot));
 		return true;
 	}
 	else if (pack.subheader == SUBHEADER_GC_SWITCHBOT_SEND_ATTRIBUTE_INFORMATION)
@@ -7355,7 +7410,7 @@ bool CPythonNetworkStream::SendMiniGameYutNori(BYTE bSubHeader, BYTE bSubArgumen
 
 	if (!Send(sizeof(TPacketCGMiniGameYutNori), &packet))
 	{
-		Tracef("SendMiniGameYutNori Send Packet Error\n");
+		Tracef(YMIR_STR("SendMiniGameBgaMeab Send Packet Error\n"));
 		return false;
 	}
 
@@ -7382,18 +7437,18 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 	switch (packet.bSubheader)
 	{		
 		case SUBHEADER_GC_START_GAME:
-			PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "MiniGameYutNoriProcess", Py_BuildValue("(i,())", 0));
+			PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,())", 0));
 			break;
 			
 		case SUBHEADER_GC_END_GAME:
-			PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "MiniGameYutNoriProcess", Py_BuildValue("(i,())", 1));
+			PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,())", 1));
 			break;
 			
 		case SUBHEADER_GC_THROW_YUT:
 			if (vecBuffer.size() >= sizeof(TPacketGCMiniGameYutNoriThrow))
 			{
 				TPacketGCMiniGameYutNoriThrow * packSecond = (TPacketGCMiniGameYutNoriThrow *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "MiniGameYutNoriProcess", Py_BuildValue("(i,(bi))", 2, packSecond->bIsPc, packSecond->cYut));
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,(bi))", 2, packSecond->bIsPc, packSecond->cYut));
 			}
 			break;
 			
@@ -7401,7 +7456,7 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 			if (vecBuffer.size() >= sizeof(TPacketGCMiniGameYutNoriNextTurn))
 			{
 				TPacketGCMiniGameYutNoriNextTurn * packSecond = (TPacketGCMiniGameYutNoriNextTurn *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "MiniGameYutNoriProcess", Py_BuildValue("(i,(bi))", 3, packSecond->bPcTurn, packSecond->bState));
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,(bi))", 3, packSecond->bPcTurn, packSecond->bState));
 			}
 			break;
 			
@@ -7409,7 +7464,7 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 			if (vecBuffer.size() >= sizeof(TPacketGCMiniGameYutNoriMove))
 			{
 				TPacketGCMiniGameYutNoriMove * packSecond = (TPacketGCMiniGameYutNoriMove *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "MiniGameYutNoriProcess", Py_BuildValue("(i,(bibii))", 
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,(bibii))", 
 					5, packSecond->bIsPc, packSecond->bUnitIndex, packSecond->bIsCatch, packSecond->bStartIndex, packSecond->bDestIndex));
 			}
 			break;
@@ -7418,7 +7473,7 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 			if (vecBuffer.size() >= sizeof(TPacketGCMiniGameYutNoriAvailableArea))
 			{
 				TPacketGCMiniGameYutNoriAvailableArea * packSecond = (TPacketGCMiniGameYutNoriAvailableArea *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "MiniGameYutNoriProcess", Py_BuildValue("(i,(ii))", 
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,(ii))", 
 					6, packSecond->bPlayerIndex, packSecond->bAvailableIndex));
 			}
 			break;
@@ -7427,7 +7482,7 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 			if (vecBuffer.size() >= sizeof(TPacketGCMiniGameYutNoriPushCatchYut))
 			{
 				TPacketGCMiniGameYutNoriPushCatchYut * packSecond = (TPacketGCMiniGameYutNoriPushCatchYut *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "MiniGameYutNoriProcess", Py_BuildValue("(i,(ii))", 7, packSecond->bIsPc, packSecond->bUnitIndex));
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,(ii))", 7, packSecond->bIsPc, packSecond->bUnitIndex));
 			}
 			break;
 			
@@ -7435,7 +7490,7 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 			if (vecBuffer.size() >= sizeof(BYTE))
 			{
 				BYTE bProbIndex = *(BYTE *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "MiniGameYutNoriProcess", Py_BuildValue("(ii)", 8, bProbIndex));
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(ii)", 8, bProbIndex));
 			}
 			break;
 			
@@ -7443,7 +7498,7 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 			if (vecBuffer.size() >= sizeof(WORD))
 			{
 				WORD wScore = *(WORD *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "MiniGameYutNoriProcess", Py_BuildValue("(ii)", 9, wScore));
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(ii)", 9, wScore));
 			}
 			break;
 			
@@ -7451,12 +7506,12 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 			if (vecBuffer.size() >= sizeof(BYTE))
 			{
 				BYTE bRemainCount = *(BYTE *)&vecBuffer[0];
-				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "MiniGameYutNoriProcess", Py_BuildValue("(ii)", 10, bRemainCount));
+				PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(ii)", 10, bRemainCount));
 			}
 			break;
 			
 		default:
-			TraceError("CPythonNetworkStream::RecvMiniGameYutNoriPacket: Unknown subheader - %d\n", packet.bSubheader);
+			TraceError(YMIR_STR("CPythonNetworkStream::RecvMiniGameBgaMeabPacket: Unknown subheader - %d\n"), packet.bSubheader);
 			break;
 	}
 
@@ -7465,7 +7520,7 @@ bool CPythonNetworkStream::RecvMiniGameYutNoriPacket()
 
 bool CPythonNetworkStream::RecvMiniGameYutNoriSetYut()
 {
-	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "MiniGameYutNoriProcess", Py_BuildValue("(i,())", 4));
+	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("MiniGameBgaMeabProcess"), Py_BuildValue("(i,())", 4));
 	return true;
 }
 #endif

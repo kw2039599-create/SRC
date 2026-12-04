@@ -499,6 +499,7 @@ bool CEterPack::__BuildIndex(CEterFileDict& rkFileDict, bool bOverwrite)
 		else
 		{
 			inlineConvertPackFilename(index->filename);
+			wo_res::scrub_pack_cstr(index->filename, FILENAME_MAX_LEN);
 			index->filename_crc = GetCRC32(index->filename, strlen(index->filename));
 
 			if (index->real_data_size > index->data_size)
@@ -952,7 +953,7 @@ bool CEterPack::Put(const char * filename, LPCVOID data, long len, BYTE packType
 {
 	if (m_bEncrypted)
 	{
-		TraceError("EterPack::Put : Cannot put to encrypted pack (filename: %s, DB: %s)", filename, m_dbName);
+		TraceError("AssetArchive::Put : Cannot put to encrypted pack (filename: %s, DB: %s)", filename, m_dbName);
 		return false;
 	}
 
@@ -1222,6 +1223,7 @@ TEterPackIndex* CEterPack::FindIndex(const char * filename)
 	static char tmpFilename[MAX_PATH + 1];
 	strncpy(tmpFilename, filename, MAX_PATH);
 	inlineConvertPackFilename(tmpFilename);
+	wo_res::scrub_pack_cstr(tmpFilename, MAX_PATH);
 
 	DWORD filename_crc = GetCRC32(tmpFilename, strlen(tmpFilename));
 	TDataPositionMap::iterator i = m_DataPositionMap.find(filename_crc);
@@ -1582,4 +1584,4 @@ CEterFileDict::Item* CEterFileDict::GetItem(DWORD dwFileNameHash, const char * c
 
 	return NULL;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

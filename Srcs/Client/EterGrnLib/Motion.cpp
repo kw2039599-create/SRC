@@ -67,4 +67,4 @@ void CGrannyMotion::GetTextTrack(const char * c_szTextTrackName, int * pCount, f
 				pArray[(*pCount)++] = rTextTrack.Entries[j].TimeStamp;
 	}
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

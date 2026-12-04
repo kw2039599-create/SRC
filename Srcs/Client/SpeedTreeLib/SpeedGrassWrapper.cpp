@@ -194,7 +194,7 @@ void CSpeedGrassWrapper::InitGraphics(void)
 {
 	// load texture
 //	m_uiTexture = LoadDDS((c_strDataPath + string("brush_2.dds")).c_str( ));
-	CGraphicImage * pImage = (CGraphicImage *) CResourceManager::Instance().GetResourcePointer(YMIR_STR("D:/y2wk work/special/brush_2.dds"));
+	CGraphicImage * pImage = (CGraphicImage *) CResourceManager::Instance().GetResourcePointer(YMIR_STR("D:/world online/special/brush_2.dds"));
 	m_GrassImageInstance.SetImagePointer(pImage);
 	m_lpD3DTexure8 = m_GrassImageInstance.GetTexturePointer()->GetD3DTexture();
 
@@ -315,4 +315,4 @@ void CSpeedGrassWrapper::InitGraphics(void)
 }
 
 #endif // USE_SPEEDGRASS
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

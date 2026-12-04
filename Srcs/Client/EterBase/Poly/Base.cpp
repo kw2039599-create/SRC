@@ -24,4 +24,4 @@ bool CBase::isSymbol()
 {
     return (id & MID_SYMBOL) != 0 ? true : false;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

@@ -54,6 +54,7 @@ public:
 	{
 		assert(ptr != NULL);
 		assert(capacity > 0);
+		memset(ptr, 0, capacity);
 		if (capacity < REUSING_CAPACITY)
 		{
 			dbg_printf("lzo.reuse_free\t%p(%d)\n", ptr, capacity);
@@ -68,7 +69,8 @@ private:
 	std::vector<BYTE*> m_freeVector;
 } gs_freeMemMgr;
 
-DWORD CLZObject::ms_dwFourCC = MAKEFOURCC('M', 'C', 'O', 'Z');
+static DWORD __InitLzoCC() { volatile DWORD a='M', b='C', c='O', d='Z'; return a | (b<<8) | (c<<16) | (d<<24); }
+DWORD CLZObject::ms_dwFourCC = __InitLzoCC();
 
 CLZObject::CLZObject()
 {
@@ -404,4 +406,4 @@ BYTE * CLZO::GetWorkMemory()
 {
     return m_pWorkMem;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

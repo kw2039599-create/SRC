@@ -19,11 +19,11 @@ void CMapOutdoor::LoadWaterTexture()
 		if (std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_n_flame_dungeon_01")) == 0 ||
 			std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), YMIR_STR("w2res2_map_n_flame_01")) == 0)
 		{
-			sprintf(buf, YMIR_STR("d:/y2wk Work/special/lava/%02d.dds"), i + 1);
+			sprintf(buf, YMIR_STR("d:/world online/special/lava/%02d.dds"), i + 1);
 		}
 		else
 		{
-			sprintf(buf, YMIR_STR("d:/y2wk Work/special/water/%02d.dds"), i + 1);
+			sprintf(buf, YMIR_STR("d:/world online/special/water/%02d.dds"), i + 1);
 		}
 
 		m_WaterInstances[i].SetImagePointer((CGraphicImage*)CResourceManager::Instance().GetResourcePointer(buf));
@@ -417,4 +417,4 @@ void CMapOutdoor::DrawWater(long patchnum)
 		STATEMANAGER.SetPixelShader(nullptr);
 	}
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

@@ -257,4 +257,4 @@ bool NonPlayer_IsBossOrKing(unsigned int dwVnum)
 	// 4 = MOB_RANK_BOSS, 5 = MOB_RANK_KING
 	return (pTable->bRank >= 4);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

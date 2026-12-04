@@ -123,8 +123,15 @@ void CGraphicRenderTargetTexture::Render() const
 
 	const auto su = 0.0f;
 	const auto sv = 0.0f;
+#ifdef __ANDROID__
+	// Mobile (OpenGL ES wrapper): an offscreen pass is always rendered into the whole texture
+	// (the viewport is the texture, not the window rectangle), so the whole texture is shown.
+	const auto eu = 1.0f;
+	const auto ev = 1.0f;
+#else
 	const auto eu = imgWidth / static_cast<float>(desc.Width);
 	const auto ev = imgHeight / static_cast<float>(desc.Height);
+#endif
 
 	TPDTVertex pVertices[4];
 
@@ -148,10 +155,34 @@ void CGraphicRenderTargetTexture::Render() const
 	{
 		SetDefaultIndexBuffer(DEFAULT_IB_FILL_RECT);
 
+#ifdef __ANDROID__
+		// D3DFMT_X8R8G8B8 has no alpha channel on PC: the preview is always opaque there.
+		// The GL texture does have one (with leftovers of the model textures' alpha in it),
+		// so draw it without blending to get the same picture as the PC build.
+		const bool bOpaqueFormat = (m_d3dFormat == D3DFMT_X8R8G8B8 || m_d3dFormat == D3DFMT_R5G6B5);
+		DWORD dwPrevAlphaBlend = TRUE;
+		DWORD dwPrevAlphaTest = FALSE;
+		if (bOpaqueFormat)
+		{
+			STATEMANAGER.GetRenderState(D3DRS_ALPHABLENDENABLE, &dwPrevAlphaBlend);
+			STATEMANAGER.GetRenderState(D3DRS_ALPHATESTENABLE, &dwPrevAlphaTest);
+			STATEMANAGER.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+			STATEMANAGER.SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+		}
+#endif
+
 		STATEMANAGER.SetTexture(0, GetRenderTargetTexture());
 		STATEMANAGER.SetTexture(1, nullptr);
 		STATEMANAGER.SetFVF(D3DFVF_XYZ | D3DFVF_TEX1 | D3DFVF_DIFFUSE);
 		STATEMANAGER.DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 4, 0, 2);
+
+#ifdef __ANDROID__
+		if (bOpaqueFormat)
+		{
+			STATEMANAGER.SetRenderState(D3DRS_ALPHATESTENABLE, dwPrevAlphaTest);
+			STATEMANAGER.SetRenderState(D3DRS_ALPHABLENDENABLE, dwPrevAlphaBlend);
+		}
+#endif
 	}
 }
 

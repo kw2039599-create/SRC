@@ -461,7 +461,7 @@ void initSwitchbot()
 		{ NULL, NULL, NULL },
 	};
 
-	PyObject * poModule = Py_InitModule("switchbot", s_methods);
+	PyObject * poModule = Py_InitModule(YMIR_STR("autorollr"), s_methods);
 	PyModule_AddIntConstant(poModule, "SLOT_COUNT", SWITCHBOT_SLOT_COUNT);
 	PyModule_AddIntConstant(poModule, "ALTERNATIVE_COUNT", SWITCHBOT_ALTERNATIVE_COUNT);
 }

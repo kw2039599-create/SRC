@@ -61,4 +61,4 @@ class CRaceManager : public CSingleton<CRaceManager>
 		std::map<int, float>			m_kMap_iRaceKey_fRaceAdditionalHeight;
 #endif
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

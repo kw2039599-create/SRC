@@ -46,4 +46,4 @@ inline void _TraceForImage(const char* c_szFormat, ...)
 // Microsoft Visual C++ will insert additional declarations immediately before the previous line.
 
 #endif // !defined(AFX_STDAFX_H__BCF68E23_E7D8_4BF3_A905_AFDBEF92B0F6__INCLUDED_)
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

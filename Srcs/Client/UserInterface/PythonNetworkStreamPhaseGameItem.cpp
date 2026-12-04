@@ -547,7 +547,7 @@ bool CPythonNetworkStream::RecvItemSetPacket()
 #ifdef ENABLE_SWITCHBOT
 	if (packet_item_set.Cell.window_type == SWITCHBOT)
 	{
-		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "RefreshSwitchbotWindow", Py_BuildValue("()"));
+		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("RefreshAutorollrWindow"), Py_BuildValue("()"));
 		return true;
 	}
 #endif
@@ -594,7 +594,7 @@ bool CPythonNetworkStream::RecvItemSetPacket2()
 #ifdef ENABLE_SWITCHBOT
 	if (packet_item_set.Cell.window_type == SWITCHBOT)
 	{
-		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "RefreshSwitchbotWindow", Py_BuildValue("()"));
+		PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], YMIR_STR("RefreshAutorollrWindow"), Py_BuildValue("()"));
 		return true;
 	}
 #endif
@@ -1671,7 +1671,7 @@ bool CPythonNetworkStream::RecvFishEventInfo()
 	return true;
 }
 #endif
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+
 #ifdef ENABLE_GEM_SYSTEM
 bool CPythonNetworkStream::RecvGemShopOpen()
 {

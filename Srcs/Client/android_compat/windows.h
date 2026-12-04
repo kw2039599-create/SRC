@@ -372,8 +372,33 @@ typedef BOOL* LPBOOL;
 typedef DWORD* LPDWORD;
 
 static inline int MultiByteToWideChar(UINT CodePage, DWORD dwFlags, LPCSTR lpMultiByteStr, int cbMultiByte, LPWSTR lpWideCharStr, int cchWideChar) {
-    (void)CodePage;
     (void)dwFlags;
+    // UTF-8: the text renderer's "@9999" tag (uilanguage.py sends other languages this way).
+    // Every other code page keeps the cp1256 table below, as before.
+    if (CodePage == 65001) {
+        if (!lpMultiByteStr) return 0;
+        const unsigned char* s = (const unsigned char*)lpMultiByteStr;
+        int len = (cbMultiByte < 0) ? (int)(strlen(lpMultiByteStr) + 1) : cbMultiByte;
+        int out = 0;
+        int i = 0;
+        while (i < len) {
+            unsigned int c = s[i];
+            unsigned int cp;
+            int n;
+            if (c < 0x80) { cp = c; n = 1; }
+            else if ((c & 0xE0) == 0xC0 && i + 1 < len) { cp = ((c & 0x1F) << 6) | (s[i + 1] & 0x3F); n = 2; }
+            else if ((c & 0xF0) == 0xE0 && i + 2 < len) { cp = ((c & 0x0F) << 12) | ((s[i + 1] & 0x3F) << 6) | (s[i + 2] & 0x3F); n = 3; }
+            else if ((c & 0xF8) == 0xF0 && i + 3 < len) { cp = ((c & 0x07) << 18) | ((s[i + 1] & 0x3F) << 12) | ((s[i + 2] & 0x3F) << 6) | (s[i + 3] & 0x3F); n = 4; }
+            else { cp = 0xFFFD; n = 1; }
+            i += n;
+            if (lpWideCharStr && cchWideChar > 0) {
+                if (out >= cchWideChar) break;
+                lpWideCharStr[out] = (WCHAR)cp;
+            }
+            ++out;
+        }
+        return out;
+    }
     static const uint16_t s_cp1256[128] = {
         0x20AC,0x067E,0x201A,0x0192,0x201E,0x2026,0x2020,0x2021,0x02C6,0x2030,0x0679,0x2039,0x0152,0x0686,0x0698,0x0688,
         0x06AF,0x2018,0x2019,0x201C,0x201D,0x2022,0x2013,0x2014,0x06A9,0x2122,0x0691,0x203A,0x0153,0x200C,0x200D,0x06BA,
@@ -1904,6 +1929,29 @@ typedef struct _SAndroidFontHandle {
 extern "C" LOGFONTA g_AndroidActiveLogFont;
 #else
 extern LOGFONTA g_AndroidActiveLogFont;
+#endif
+
+// Mobile text rasterizer (implemented in UserInterface/AndroidMain.cpp).
+// Produces glyphs with the same metrics GDI gives the PC build.
+typedef struct _SMobileGlyphResult {
+    int cellWidth;               // logical (720p UI) pixels: GDI ABC.B + max(A,0) + max(C,0) + 1
+    int cellHeight;              // logical pixels: GDI tmHeight (same for every glyph of a font)
+    int advance;                 // logical pixels: GDI ceil(A + B + C)
+    float rasterScale;           // atlas pixels per logical pixel
+    int bmpWidth;                // atlas pixels = ceil(cellWidth  * rasterScale)
+    int bmpHeight;               // atlas pixels = ceil(cellHeight * rasterScale)
+    const unsigned char* alpha;  // 8-bit coverage, bmpWidth x bmpHeight
+    int alphaStride;             // bytes per row of alpha
+} SMobileGlyphResult;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+bool MobileRenderGlyph(const char* faceName, int lfHeight, int bold, int italic, unsigned short ch, SMobileGlyphResult* out);
+float MobileGetTextRasterScale(void);
+extern int g_MobileTextPixelExact;
+#ifdef __cplusplus
+}
 #endif
 
 static inline HGDIOBJ GetStockObject(int i) {

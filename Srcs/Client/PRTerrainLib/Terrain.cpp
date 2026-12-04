@@ -328,4 +328,4 @@ DWORD CTerrainImpl::GetShadowMapColor(float fx, float fy)
 
 	return (DWORD) (0xff << 24) | (g << 16) | (g << 8) | r;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

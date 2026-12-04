@@ -37,4 +37,4 @@ void CActorInstance::__HideWeaponTrace()
 {
 	for_each(m_WeaponTraceVector.begin(), m_WeaponTraceVector.end(), std::void_mem_fun(&CWeaponTrace::TurnOff));
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

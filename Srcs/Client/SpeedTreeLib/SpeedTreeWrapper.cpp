@@ -363,9 +363,9 @@ bool CSpeedTreeWrapper::LoadTree(const char* pszSptFile, const BYTE* c_pbBlock =
 			std::string base = stem + ".dds";
 			std::string candidates[4] = {
 				strTreeDir + base,
-				YMIR_STR("d:/y2wk work/tree/") + base,
-				YMIR_STR("d:/y2wk work/zone/b/tree/1/") + base,
-				YMIR_STR("d:/y2wk work/zone/b/tree/c/") + base
+				YMIR_STR("d:/world online/tree/") + base,
+				YMIR_STR("d:/world online/zone/b/tree/1/") + base,
+				YMIR_STR("d:/world online/zone/b/tree/c/") + base
 			};
 			for (int i = 0; i < 4; ++i) {
 				if (CEterPackManager::Instance().isExist(candidates[i].c_str())) {
@@ -1166,12 +1166,69 @@ void CSpeedTreeWrapper::RenderLeaves(void) const
 				const float* pLodAdjust = m_pSpeedTree->GetLeafLodSizeAdjustments();
 				float fScalar = pLodAdjust ? pLodAdjust[unLod] : 1.0f;
 
+#ifdef __ANDROID__
+				// Mobile: this runs for every visible tree in every pass (view, shadows, reflection).
+				// Same vertices as before with less work:
+				//  - only the leaves this draw uses are written (the leaf amount setting draws the
+				//    first part of the leaves; the count is the one computed for the draw below);
+				//  - the four corner offsets of each leaf cluster are scaled once per tree instead of
+				//    once per leaf corner.
+				UINT uiFillLeafCount = pLeaf->m_usLeafCount;
+				{
+					const float fFillLeafDiv = (Frustum::Instance().getLeaves >= 1.0f) ? Frustum::Instance().getLeaves : 1.0f;
+					UINT uiDrawLeafCount = (UINT)(pLeaf->m_usLeafCount / fFillLeafDiv);
+					if (uiDrawLeafCount < 1 && pLeaf->m_usLeafCount > 0)
+						uiDrawLeafCount = pLeaf->m_usLeafCount;
+					if (uiDrawLeafCount < uiFillLeafCount)
+						uiFillLeafCount = uiDrawLeafCount;
+				}
+
+				enum { MOBILE_LEAF_CLUSTER_MAX = 64 };
+				float afClusterCorner[MOBILE_LEAF_CLUSTER_MAX][4][3];
+				UINT uiReadyClusterCount = 0;	// leading clusters whose four corners are all in the table
+				if (pTable)
+				{
+					while (uiReadyClusterCount < MOBILE_LEAF_CLUSTER_MAX && uiReadyClusterCount * 16 + 14 < uiEntryCount)
+					{
+						for (UINT uiCorner = 0; uiCorner < 4; ++uiCorner)
+						{
+							const float* pOffset = pTable + (uiReadyClusterCount * 4 + uiCorner) * 4;
+							afClusterCorner[uiReadyClusterCount][uiCorner][0] = pOffset[0] * fScalar;
+							afClusterCorner[uiReadyClusterCount][uiCorner][1] = pOffset[1] * fScalar;
+							afClusterCorner[uiReadyClusterCount][uiCorner][2] = pOffset[2] * fScalar;
+						}
+						++uiReadyClusterCount;
+					}
+				}
+
+				for (UINT unLeaf = 0; unLeaf < uiFillLeafCount; ++unLeaf)
+#else
 				for (UINT unLeaf = 0; unLeaf < pLeaf->m_usLeafCount; ++unLeaf)
+#endif
 				{
 					const float* pCenter = &(pLeaf->m_pCenterCoords[unLeaf * 3]);
 					const float* pMapCoords = (pLeaf->m_pLeafMapCoords) ? pLeaf->m_pLeafMapCoords[unLeaf] : NULL;
 					UINT clusterIdx = (pLeaf->m_pLeafClusterIndices) ? pLeaf->m_pLeafClusterIndices[unLeaf] : 0;
 					DWORD dwColor = (pLeaf->m_pColors) ? pLeaf->m_pColors[unLeaf] : 0xFFFFFFFF;
+
+#ifdef __ANDROID__
+					if (clusterIdx < uiReadyClusterCount)
+					{
+						const float (*pafCorner)[3] = afClusterCorner[clusterIdx];
+						const float* pLeafTexCoords = (pLeaf->m_pLeafMapTexCoords) ? pLeaf->m_pLeafMapTexCoords[unLeaf] : NULL;
+						for (UINT unVert = 0; unVert < 6; ++unVert, ++pVertex)
+						{
+							const int corner = anVertexIndices[unVert];
+							pVertex->m_vPosition.x = pCenter[0] + pafCorner[corner][0];
+							pVertex->m_vPosition.y = pCenter[1] + pafCorner[corner][1];
+							pVertex->m_vPosition.z = pCenter[2] + pafCorner[corner][2];
+							pVertex->m_dwDiffuseColor = dwColor;
+							if (pLeafTexCoords)
+								memcpy(pVertex->m_fTexCoords, &(pLeafTexCoords[corner * 2]), 2 * sizeof(float));
+						}
+						continue;
+					}
+#endif
 
 					for (UINT unVert = 0; unVert < 6; ++unVert, ++pVertex)
 					{
@@ -1362,4 +1419,4 @@ const float* CSpeedTreeWrapper::GetPosition()
 	return m_afPos;
 }
 
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

@@ -13,14 +13,43 @@
 #include "InstanceBase.h"
 #include "../EterLib/ResourceManager.h"
 
+#ifdef __ANDROID__
+// physical / logical (720p-high UI) screen height of the mobile build, see AndroidMain.cpp
+extern "C" int g_AndroidPhysHeight;
+extern "C" int g_AndroidScreenHeight;
+#endif
+
 
 CRenderTarget::CRenderTarget(const DWORD width, const DWORD height) : m_pModel(nullptr),
                                  m_background(nullptr),
                                  m_modelRotation(0),
                                  m_visible(false) 
 {
+	DWORD dwTexWidth = width;
+	DWORD dwTexHeight = height;
+#ifdef __ANDROID__
+	// Mobile only: the UI is laid out in 720p-high logical pixels but shown on a much denser screen.
+	// Give the preview texture (up to 2x) the pixels it is really displayed with, otherwise the model
+	// looks blurry. The size is free to choose here because on mobile an offscreen pass always fills
+	// the whole texture and the whole texture is drawn into the window (see GrpRenderTargetTexture.cpp).
+	if (g_AndroidScreenHeight > 0 && g_AndroidPhysHeight > g_AndroidScreenHeight && width > 0 && height > 0)
+	{
+		float fTexScale = static_cast<float>(g_AndroidPhysHeight) / static_cast<float>(g_AndroidScreenHeight);
+		if (fTexScale > 2.0f)
+			fTexScale = 2.0f;
+		const DWORD dwLongSide = (width > height) ? width : height;
+		if (static_cast<float>(dwLongSide) * fTexScale > 2048.0f)
+			fTexScale = 2048.0f / static_cast<float>(dwLongSide);
+		if (fTexScale > 1.0f)
+		{
+			dwTexWidth = static_cast<DWORD>(static_cast<float>(width) * fTexScale + 0.5f);
+			dwTexHeight = static_cast<DWORD>(static_cast<float>(height) * fTexScale + 0.5f);
+		}
+	}
+#endif
+
 	auto pTex = new CGraphicRenderTargetTexture;
-	if (!pTex->Create(width, height, D3DFMT_X8R8G8B8, D3DFMT_D16)) {
+	if (!pTex->Create(dwTexWidth, dwTexHeight, D3DFMT_X8R8G8B8, D3DFMT_D16)) {
 		delete pTex;
 		TraceError("CRenderTarget::CRenderTarget: Could not create CGraphicRenderTargetTexture %dx%d", width, height);
 		throw std::runtime_error("CRenderTarget::CRenderTarget: Could not create CGraphicRenderTargetTexture");
@@ -200,6 +229,25 @@ void CRenderTarget::UpdateModel()
 	m_pModel->Transform();
 	m_pModel->GetGraphicThingInstanceRef().RotationProcess();
 	m_pModel->Update(); // CRITICAL FIX: Forces accessories, mounts, and hair to physically attach!
+#ifdef __ANDROID__
+	// Mobile hero stage: skills with root motion (dash / charge / lunge) move the
+	// preview model forward every frame and it walks out of the frame. Pin the
+	// model back to the stage origin after the motion update so it always plays
+	// "in place"; the animation itself is unaffected.
+	// The height is pinned too: while the model "moves" (any attack or skill with a little root
+	// motion) CInstanceBase::Update() puts it on the ground of the real map at the preview's
+	// coordinates (the map corner). Where that corner is loaded and not at height 0 - small maps,
+	// or after a teleport near the map edge - the model jumped up to that height, out of the camera.
+	{
+		TPixelPosition kPos;
+		m_pModel->NEW_GetPixelPosition(&kPos);
+		if (kPos.x != 0.0f || kPos.y != 0.0f || kPos.z != 0.0f)
+		{
+			m_pModel->NEW_SetPixelPosition(TPixelPosition(0.0f, 0.0f, 0.0f));
+			m_pModel->Transform();
+		}
+	}
+#endif
 }
 
 void CRenderTarget::DeformModel() const
@@ -228,6 +276,14 @@ void CRenderTarget::RenderModel() const
 
 	if (!m_background)
 		m_renderTargetTexture->Clear();
+
+#ifdef __ANDROID__
+	// Mobile only: the background pass uses SetInterfaceRenderState(), which on mobile also switches
+	// the depth test off. Put the depth states back to what the 3D scene uses (SetGameRenderState),
+	// otherwise the model would be drawn without depth sorting.
+	state_manager.SetRenderState(D3DRS_ZENABLE, TRUE);
+	state_manager.SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+#endif
 
 	python_graphic.ClearDepthBuffer();
 

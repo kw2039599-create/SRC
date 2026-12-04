@@ -295,7 +295,7 @@ bool CItemManager::LoadItemList(const char * c_szFileName)
 				if (4 == TokenVector.size())
 				{
 					char szMildModelPath[MAX_PATH];
-					sprintf(szMildModelPath, YMIR_STR("d:/y2wk work/item/weapon/%.5d.gr2"), dwMildBaseVnum);
+					sprintf(szMildModelPath, YMIR_STR("d:/world online/item/weapon/%.5d.gr2"), dwMildBaseVnum);
 					pItemData->SetDefaultItemData(szMildIconPath, szMildModelPath);
 				}
 				else
@@ -692,4 +692,4 @@ CItemManager::~CItemManager()
 {
 	Destroy();
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

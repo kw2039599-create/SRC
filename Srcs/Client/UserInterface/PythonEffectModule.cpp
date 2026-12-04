@@ -134,4 +134,4 @@ void initeffect()
 	PyModule_AddIntConstant(poModule, "FLY_QUIVER_ATTACK_NORMAL",	FLY_QUIVER_ATTACK_NORMAL);
 #endif
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

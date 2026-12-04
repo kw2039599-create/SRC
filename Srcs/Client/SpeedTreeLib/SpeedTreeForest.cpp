@@ -127,7 +127,7 @@ void CSpeedTreeForest::SetWindStrength(float fStrength)
 	while (itor != m_pMainTreeMap.end())
 	{
 		SpeedTreeWrapperPtr pMainTree = (itor++)->second;
-		std::list<CSpeedTreeForest::SpeedTreeWrapperWeakPtr> ppInstances = pMainTree->GetInstances(uiCount);
+		TSpeedTreeInstanceList ppInstances = SPEEDTREE_GET_INSTANCES(pMainTree, uiCount);
 
 		for (auto it : ppInstances)
 		{
@@ -248,4 +248,4 @@ void CSpeedTreeForest::SetFog(float fFogNear, float fFogFar)
 	m_afFog[3] = 0.0f;
 }
 
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

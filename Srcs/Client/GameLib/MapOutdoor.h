@@ -116,6 +116,97 @@ class CMapOutdoor : public CMapBase
 		void			SetEnvironmentSkyBox();
 		void			SetEnvironmentLensFlare();
 
+#ifdef __ANDROID__
+		// ---- Mobile day / weather cycle (driven by CPythonBackground::MobileWeather*) ----
+		CSkyBox &		MobileGetSkyBox() { return m_SkyBox; }
+		// makes the blended environment current WITHOUT reloading the sky textures
+		void			MobileWeatherBind(const TEnvironmentData * c_pkEnvironmentData);
+		void			MobileWeatherUnbind();
+		void			MobileWeatherInitLensFlare(const TEnvironmentData & c_rkSource);
+		void			MobileWeatherSetLensFlare(bool bEnable, bool bMainFlare, float fMaxBrightness, const D3DXCOLOR & c_rkColor);
+
+		// lighting profile blend used by SkyUtil() while the cycle runs
+		// profile: 0 = from the sky face name (like SkyUtil), 1 = night, 2 = rain, 3 = storm, 4 = plain day
+		struct SMobileSkyProfile
+		{
+			bool bActive;
+			std::string astrFace[2];
+			int aiProfile[2];
+			float fBlend;
+		};
+		static SMobileSkyProfile ms_kMobileSkyProfile;
+
+	protected:
+		void			__MobileApplySkyProfileBlend();
+	public:
+
+		// ---- Mobile snow cover: snow appears on the ground in patches that grow while it snows and
+		// shrink again while it melts (like the rain puddles) ----
+		// The map's snow texture set (textureset/snow/snow_<set>.txt, the one the game's snow option
+		// switches to) is loaded beside the normal set, one picture every few frames. The terrain shader
+		// (GrpOpenGL.cpp, snow programs) mixes each ground texture with its snow texture through a
+		// world-space mask. No extra draw calls; one more texture read per ground pixel while snow lies.
+		// fCover 0..1 (what is drawn), bWanted: snow is (or will soon be) needed, keep / load the set.
+		void			MobileSetSnowCover(float fCover, bool bWanted);
+		float			MobileGetSnowCover() const { return m_fMobileSnowDrawCover; }
+
+	protected:
+		class CMobileSnowTextureSet : public CTextureSet
+		{
+			public:
+				CMobileSnowTextureSet() : m_uNext(0), m_fTexCoordBase(1.0f) {}
+				bool	Begin(const char * c_szFileName, float fTerrainTexCoordBase);
+				// loads the next entries; at most iMaxNewFiles picture files that were not loaded yet
+				// (entries that reuse a picture are free). True when every texture is loaded.
+				bool	Step(int iMaxNewFiles, LPDIRECT3DTEXTURE8 * ppNewTexture);
+				void	Reset();
+				bool	IsLoaded() const { return m_uNext >= m_kVec_kPending.size(); }
+				LPDIRECT3DTEXTURE8 GetSnowD3DTexture(DWORD dwIndex);
+				const TTerrainTexture * GetSnowTexture(DWORD dwIndex);
+
+			private:
+				struct SPending
+				{
+					DWORD dwIndex;
+					std::string strFileName;
+					float fUScale, fVScale, fUOffset, fVOffset;
+					bool bSplat;
+					unsigned short usBegin, usEnd;
+				};
+				std::vector<SPending> m_kVec_kPending;
+				std::vector<std::string> m_kVec_strLoadedFile;
+				size_t m_uNext;
+				float m_fTexCoordBase;
+		};
+
+		enum EMobileSnowState
+		{
+			MOBILE_SNOW_NONE,		// nothing loaded
+			MOBILE_SNOW_LOADING,
+			MOBILE_SNOW_READY,
+			MOBILE_SNOW_UNAVAILABLE,	// this map has no usable snow set (or the game's snow option is on)
+		};
+
+		void			__MobileSnowReset();
+		bool			__MobileSnowGetSetFileName(std::string & rstrFileName);
+		bool			__MobileSnowIsActive() const { return m_fMobileSnowDrawCover > 0.002f; }
+		// draws one splat (its textures are already set) with the snow patches mixed in.
+		// bShaderTerrain: the terrain pixel shader is active (else the fixed-function path)
+		void			__MobileSnowDrawSplat(DWORD dwTexIndex, bool bShaderTerrain, D3DPRIMITIVETYPE ePrimitiveType, WORD wPrimitiveCount);
+		// after the terrain: back to the normal shader programs, and one freshly loaded snow picture
+		// is sent to the GPU (so its first use does not cost a long frame)
+		void			__MobileSnowEndTerrain();
+
+		CMobileSnowTextureSet	m_kMobileSnowSet;
+		int				m_iMobileSnowState;
+		std::string		m_strMobileSnowBaseSet;		// normal texture set the snow set was made for
+		float			m_fMobileSnowDrawCover;		// cover used by this frame's terrain (0 when not ready)
+		DWORD			m_dwMobileSnowIdleSince;	// not wanted since (ms), the set is freed after a while
+		int				m_iMobileSnowLoadWait;		// frames until the next picture may be loaded
+		LPDIRECT3DTEXTURE8	m_pMobileSnowWarmTexture;	// loaded this frame, not yet sent to the GPU
+	public:
+#endif
+
 		void			CreateCharacterShadowTexture();
 		void			RenderGrass();
 		void			RenderGrassShadow();
@@ -930,4 +1021,3 @@ public:
 	private:
 		bool m_bSettingTerrainVisible;
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075

@@ -169,6 +169,24 @@ public:
 	void SetSkyColor(const TVectorGradientColor & c_rColorVector, const TVectorGradientColor & c_rNextColorVector, long lTransitionTime);
 	void StartTransition();
 
+#ifdef __ANDROID__
+	// ---- Mobile day / weather cycle ------------------------------------------------------------
+	// While enabled, the sky is drawn from up to two layers (instead of the faces above), so one sky
+	// can fade into another. Each layer can be turned around the vertical axis (moves the painted
+	// sun / moon) and tinted. Textures are loaded one per call of MobileLoadStep() to avoid hitches.
+	enum { MOBILE_SKY_LAYER_NUM = 2 };
+	void MobileEnableLayers(bool bEnable);
+	bool MobileIsLayersEnabled() const { return m_bMobileLayers; }
+	void MobileSetLayer(int iLayer, const std::string * c_pastrFaces, bool bTextureMode,
+		const TColor & c_rkZenith, const TColor & c_rkHorizon, const TColor & c_rkGround);
+	void MobileClearLayer(int iLayer);
+	bool MobileLoadStep();
+	bool MobileIsLayerReady(int iLayer) const;
+	void MobileSetLayerView(int iLayer, float fAlpha, float fYawRadian, const TColor & c_rkTint);
+	void MobileSwapLayers();
+	void MobileSetCloudAlpha(float fAlpha) { m_fMobileCloudAlpha = fAlpha; }
+#endif
+
 protected:
 	void SetSkyObjectQuadVertical(TSkyObjectQuadVector * pSkyObjectQuadVector, const D3DXVECTOR2 * c_pv2QuadPoints);
 	void SetSkyObjectQuadHorizon(TSkyObjectQuadVector * pSkyObjectQuadVector, const D3DXVECTOR3 * c_pv3QuadPoints);
@@ -179,7 +197,30 @@ protected:
 	unsigned char m_ucVirticalGradientLevelUpper;
 	unsigned char m_ucVirticalGradientLevelLower;
 	TSkyObjectFace m_Faces[6];
+
+#ifdef __ANDROID__
+	struct SMobileSkyLayer
+	{
+		bool bUsed;
+		bool bTextureMode;
+		std::string astrFace[6];
+		CGraphicImageInstance * apkImage[6];
+		TColor kZenith;
+		TColor kHorizon;
+		TColor kGround;
+		float fAlpha;
+		float fYaw;
+		TColor kTint;
+	};
+
+	void __MobileResetLayer(SMobileSkyLayer & rkLayer);
+	void __MobileRenderLayer(const SMobileSkyLayer & c_rkLayer, bool bBlend);
+
+	SMobileSkyLayer m_akMobileLayer[MOBILE_SKY_LAYER_NUM];
+	bool m_bMobileLayers;
+	float m_fMobileCloudAlpha;
+#endif
 };
 
 #endif // !defined(AFX_SKYBOX_H__AB5049E1_8F1C_4C35_9406_45EC7EF4AD1B__INCLUDED_)
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

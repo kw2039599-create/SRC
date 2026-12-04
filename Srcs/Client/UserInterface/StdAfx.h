@@ -136,4 +136,4 @@ extern const char* ApplicationStringTable_GetStringz(DWORD dwID);
 extern const char* ApplicationStringTable_GetStringz(DWORD dwID, LPCSTR szKey);
 
 extern void ApplicationSetErrorString(const char* szErrorString);
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

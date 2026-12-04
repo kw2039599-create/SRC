@@ -322,4 +322,4 @@ void TEMP_CAreaLoaderThread::ProcessTerrain()	// called in loader thread
 	m_pTerrainCompleteDeque.push_back(pTerrain);
 	m_TerrainCompleteMutex.Unlock();
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

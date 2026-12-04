@@ -18,4 +18,4 @@ extern int GetTextTagOutputLen(const wchar_t * src, int len);
 extern int FindColorTagEndPosition(const wchar_t * src, int src_len);
 extern int FindColorTagStartPosition(const wchar_t * src, int src_len);
 extern int GetTextTagInternalPosFromRenderPos(const wchar_t * src, int src_len, int offset);
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

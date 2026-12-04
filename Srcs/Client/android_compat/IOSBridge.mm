@@ -6,6 +6,7 @@
 #import <GLKit/GLKit.h>
 #import <OpenGLES/ES3/gl.h>
 #import <CoreGraphics/CoreGraphics.h>
+#import <CoreText/CoreText.h>
 #import <ImageIO/ImageIO.h>
 #import <AVFoundation/AVFoundation.h>
 #include <vector>
@@ -35,6 +36,7 @@ extern "C" {
 static WorldOnlineHiddenTextField* s_hiddenTextField = nil;
 static AVAudioPlayer* s_bgmAudioPlayer = nil;
 static NSString* s_curBgmPath = nil;
+static AVAudioPlayer* s_ambAudioPlayer = nil;	// weather ambience (rain / storm), plays beside the music
 static NSMutableArray<AVAudioPlayer*>* s_activeSfxPlayers = nil;
 
 extern "C" const char* IOSGetDocumentsDirectory() {
@@ -105,46 +107,208 @@ extern "C" bool IOSDecodeImageFromMemory(const void* data, unsigned int size, un
     return true;
 }
 
-extern "C" bool IOSRenderCharGlyph(int pxSize, unsigned short ch, int* outW, int* outH, int* outAdv, uint32_t* outPixels64) {
-    if (!outW || !outH || !outAdv || !outPixels64) return false;
+// ---------------------------------------------------------------------------
+// Text rasterizer for the mobile font atlas (called from MobileRenderGlyph in
+// AndroidMain.cpp). Reproduces the PC/GDI metrics:
+//   * lfHeight > 0 is the cell height (ascent + descent), lfHeight < 0 the em size
+//   * every glyph of a font has the same cell height and the same baseline, even
+//     when CoreText falls back to another font (e.g. Arabic -> Geeza Pro).
+//     The old UIKit drawAtPoint path used the fallback font's line box, which moved
+//     Arabic glyphs down/up and broke [AFK] / guild-mark placement.
+//   * cell width / advance follow the GDI ABC rules
+// The glyph is rasterised at rasterScale (device pixels per UI pixel).
+// ---------------------------------------------------------------------------
+static NSMutableDictionary* s_iosFontDataCache = nil;
+
+static CTFontRef IOSCreateGlyphFont(const char* fontPath, bool bold, bool italic, CGFloat size)
+{
+    const CGAffineTransform italicMatrix = CGAffineTransformMake(1.0, 0.0, 0.25, 1.0, 0.0, 0.0);
+
+    if (fontPath && *fontPath)
+    {
+        if (!s_iosFontDataCache)
+            s_iosFontDataCache = [NSMutableDictionary dictionary];
+
+        NSString* key = [NSString stringWithUTF8String:fontPath];
+        id cached = key ? s_iosFontDataCache[key] : nil;
+        if (!cached && key)
+        {
+            CGDataProviderRef provider = CGDataProviderCreateWithFilename(fontPath);
+            if (provider)
+            {
+                CGFontRef cgFont = CGFontCreateWithDataProvider(provider);
+                CGDataProviderRelease(provider);
+                if (cgFont)
+                {
+                    s_iosFontDataCache[key] = (__bridge_transfer id)cgFont;
+                    cached = s_iosFontDataCache[key];
+                }
+            }
+        }
+        if (cached)
+            return CTFontCreateWithGraphicsFont((__bridge CGFontRef)cached, size, italic ? &italicMatrix : NULL, NULL);
+    }
+
+    // No font file shipped: system font. Metrics are still the PC ones.
+    UIFont* sys = [UIFont systemFontOfSize:size weight:(bold ? UIFontWeightBold : UIFontWeightRegular)];
+    CTFontRef base = (__bridge CTFontRef)sys;
+    if (italic)
+        return CTFontCreateCopyWithAttributes(base, size, &italicMatrix, NULL);
+    return (CTFontRef)CFRetain(base);
+}
+
+static CTLineRef IOSCreateGlyphLine(CTFontRef font, unichar ch, bool fakeBold)
+{
+    NSString* str = [NSString stringWithCharacters:&ch length:1];
+    NSMutableDictionary* attrs = [NSMutableDictionary dictionary];
+    attrs[(__bridge id)kCTFontAttributeName] = (__bridge id)font;
+    attrs[(__bridge id)kCTForegroundColorAttributeName] = (__bridge id)[UIColor whiteColor].CGColor;
+    if (fakeBold)
+    {
+        // Same effect as GDI synthetic bold when no bold font file exists.
+        attrs[(__bridge id)kCTStrokeWidthAttributeName] = @(-3.0);
+        attrs[(__bridge id)kCTStrokeColorAttributeName] = (__bridge id)[UIColor whiteColor].CGColor;
+    }
+    NSAttributedString* as = [[NSAttributedString alloc] initWithString:str attributes:attrs];
+    return CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)as);
+}
+
+extern "C" const char* IOSGetBundleFontsDirectory()
+{
+    static std::string s_dir;
+    if (s_dir.empty())
+    {
+        NSString* res = [[NSBundle mainBundle] resourcePath];
+        if (res)
+            s_dir = std::string([[res stringByAppendingPathComponent:@"fonts"] UTF8String]);
+    }
+    return s_dir.c_str();
+}
+
+extern "C" bool IOSRenderGlyphEx(const char* fontPath, int lfHeight, int bold, int fakeBold, int italic,
+                                 unsigned short ch, float rasterScale,
+                                 int* outCellW, int* outCellH, int* outAdvance,
+                                 int* outBmpW, int* outBmpH,
+                                 unsigned char* outAlpha, int alphaStride, int maxDim)
+{
+    if (!outCellW || !outCellH || !outAdvance || !outBmpW || !outBmpH || !outAlpha || maxDim <= 0)
+        return false;
+    if (rasterScale <= 0.0f)
+        rasterScale = 1.0f;
+
     @autoreleasepool {
-        unichar uc = (unichar)ch;
-        NSString* str = [NSString stringWithCharacters:&uc length:1];
-        UIFont* font = [UIFont systemFontOfSize:(CGFloat)pxSize weight:UIFontWeightMedium];
-        NSDictionary* attrs = @{
-            NSFontAttributeName: font,
-            NSForegroundColorAttributeName: [UIColor whiteColor]
-        };
-        CGSize sz = [str sizeWithAttributes:attrs];
-        int adv = (int)ceilf(sz.width);
-        int w = adv + 2;
-        int h = (int)ceilf(sz.height) + 2;
-        if (w < 4) w = 4; else if (w > 64) w = 64;
-        if (h < 8) h = 8; else if (h > 64) h = 64;
+        // --- font metrics (GDI lfHeight semantics) ---
+        CTFontRef ref100 = IOSCreateGlyphFont(fontPath, bold != 0, false, 100.0);
+        if (!ref100)
+            return false;
+        const CGFloat asc100 = CTFontGetAscent(ref100);
+        const CGFloat desc100 = CTFontGetDescent(ref100);
+        CFRelease(ref100);
 
-        *outW = w;
-        *outH = h;
-        *outAdv = adv;
+        const CGFloat cellRatio = (asc100 + desc100 > 1.0) ? (asc100 + desc100) / 100.0 : 1.2;
+        CGFloat em;
+        int ascent, descent;
+        if (lfHeight > 0)
+        {
+            em = (CGFloat)lfHeight / cellRatio;
+            ascent = (int)lround(asc100 / 100.0 * em);
+            descent = lfHeight - ascent;
+        }
+        else
+        {
+            em = (lfHeight < 0) ? (CGFloat)-lfHeight : 12.0;
+            ascent = (int)lround(asc100 / 100.0 * em);
+            descent = (int)lround(desc100 / 100.0 * em);
+        }
+        if (ascent < 1) ascent = 1;
+        if (descent < 0) descent = 0;
 
-        memset(outPixels64, 0, 64 * h * sizeof(uint32_t));
+        // --- glyph metrics at the logical (1x) size ---
+        CTFontRef font1x = IOSCreateGlyphFont(fontPath, bold != 0, italic != 0, em);
+        if (!font1x)
+            return false;
+        CTLineRef line1x = IOSCreateGlyphLine(font1x, (unichar)ch, fakeBold != 0);
+        CFRelease(font1x);
+        if (!line1x)
+            return false;
+
+        const double adv = CTLineGetTypographicBounds(line1x, NULL, NULL, NULL);
+        const CGRect ink = CTLineGetBoundsWithOptions(line1x, kCTLineBoundsUseGlyphPathBounds);
+        CFRelease(line1x);
+
+        int cellW;
+        if (CGRectIsEmpty(ink) || ink.size.width <= 0.0)
+        {
+            cellW = (int)ceil(adv) + 1; // whitespace
+        }
+        else
+        {
+            const double inkLeft = floor(ink.origin.x);
+            const double inkRight = ceil(CGRectGetMaxX(ink));
+            const double A = inkLeft;
+            const double B = inkRight - inkLeft;
+            const double C = adv - inkRight;
+            cellW = (int)B + (A > 0.0 ? (int)ceil(A) : 0) + (C > 0.0 ? (int)ceil(C) : 0) + 1;
+        }
+        int cellH = ascent + descent;
+
+        const int maxLogical = (int)((float)maxDim / rasterScale) - 1;
+        if (cellW < 1) cellW = 1; else if (cellW > maxLogical) cellW = maxLogical;
+        if (cellH < 1) cellH = 1; else if (cellH > maxLogical) cellH = maxLogical;
+
+        int bmpW = (int)ceilf((float)cellW * rasterScale);
+        int bmpH = (int)ceilf((float)cellH * rasterScale);
+        if (bmpW > maxDim) bmpW = maxDim;
+        if (bmpH > maxDim) bmpH = maxDim;
+
+        // --- raster at device resolution with a fixed baseline ---
+        CTFontRef fontHi = IOSCreateGlyphFont(fontPath, bold != 0, italic != 0, em * rasterScale);
+        if (!fontHi)
+            return false;
+        CTLineRef lineHi = IOSCreateGlyphLine(fontHi, (unichar)ch, fakeBold != 0);
+        CFRelease(fontHi);
+        if (!lineHi)
+            return false;
+
+        std::vector<uint32_t> pixels((size_t)maxDim * (size_t)maxDim, 0u);
         CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
-        CGContextRef ctx = CGBitmapContextCreate(
-            outPixels64, 64, 64, 8, 64 * 4, cs,
-            kCGBitmapByteOrder32Little | kCGImageAlphaPremultipliedFirst
-        );
+        CGContextRef ctx = CGBitmapContextCreate(pixels.data(), maxDim, maxDim, 8, maxDim * 4, cs,
+                                                 kCGBitmapByteOrder32Little | kCGImageAlphaPremultipliedFirst);
         CGColorSpaceRelease(cs);
-        if (!ctx) return false;
+        if (!ctx)
+        {
+            CFRelease(lineHi);
+            return false;
+        }
 
         CGContextSetAllowsAntialiasing(ctx, true);
         CGContextSetShouldAntialias(ctx, true);
         CGContextSetAllowsFontSmoothing(ctx, false);
-        CGContextTranslateCTM(ctx, 0.0, 64.0);
-        CGContextScaleCTM(ctx, 1.0, -1.0);
-        UIGraphicsPushContext(ctx);
-        // Draw on exact integer pixel origin (0.0, 0.0) instead of (0.5, 0.5) to prevent subpixel blur
-        [str drawAtPoint:CGPointMake(0.0, 0.0) withAttributes:attrs];
-        UIGraphicsPopContext();
+        CGContextSetShouldSmoothFonts(ctx, false);
+        CGContextSetAllowsFontSubpixelPositioning(ctx, false);
+        CGContextSetShouldSubpixelPositionFonts(ctx, false);
+        CGContextSetTextMatrix(ctx, CGAffineTransformIdentity);
+
+        // CG origin is bottom-left; bitmap row 0 is the top. Baseline = ascent from the cell top.
+        const CGFloat baselineFromTop = (CGFloat)lroundf((float)ascent * rasterScale);
+        CGContextSetTextPosition(ctx, 0.0, (CGFloat)maxDim - baselineFromTop);
+        CTLineDraw(lineHi, ctx);
         CGContextRelease(ctx);
+        CFRelease(lineHi);
+
+        for (int y = 0; y < bmpH; ++y)
+        {
+            const uint32_t* src = pixels.data() + (size_t)y * maxDim;
+            unsigned char* dst = outAlpha + (size_t)y * alphaStride;
+            for (int x = 0; x < bmpW; ++x)
+                dst[x] = (unsigned char)((src[x] >> 24) & 0xFF);
+        }
+
+        *outCellW = cellW;
+        *outCellH = cellH;
+        *outAdvance = (int)lround(adv);
+        *outBmpW = bmpW;
+        *outBmpH = bmpH;
         return true;
     }
 }
@@ -275,9 +439,64 @@ extern "C" void IOSPlayAudioFile(const char* diskPath, bool isLoopMusic, float v
     }
 }
 
+// Weather ambience loop (rain / storm / snow wind) - a second looping player beside the music
+extern "C" void IOSAmbientStop() {
+    if (s_ambAudioPlayer) {
+        [s_ambAudioPlayer stop];
+        s_ambAudioPlayer = nil;
+    }
+}
+
+extern "C" void IOSAmbientSetVolume(float volume) {
+    if (s_ambAudioPlayer) {
+        s_ambAudioPlayer.volume = (volume < 0.0f) ? 0.0f : ((volume > 1.0f) ? 1.0f : volume);
+    }
+}
+
+extern "C" void IOSAmbientPlay(const char* diskPath, float volume) {
+    if (!diskPath || !*diskPath) return;
+    @autoreleasepool {
+        NSString* pathStr = [NSString stringWithUTF8String:diskPath];
+        if (!pathStr) return;
+        NSURL* url = [NSURL fileURLWithPath:pathStr];
+        if (!url) return;
+        IOSAmbientStop();
+        NSError* err = nil;
+        s_ambAudioPlayer = [[AVAudioPlayer alloc] initWithContentsOfURL:url error:&err];
+        if (s_ambAudioPlayer && !err) {
+            s_ambAudioPlayer.numberOfLoops = -1;
+            s_ambAudioPlayer.volume = (volume < 0.0f) ? 0.0f : ((volume > 1.0f) ? 1.0f : volume);
+            [s_ambAudioPlayer prepareToPlay];
+            [s_ambAudioPlayer play];
+        } else {
+            s_ambAudioPlayer = nil;
+        }
+    }
+}
+
 // ============================================================================
 // iOS GLKViewController Hosting OpenGL ES 3.0 + Multi-Touch Forwarding
 // ============================================================================
+
+// Render size limit (same idea as MainActivity.java on Android): on screens whose
+// short side is above the limit, the GL drawable is made smaller and iOS scales it
+// to the screen for free. iPhones are capped at 1080, iPads at 1440.
+static const int kIOSMaxRenderShortSide = 1080;
+static const int kIOSMaxRenderShortSideTablet = 1440;
+
+static CGFloat IOSLimitedContentScale()
+{
+    UIScreen* scr = [UIScreen mainScreen];
+    const CGFloat nativeScale = scr.nativeScale;
+    const CGSize px = scr.nativeBounds.size; // device pixels, portrait-fixed
+    const CGFloat shortPx = MIN(px.width, px.height);
+    const int maxShort = (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
+        ? kIOSMaxRenderShortSideTablet : kIOSMaxRenderShortSide;
+    if (nativeScale <= 0.0 || shortPx <= (CGFloat)maxShort)
+        return nativeScale;
+    return nativeScale * ((CGFloat)maxShort / shortPx);
+}
+
 @interface WorldOnlineIOSViewController : GLKViewController <UITextFieldDelegate>
 @property (strong, nonatomic) EAGLContext* context;
 @end
@@ -301,7 +520,7 @@ extern "C" void IOSPlayAudioFile(const char* diskPath, bool isLoopMusic, float v
     view.drawableDepthFormat = GLKViewDrawableDepthFormat24;
     view.drawableStencilFormat = GLKViewDrawableStencilFormat8;
     view.multipleTouchEnabled = YES;
-    view.contentScaleFactor = [[UIScreen mainScreen] nativeScale];
+    view.contentScaleFactor = IOSLimitedContentScale();
     view.opaque = YES;
     view.layer.opaque = YES;
     self.preferredFramesPerSecond = 60;
@@ -357,7 +576,7 @@ extern "C" void IOSPlayAudioFile(const char* diskPath, bool isLoopMusic, float v
         int physW = (int)view.drawableWidth;
         int physH = (int)view.drawableHeight;
         if (physW <= 0 || physH <= 0) {
-            CGFloat scale = [[UIScreen mainScreen] nativeScale];
+            CGFloat scale = view.contentScaleFactor;
             physW = (int)(view.bounds.size.width * scale + 0.5);
             physH = (int)(view.bounds.size.height * scale + 0.5);
         }
@@ -401,7 +620,7 @@ extern "C" void IOSPlayAudioFile(const char* diskPath, bool isLoopMusic, float v
 }
 
 - (void)touchesBegan:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event {
-    CGFloat scale = [[UIScreen mainScreen] nativeScale];
+    CGFloat scale = self.view.contentScaleFactor;
     for (UITouch* t in touches) {
         int prevCount = [self activeTouchCount];
         int pid = [self slotForTouch:t allocate:true];
@@ -412,7 +631,7 @@ extern "C" void IOSPlayAudioFile(const char* diskPath, bool isLoopMusic, float v
 }
 
 - (void)touchesMoved:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event {
-    CGFloat scale = [[UIScreen mainScreen] nativeScale];
+    CGFloat scale = self.view.contentScaleFactor;
     for (UITouch* t in touches) {
         int pid = [self slotForTouch:t allocate:false];
         CGPoint pt = [t locationInView:self.view];
@@ -421,7 +640,7 @@ extern "C" void IOSPlayAudioFile(const char* diskPath, bool isLoopMusic, float v
 }
 
 - (void)touchesEnded:(NSSet<UITouch*>*)touches withEvent:(UIEvent*)event {
-    CGFloat scale = [[UIScreen mainScreen] nativeScale];
+    CGFloat scale = self.view.contentScaleFactor;
     for (UITouch* t in touches) {
         int pid = [self slotForTouch:t allocate:false];
         _touchSlots[pid] = nil;

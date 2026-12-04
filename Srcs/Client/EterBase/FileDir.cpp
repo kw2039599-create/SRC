@@ -100,4 +100,4 @@ void CDir::Initialize()
 	memset(&m_wfd, 0, sizeof(m_wfd));
 	m_hFind = NULL;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

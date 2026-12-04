@@ -1099,4 +1099,4 @@ void initshop()
 	PyModule_AddIntConstant(poModule, "SHOP_COIN_TYPE_COMBAT_ZONE", SHOP_COIN_TYPE_COMBAT_ZONE);
 #endif
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

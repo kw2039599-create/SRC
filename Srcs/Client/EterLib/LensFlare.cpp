@@ -577,4 +577,4 @@ void CFlare::Draw(float fBrightScale, int nWidth, int nHeight, int nX, int nY)
 
 	STATEMANAGER.RestoreRenderState(D3DRS_DESTBLEND);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

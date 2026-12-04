@@ -263,4 +263,4 @@ class CCameraManager : public CSingleton<CCameraManager>
 };
 
 #endif // !defined(AFX_CAMERA_H__C5D086BE_7A03_4246_9145_336747C47D9E__INCLUDED_)
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

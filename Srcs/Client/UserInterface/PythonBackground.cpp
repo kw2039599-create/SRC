@@ -15,10 +15,10 @@
 #include "PythonMiniMap.h"
 #include "PythonSystem.h"
 
-std::string g_strEffectName = YMIR_STR("d:/y2wk work/effect/etc/direction/direction_land.mse");
-std::string g_strEffectShopSearch = YMIR_STR("d:/y2wk work/effect/etc/direction/direction_land2.mse");
+std::string g_strEffectName = YMIR_STR("d:/world online/effect/etc/direction/direction_land.mse");
+std::string g_strEffectShopSearch = YMIR_STR("d:/world online/effect/etc/direction/direction_land2.mse");
 #if defined(WJ_COMBAT_ZONE)
-std::string g_strEffectTargetLeaving = YMIR_STR("d:/y2wk work/effect/etc/direction/direction_land_dragonroom.mse");
+std::string g_strEffectTargetLeaving = YMIR_STR("d:/world online/effect/etc/direction/direction_land_dragonroom.mse");
 #endif
 DWORD CPythonBackground::GetRenderShadowTime()
 {
@@ -558,6 +558,9 @@ CPythonBackground::CPythonBackground()
 	SetViewDistanceSet(2, 25600.0f);
 	SetViewDistanceSet(1, 25600.0f);
 	SetViewDistanceSet(0, 25600.0f);
+#ifdef __ANDROID__
+	__MWInitialize();
+#endif
 	Initialize();
 }
 
@@ -634,6 +637,18 @@ BOOL CPythonBackground::GetLightDirection(D3DXVECTOR3 & rv3LightDirection)
 //////////////////////////////////////////////////////////////////////
 void CPythonBackground::Destroy()
 {
+#ifdef __ANDROID__
+	// the map goes away: the day / weather cycle lets go of everything (no fade)
+	if (m_bMWActive)
+	{
+		m_bMWActive = false;
+		m_bMWTransition = false;
+		m_bMWPending = false;
+		m_bMWStopping = false;
+		__MWStopPrecipitationNow(false);
+		CMapOutdoor::ms_kMobileSkyProfile.bActive = false;
+	}
+#endif
 	CMapManager::Destroy();
 	m_SnowEnvironment.Destroy();
 	m_bVisibleGuildArea = FALSE;
@@ -678,6 +693,11 @@ struct FGetPortalID
 
 void CPythonBackground::Update(float fCenterX, float fCenterY, float fCenterZ)
 {
+#ifdef __ANDROID__
+	// mobile day / weather cycle: blend first, the fog override below then applies to the blend
+	MobileWeatherUpdate();
+	MobileWeatherUpdateSnowCover();
+#endif
 	if (!IsMapReady())
 		return;
 // --- [FIX] GLOBAL PERMANENT SHADE OVERRIDE ---
@@ -686,7 +706,7 @@ void CPythonBackground::Update(float fCenterX, float fCenterY, float fCenterZ)
 		TEnvironmentData * env = ((TEnvironmentData *) mc_pcurEnvironmentData);
 #if defined(__BL_FOG_FIX__)
 		bool bFogMode = CPythonSystem::Instance().GetFogMode();
-		if (!m_strMapName.compare(YMIR_STR("w2res2_map_defensewave")))
+		if (!m_strMapName.compare(YMIR_STR("w2res2_map_shipdefwave")))
 			bFogMode = true;
 
 		if (!bFogMode)
@@ -703,6 +723,10 @@ void CPythonBackground::Update(float fCenterX, float fCenterY, float fCenterZ)
 			env->m_fFogFarDistance  = 45000.0f;
 		}
 
+#ifdef __ANDROID__
+		// fog weather of the mobile day / weather cycle (thicker than the game's normal fog)
+		MobileWeatherApplyFog(env);
+#endif
 		CSpeedTreeForestDirectX8::Instance().SetFog(
 			env->m_fFogNearDistance,
 			env->m_fFogFarDistance
@@ -1135,6 +1159,10 @@ void CPythonBackground::RenderWaterReflection()
 	}
 
 	{
+#ifdef __ANDROID__
+		// Reflection pass finished; its depth buffer is cleared again next frame: let the GPU drop it.
+		ms_lpd3dDevice->DiscardRenderTargetDepth();
+#endif
 		STATEMANAGER.PopRenderTarget();
 		camera->SetViewParams(cameraEye, cameraTarget, cameraUp);
 		STATEMANAGER.RestoreTransform(D3DTS_VIEW);
@@ -1192,6 +1220,10 @@ void CPythonBackground::RenderPuddleReflection()
 	}
 
 	{
+#ifdef __ANDROID__
+		// Reflection pass finished; its depth buffer is cleared again next frame: let the GPU drop it.
+		ms_lpd3dDevice->DiscardRenderTargetDepth();
+#endif
 		STATEMANAGER.PopRenderTarget();
 		camera->SetViewParams(cameraEye, cameraTarget, cameraUp);
 		STATEMANAGER.RestoreTransform(D3DTS_VIEW);
@@ -1578,7 +1610,7 @@ void CPythonBackground::Warp(DWORD dwX, DWORD dwY)
 #if defined(__BL_FOG_FIX__)
 	bool bFogMode = CPythonSystem::Instance().GetFogMode();
 
-	if (!m_strMapName.compare(YMIR_STR("w2res2_map_defensewave")))
+	if (!m_strMapName.compare(YMIR_STR("w2res2_map_shipdefwave")))
 		bFogMode = true;
 
 	SetFogMode(bFogMode);
@@ -1610,7 +1642,7 @@ void CPythonBackground::Warp(DWORD dwX, DWORD dwY)
 
 	if (GetDayMode() != DAY_MODE_LIGHT && GetNightModeOption() && IsBoomMap(m_strMapName))
 	{
-		RegisterEnvironmentData(DAY_MODE_DARK, YMIR_STR("d:/y2wk work/environment/moonlight04.msenv"));
+		RegisterEnvironmentData(DAY_MODE_DARK, YMIR_STR("d:/world online/environment/moonlight04.msenv"));
 
 		const TEnvironmentData* c_pEnvironmenData;
 		if (GetEnvironmentData(DAY_MODE_DARK, &c_pEnvironmenData))
@@ -1634,37 +1666,37 @@ bool CPythonBackground::IsBoomMap(const std::string& sMapName) const
 {
 	static const std::vector<std::string> vMapName
 	{
-		YMIR_STR("season1/w2res2_map_sungzi_flame_hill_01"),
-		YMIR_STR("season1/w2res2_map_sungzi_flame_hill_02"),
-		YMIR_STR("season1/w2res2_map_sungzi_flame_hill_03"),
-		YMIR_STR("season1/w2res2_map_sungzi_desert_01"),
-		YMIR_STR("season1/w2res2_map_sungzi_desert_hill_01"),
-		YMIR_STR("season1/w2res2_map_sungzi_desert_hill_02"),
-		YMIR_STR("season1/w2res2_map_sungzi_desert_hill_03"),
+		YMIR_STR("season1/w2res2_map_bzonea_flame_hill_01"),
+		YMIR_STR("season1/w2res2_map_bzonea_flame_hill_02"),
+		YMIR_STR("season1/w2res2_map_bzonea_flame_hill_03"),
+		YMIR_STR("season1/w2res2_map_bzonea_desert_01"),
+		YMIR_STR("season1/w2res2_map_bzonea_desert_hill_01"),
+		YMIR_STR("season1/w2res2_map_bzonea_desert_hill_02"),
+		YMIR_STR("season1/w2res2_map_bzonea_desert_hill_03"),
 		YMIR_STR("season2/w2res2_map_empirewar03"),
-		YMIR_STR("w2res2_map_devilsCatacomb"),
+		YMIR_STR("w2res2_map_devilsCryptmap"),
 		YMIR_STR("w2res2_map_Mt_Thunder"),
 		YMIR_STR("w2res2_map_n_flame_dungeon_01"),
 		YMIR_STR("w2res2_map_n_snow_dungeon_01"),
-		YMIR_STR("w2res2_map_spiderdungeon_01"),
-		YMIR_STR("w2res2_map_spiderdungeon_02"),
-		YMIR_STR("w2res2_map_spiderdungeon_03"),
-		YMIR_STR("w2res2_map_deviltower1"),
+		YMIR_STR("w2res2_map_arachniddngna_01"),
+		YMIR_STR("w2res2_map_arachniddngna_02"),
+		YMIR_STR("w2res2_map_arachniddngna_03"),
+		YMIR_STR("w2res2_map_darktowera1"),
 		YMIR_STR("w2res2_map_dawnmist_dungeon_01"),
 		YMIR_STR("w2res2_map_Mt_Th_dungeon_01"),
-		YMIR_STR("w2res2_12zi_stage"),
+		YMIR_STR("w2res2_12zt_stage"),
 		YMIR_STR("w2res2_map_n_flame_dragon"),
-		YMIR_STR("w2res2_map_defensewave"),
-		YMIR_STR("w2res2_map_defensewave_port"),
+		YMIR_STR("w2res2_map_shipdefwave"),
+		YMIR_STR("w2res2_map_shipdefwave_port"),
 		YMIR_STR("w2res2_map_mists_of_island"),
 		YMIR_STR("w2res2_map_miniboss_01"),
 		YMIR_STR("w2res2_map_miniboss_02"),
 		YMIR_STR("w2res2_map_labyrinth"),
-		YMIR_STR("w2res2_map_boss_crack_skipia"),
+		YMIR_STR("w2res2_map_boss_crack_grotto"),
 		YMIR_STR("w2res2_map_boss_crack_flame"),
 		YMIR_STR("w2res2_map_boss_crack_snow"),
 		YMIR_STR("w2res2_map_boss_crack_dawnmist"),
-		YMIR_STR("w2res2_map_boss_awaken_skipia"),
+		YMIR_STR("w2res2_map_boss_awaken_grotto"),
 		YMIR_STR("w2res2_map_boss_awaken_flame"),
 		YMIR_STR("w2res2_map_boss_awaken_snow"),
 		YMIR_STR("w2res2_map_boss_awaken_dawnmist"),
@@ -1675,9 +1707,9 @@ bool CPythonBackground::IsBoomMap(const std::string& sMapName) const
 		YMIR_STR("w2res2_map_smhdungeon_01"),
 		YMIR_STR("w2res2_map_smhdungeon_02"),
 		YMIR_STR("w2res2_map_snake_temple_02"),
-		YMIR_STR("w2res2_map_whitedragoncave_01"),
-		YMIR_STR("w2res2_map_whitedragoncave_02"),
-		YMIR_STR("w2res2_map_whitedragoncave_boss"),
+		YMIR_STR("w2res2_map_frostwyrmabcave_01"),
+		YMIR_STR("w2res2_map_frostwyrmabcave_02"),
+		YMIR_STR("w2res2_map_frostwyrmabcave_boss"),
 		YMIR_STR("w2res2_map_anglar_dungeon_01"),
 		YMIR_STR("w2res2_map_otherworld_01"),
 		YMIR_STR("w2res2_map_otherworld_02"),
@@ -1703,36 +1735,36 @@ bool CPythonBackground::IsSnowMap(const std::string& sMapName) const
 	{
 		YMIR_STR("w2res2_map_n_flame_01"),
 		YMIR_STR("w2res2_map_n_desert_01"),
-		YMIR_STR("season1/w2res2_map_sungzi_flame_hill_01"),
-		YMIR_STR("season1/w2res2_map_sungzi_flame_hill_02"),
-		YMIR_STR("season1/w2res2_map_sungzi_flame_hill_03"),
-		YMIR_STR("season1/w2res2_map_sungzi_desert_01"),
-		YMIR_STR("season1/w2res2_map_sungzi_desert_hill_01"),
-		YMIR_STR("season1/w2res2_map_sungzi_desert_hill_02"),
-		YMIR_STR("season1/w2res2_map_sungzi_desert_hill_03"),
+		YMIR_STR("season1/w2res2_map_bzonea_flame_hill_01"),
+		YMIR_STR("season1/w2res2_map_bzonea_flame_hill_02"),
+		YMIR_STR("season1/w2res2_map_bzonea_flame_hill_03"),
+		YMIR_STR("season1/w2res2_map_bzonea_desert_01"),
+		YMIR_STR("season1/w2res2_map_bzonea_desert_hill_01"),
+		YMIR_STR("season1/w2res2_map_bzonea_desert_hill_02"),
+		YMIR_STR("season1/w2res2_map_bzonea_desert_hill_03"),
 		YMIR_STR("season2/w2res2_map_empirewar03"),
-		YMIR_STR("w2res2_map_devilsCatacomb"),
+		YMIR_STR("w2res2_map_devilsCryptmap"),
 		YMIR_STR("w2res2_map_Mt_Thunder"),
 		YMIR_STR("w2res2_map_n_flame_dungeon_01"),
-		YMIR_STR("w2res2_map_spiderdungeon_01"),
-		YMIR_STR("w2res2_map_spiderdungeon_02"),
-		YMIR_STR("w2res2_map_spiderdungeon_03"),
-		YMIR_STR("w2res2_map_deviltower1"),
+		YMIR_STR("w2res2_map_arachniddngna_01"),
+		YMIR_STR("w2res2_map_arachniddngna_02"),
+		YMIR_STR("w2res2_map_arachniddngna_03"),
+		YMIR_STR("w2res2_map_darktowera1"),
 		YMIR_STR("w2res2_map_dawnmist_dungeon_01"),
 		YMIR_STR("w2res2_map_Mt_Th_dungeon_01"),
-		YMIR_STR("w2res2_12zi_stage"),
+		YMIR_STR("w2res2_12zt_stage"),
 		YMIR_STR("w2res2_map_n_flame_dragon"),
-		YMIR_STR("w2res2_map_defensewave"),
-		YMIR_STR("w2res2_map_defensewave_port"),
+		YMIR_STR("w2res2_map_shipdefwave"),
+		YMIR_STR("w2res2_map_shipdefwave_port"),
 		YMIR_STR("w2res2_map_mists_of_island"),
 		YMIR_STR("w2res2_map_miniboss_01"),
 		YMIR_STR("w2res2_map_miniboss_02"),
 		YMIR_STR("w2res2_map_labyrinth"),
-		YMIR_STR("w2res2_map_boss_crack_skipia"),
+		YMIR_STR("w2res2_map_boss_crack_grotto"),
 		YMIR_STR("w2res2_map_boss_crack_flame"),
 		YMIR_STR("w2res2_map_boss_crack_snow"),
 		YMIR_STR("w2res2_map_boss_crack_dawnmist"),
-		YMIR_STR("w2res2_map_boss_awaken_skipia"),
+		YMIR_STR("w2res2_map_boss_awaken_grotto"),
 		YMIR_STR("w2res2_map_boss_awaken_flame"),
 		YMIR_STR("w2res2_map_boss_awaken_snow"),
 		YMIR_STR("w2res2_map_boss_awaken_dawnmist"),
@@ -1748,9 +1780,9 @@ bool CPythonBackground::IsSnowMap(const std::string& sMapName) const
 		YMIR_STR("w2res2_map_smhdungeon_01"),
 		YMIR_STR("w2res2_map_smhdungeon_02"),
 		YMIR_STR("w2res2_map_snake_temple_02"),
-		YMIR_STR("w2res2_map_whitedragoncave_01"),
-		YMIR_STR("w2res2_map_whitedragoncave_02"),
-		YMIR_STR("w2res2_map_whitedragoncave_boss"),
+		YMIR_STR("w2res2_map_frostwyrmabcave_01"),
+		YMIR_STR("w2res2_map_frostwyrmabcave_02"),
+		YMIR_STR("w2res2_map_frostwyrmabcave_boss"),
 		YMIR_STR("w2res2_map_anglar_dungeon_01"),
 		YMIR_STR("w2res2_map_otherworld_01"),
 		YMIR_STR("w2res2_map_otherworld_02"),
@@ -1885,14 +1917,14 @@ void CPythonBackground::SetXMaxTree(int iGrade)
 	iGrade = min(iGrade, 2);
 
 	static std::string s_strTreeName[3] = {
-		YMIR_STR("d:/y2wk work/tree/christmastree1.spt"),
-		YMIR_STR("d:/y2wk work/tree/christmastree2.spt"),
-		YMIR_STR("d:/y2wk work/tree/christmastree3.spt")
+		YMIR_STR("d:/world online/tree/christmastree1.spt"),
+		YMIR_STR("d:/world online/tree/christmastree2.spt"),
+		YMIR_STR("d:/world online/tree/christmastree3.spt")
 	};
 	static std::string s_strEffectName[3] = {
-		YMIR_STR("d:/y2wk work/effect/etc/christmas_tree/tree_1s.mse"),
-		YMIR_STR("d:/y2wk work/effect/etc/christmas_tree/tree_2s.mse"),
-		YMIR_STR("d:/y2wk work/effect/etc/christmas_tree/tree_3s.mse"),
+		YMIR_STR("d:/world online/effect/etc/christmas_tree/tree_1s.mse"),
+		YMIR_STR("d:/world online/effect/etc/christmas_tree/tree_2s.mse"),
+		YMIR_STR("d:/world online/effect/etc/christmas_tree/tree_3s.mse"),
 	};
 	rkMap.XMasTree_Set(c_v3TreePos.x, c_v3TreePos.y, c_v3TreePos.z, s_strTreeName[iGrade].c_str(), s_strEffectName[iGrade].c_str());
 }
@@ -2045,4 +2077,4 @@ void CPythonBackground::DeleteSpecialShopPosEffect()
 	rkMap.SpecialShopPosEffect_Delete();
 }
 #endif
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

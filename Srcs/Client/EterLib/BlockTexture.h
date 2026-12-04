@@ -24,4 +24,4 @@ class CBlockTexture : public CGraphicBase
 		DWORD m_dwHeight;
 		LPDIRECT3DTEXTURE8 m_lpd3dTexture;
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

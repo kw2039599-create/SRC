@@ -799,4 +799,4 @@ void initguild()
 	PyModule_AddIntConstant(poModule, "AUTH_SKILL", GUILD_AUTH_SKILL);
 	PyModule_AddIntConstant(poModule, "ENEMY_GUILD_SLOT_MAX_COUNT", CPythonGuild::ENEMY_GUILD_SLOT_MAX_COUNT);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

@@ -579,4 +579,4 @@ void initChat()
 	PyModule_AddIntConstant(poModule, "CHAT_SET_CHAT_WINDOW",	0);
 	PyModule_AddIntConstant(poModule, "CHAT_SET_LOG_WINDOW",	10); // Shifted to ID 10 to allow tabs 0-9 to exist freely
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

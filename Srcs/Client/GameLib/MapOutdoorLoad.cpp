@@ -114,7 +114,7 @@ bool CMapOutdoor::Load(float x, float y, float z)
 	}
 	else
 	{
-		const std::string& c_rstrEnvironmentRoot = YMIR_STR("d:/y2wk work/environment/");
+		const std::string& c_rstrEnvironmentRoot = YMIR_STR("d:/world online/environment/");
 		const std::string& c_rstrMapName = GetName();
 		m_envDataName = c_rstrEnvironmentRoot + m_settings_envDataName;
 
@@ -592,4 +592,263 @@ bool CMapOutdoor::LoadMonsterAreaInfo()
 
 	return true;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+#ifdef __ANDROID__
+#include <algorithm>
+// ---------------------------------------------------------------------------------------------
+// Mobile snow cover (see MapOutdoor.h). Mobile only; the PC build compiles none of this.
+// ---------------------------------------------------------------------------------------------
+static bool MobileSnowIsGameSnowSet(const char * c_szFileName)
+{
+	// the game's own snow option swapped the whole set already: nothing to mix in
+	std::string strName = c_szFileName ? c_szFileName : "";
+	for (size_t i = 0; i < strName.size(); ++i)
+	{
+		char c = strName[i];
+		if (c == '/')
+			c = '\\';
+		else if (c >= 'A' && c <= 'Z')
+			c = (char)(c - 'A' + 'a');
+		strName[i] = c;
+	}
+	return strName.find("snow\\snow_") != std::string::npos;
+}
+
+bool CMapOutdoor::CMobileSnowTextureSet::Begin(const char * c_szFileName, float fTerrainTexCoordBase)
+{
+	Reset();
+
+	CTokenVectorMap stTokenVectorMap;
+	if (!LoadMultipleTextData(c_szFileName, stTokenVectorMap))
+		return false;
+
+	CTokenVectorMap::iterator itCount = stTokenVectorMap.find("texturecount");
+	if (stTokenVectorMap.end() == itCount || itCount->second.empty())
+		return false;
+
+	const long lCount = atol(itCount->second[0].c_str());
+	if (lCount <= 0 || lCount > 255)
+		return false;
+
+	Create();
+	m_Textures.resize(lCount + 1);
+	m_fTexCoordBase = fTerrainTexCoordBase;
+
+	char szTextureName[32 + 1];
+	for (long i = 0; i < lCount; ++i)
+	{
+		_snprintf(szTextureName, sizeof(szTextureName), "texture%03ld", i + 1);
+
+		CTokenVectorMap::iterator it = stTokenVectorMap.find(szTextureName);
+		if (stTokenVectorMap.end() == it || it->second.size() < 8)
+			continue;
+
+		const CTokenVector & c_rkVec = it->second;
+		SPending kPending;
+		kPending.dwIndex = (DWORD)(i + 1);
+		kPending.strFileName = c_rkVec[0];
+		kPending.fUScale = (float)atof(c_rkVec[1].c_str());
+		kPending.fVScale = (float)atof(c_rkVec[2].c_str());
+		kPending.fUOffset = (float)atof(c_rkVec[3].c_str());
+		kPending.fVOffset = (float)atof(c_rkVec[4].c_str());
+		kPending.bSplat = 0 != atoi(c_rkVec[5].c_str());
+		kPending.usBegin = static_cast<unsigned short>(atoi(c_rkVec[6].c_str()));
+		kPending.usEnd = static_cast<unsigned short>(atoi(c_rkVec[7].c_str()));
+		if (kPending.strFileName.empty())
+			continue;
+		m_kVec_kPending.push_back(kPending);
+	}
+
+	m_stFileName.assign(c_szFileName);
+	return true;
+}
+
+bool CMapOutdoor::CMobileSnowTextureSet::Step(int iMaxNewFiles, LPDIRECT3DTEXTURE8 * ppNewTexture)
+{
+	// same as CTextureSet::SetTexture, but spread over many frames so loading never stalls the game:
+	// reading and decoding a picture file is the slow part, entries that reuse a picture cost nothing
+	while (m_uNext < m_kVec_kPending.size())
+	{
+		const SPending & c_rkPending = m_kVec_kPending[m_uNext];
+
+		const bool bNewFile = (std::find(m_kVec_strLoadedFile.begin(), m_kVec_strLoadedFile.end(), c_rkPending.strFileName) == m_kVec_strLoadedFile.end());
+		if (bNewFile)
+		{
+			if (iMaxNewFiles <= 0)
+				break;
+			--iMaxNewFiles;
+			m_kVec_strLoadedFile.push_back(c_rkPending.strFileName);
+		}
+		++m_uNext;
+
+		if (c_rkPending.dwIndex >= m_Textures.size())
+			continue;
+
+		CResource * pResource = CResourceManager::Instance().GetResourcePointer(c_rkPending.strFileName.c_str());
+		if (!pResource || !pResource->IsType(CGraphicImage::Type()))
+			continue;
+
+		TTerrainTexture & tex = m_Textures[c_rkPending.dwIndex];
+		tex.stFilename = c_rkPending.strFileName;
+		tex.UScale = c_rkPending.fUScale;
+		tex.VScale = c_rkPending.fVScale;
+		tex.UOffset = c_rkPending.fUOffset;
+		tex.VOffset = c_rkPending.fVOffset;
+		tex.bSplat = c_rkPending.bSplat;
+		tex.Begin = c_rkPending.usBegin;
+		tex.End = c_rkPending.usEnd;
+		tex.ImageInstance.SetImagePointer(static_cast<CGraphicImage *>(pResource));
+		CGraphicTexture * pTexture = tex.ImageInstance.GetTexturePointer();
+		tex.pd3dTexture = pTexture ? pTexture->GetD3DTexture() : NULL;
+		if (bNewFile && ppNewTexture)
+			*ppNewTexture = tex.pd3dTexture;
+
+		D3DXMatrixScaling(&tex.m_matTransform, m_fTexCoordBase * tex.UScale, -m_fTexCoordBase * tex.VScale, 0.0f);
+		tex.m_matTransform._41 = tex.UOffset;
+		tex.m_matTransform._42 = -tex.VOffset;
+	}
+	return IsLoaded();
+}
+
+void CMapOutdoor::CMobileSnowTextureSet::Reset()
+{
+	Clear();
+	m_kVec_kPending.clear();
+	m_kVec_strLoadedFile.clear();
+	m_uNext = 0;
+	m_stFileName.clear();
+}
+
+LPDIRECT3DTEXTURE8 CMapOutdoor::CMobileSnowTextureSet::GetSnowD3DTexture(DWORD dwIndex)
+{
+	if (dwIndex == 0 || dwIndex >= m_Textures.size())
+		return NULL;
+	// asked every draw (not cached): stays right if the texture is re-created after the app resumes
+	CGraphicTexture * pTexture = m_Textures[dwIndex].ImageInstance.GetTexturePointer();
+	return pTexture ? pTexture->GetD3DTexture() : NULL;
+}
+
+const TTerrainTexture * CMapOutdoor::CMobileSnowTextureSet::GetSnowTexture(DWORD dwIndex)
+{
+	if (dwIndex == 0 || dwIndex >= m_Textures.size())
+		return NULL;
+	return &m_Textures[dwIndex];
+}
+
+void CMapOutdoor::__MobileSnowReset()
+{
+	m_kMobileSnowSet.Reset();
+	m_iMobileSnowState = MOBILE_SNOW_NONE;
+	m_strMobileSnowBaseSet.clear();
+	m_fMobileSnowDrawCover = 0.0f;
+	m_dwMobileSnowIdleSince = 0;
+	m_iMobileSnowLoadWait = 0;
+	m_pMobileSnowWarmTexture = NULL;
+}
+
+bool CMapOutdoor::__MobileSnowGetSetFileName(std::string & rstrFileName)
+{
+	// the same file the game's snow option loads (LoadSetting(true))
+	std::string strFileName = GetMapDataDirectory() + "\\Setting.txt";
+
+	CTokenVectorMap stTokenVectorMap;
+	if (!LoadMultipleTextData(strFileName.c_str(), stTokenVectorMap))
+		return false;
+
+	CTokenVectorMap::iterator it = stTokenVectorMap.find("textureset");
+	if (stTokenVectorMap.end() == it || it->second.empty())
+		return false;
+
+	const std::string strTextureSet = it->second[0];
+	if (strTextureSet.empty())
+		return false;
+
+	if (0 != strTextureSet.find_first_of("textureset", 0))
+		rstrFileName = "textureset\\snow\\snow_" + strTextureSet;
+	else if (strTextureSet.size() > 11)
+		rstrFileName = "textureset\\snow\\snow_" + strTextureSet.substr(11);
+	else
+		return false;
+	return true;
+}
+
+void CMapOutdoor::MobileSetSnowCover(float fCover, bool bWanted)
+{
+	if (!(fCover > 0.0f))		// also catches NaN
+		fCover = 0.0f;
+	if (fCover > 1.0f)
+		fCover = 1.0f;
+	if (fCover > 0.0f)
+		bWanted = true;
+
+	m_fMobileSnowDrawCover = 0.0f;
+
+	const char * c_szBaseSet = m_TextureSet.GetFileName();
+	if (!c_szBaseSet)
+		c_szBaseSet = "";
+
+	// another map (or the game's snow option) replaced the normal set: start over
+	if (m_iMobileSnowState != MOBILE_SNOW_NONE && m_strMobileSnowBaseSet != c_szBaseSet)
+		__MobileSnowReset();
+
+	if (!bWanted)
+	{
+		// keep the set for a while (snow often comes back), then give the memory back
+		if (m_iMobileSnowState == MOBILE_SNOW_LOADING || m_iMobileSnowState == MOBILE_SNOW_READY)
+		{
+			const DWORD dwNow = ELTimer_GetMSec();
+			if (m_dwMobileSnowIdleSince == 0)
+				m_dwMobileSnowIdleSince = dwNow ? dwNow : 1;
+			else if (dwNow - m_dwMobileSnowIdleSince > 60000)
+				__MobileSnowReset();
+		}
+		return;
+	}
+	m_dwMobileSnowIdleSince = 0;
+
+	if (m_iMobileSnowState == MOBILE_SNOW_NONE)
+	{
+		m_strMobileSnowBaseSet = c_szBaseSet;
+		m_iMobileSnowState = MOBILE_SNOW_UNAVAILABLE;	// until everything below worked
+
+		if (!*c_szBaseSet || MobileSnowIsGameSnowSet(c_szBaseSet))
+			return;
+
+		std::string strSnowSet;
+		if (!__MobileSnowGetSetFileName(strSnowSet) || !m_kMobileSnowSet.Begin(strSnowSet.c_str(), m_fTerrainTexCoordBase))
+		{
+			m_kMobileSnowSet.Reset();
+			return;
+		}
+		if (m_kMobileSnowSet.GetTextureCount() != m_TextureSet.GetTextureCount())
+		{
+			// the snow set does not match this map's textures one to one: leave the ground alone
+			TraceError("CMapOutdoor::MobileSetSnowCover - %s has %u textures, %s has %u", strSnowSet.c_str(),
+				(unsigned)m_kMobileSnowSet.GetTextureCount(), c_szBaseSet, (unsigned)m_TextureSet.GetTextureCount());
+			m_kMobileSnowSet.Reset();
+			return;
+		}
+		m_iMobileSnowState = MOBILE_SNOW_LOADING;
+	}
+
+	if (m_iMobileSnowState == MOBILE_SNOW_LOADING)
+	{
+		// one new picture file every 6th frame; it is sent to the GPU after this frame's terrain
+		// (__MobileSnowEndTerrain), so neither the loading nor the first use costs a long frame
+		if (m_iMobileSnowLoadWait > 0)
+		{
+			--m_iMobileSnowLoadWait;
+			return;
+		}
+		if (m_pMobileSnowWarmTexture)
+			return;		// the last one is still waiting for the GPU
+		m_iMobileSnowLoadWait = 5;
+		if (m_kMobileSnowSet.Step(1, &m_pMobileSnowWarmTexture))
+			m_iMobileSnowState = MOBILE_SNOW_READY;
+		return;		// the cover shows from the next frame on
+	}
+
+	if (m_iMobileSnowState == MOBILE_SNOW_READY)
+		m_fMobileSnowDrawCover = fCover;
+}
+#endif
+

@@ -245,6 +245,115 @@ private:
 	bool m_bSnowTextureMode;
 #endif
 
+#ifdef __ANDROID__
+	// ---- Mobile day / weather cycle (PythonBackgroundMobileWeather.cpp) ------------------------
+	// The Python side (uiweathercycle.py) decides WHAT the sky should be; this part makes every
+	// change slow and smooth: two environments are blended (light, fog, sky textures, sun / moon
+	// position) and rain / snow come in from the distance.
+public:
+	enum EMobileWeatherCelestial
+	{
+		MOBILE_WEATHER_CELESTIAL_SUN,		// the bright spot in the sky follows the sun's path
+		MOBILE_WEATHER_CELESTIAL_MOON,		// ... the moon's path
+		MOBILE_WEATHER_CELESTIAL_FIXED,		// the sky keeps its own orientation
+	};
+
+	enum EMobileWeatherPrecipitation
+	{
+		MOBILE_WEATHER_PRECIP_NONE,
+		MOBILE_WEATHER_PRECIP_RAIN,
+		MOBILE_WEATHER_PRECIP_STORM,
+		MOBILE_WEATHER_PRECIP_SNOW,
+	};
+
+	struct SMobileWeatherState
+	{
+		int iProfile;				// lighting profile, see CMapOutdoor::SMobileSkyProfile
+		int iCelestial;				// EMobileWeatherCelestial
+		float fPaintedAzimuth;		// where the sun / moon is painted in this sky (degrees)
+		float afSkyTint[3];			// multiplies the sky texture
+		float fSunVisibility;		// 0..1, light shafts strength
+	};
+
+	bool	MobileWeatherTransition(int iEnvIndex, float fSeconds, const SMobileWeatherState & c_rkState);
+	void	MobileWeatherSetCelestialAzimuth(float fSunAzimuth, float fMoonAzimuth, bool bInstant);
+	void	MobileWeatherSetPrecipitation(int iType, float fTarget, float fSeconds);
+	void	MobileWeatherStop(float fSeconds);
+	void	MobileWeatherRelease();
+	void	MobileWeatherUpdate();
+	bool	MobileWeatherIsActive() const { return m_bMWActive; }
+	bool	MobileWeatherIsBusy() const { return m_bMWActive && (m_bMWTransition || m_bMWPending); }
+	float	MobileWeatherGetSunVisibility() const { return m_fMWSunVisibility; }
+	float	MobileWeatherGetPrecipitation() const { return m_fMWPrecip; }
+	int		MobileWeatherGetOverrideCount() const { return m_iMWOverrides; }
+	// fog weather: 0 = the game's normal fog, about 0.35 light haze, 0.65 fog, 1 = heavy fog close to the camera
+	void	MobileWeatherSetFog(float fAmount, float fSeconds);
+	// wind: 0.5 = calm (the game's normal value) ... 1.0 = strong wind
+	void	MobileWeatherSetWind(float fStrength, float fSeconds);
+	float	MobileWeatherGetFog() const { return m_bMWActive ? m_fMWFog : 0.0f; }
+	void	MobileWeatherApplyFog(TEnvironmentData * pkEnv);
+	bool	MobileWeatherIsAllowedHere();
+	// snow on the ground: 0 = none ... 1 = fully white; goes to fTarget in fSeconds.
+	// fNow >= 0 sets the current cover first (entering a map: no slow fade behind the loading screen)
+	void	MobileWeatherSetSnowCover(float fTarget, float fSeconds, float fNow);
+	float	MobileWeatherGetSnowCover() const { return m_fMWSnowCover; }
+	// every frame, also while the sky cycle itself is not running (the snow still has to melt)
+	void	MobileWeatherUpdateSnowCover();
+
+private:
+	struct SMobileWeatherLayer
+	{
+		TEnvironmentData kEnv;
+		SMobileWeatherState kState;
+	};
+
+	void	__MWInitialize();
+	void	__MWSetSkyLayer(int iLayer, const SMobileWeatherLayer & c_rkLayer);
+	void	__MWStartTransition(const SMobileWeatherLayer & c_rkTarget, float fSeconds);
+	void	__MWFinishTransition();
+	void	__MWReleaseInternal(bool bOverridden);
+	void	__MWApplyBlend(float t);
+	void	__MWUpdatePrecipitation(float fElapsed);
+	void	__MWStopPrecipitationNow(bool bRestoreLook);
+	void	__MWUpdateAmbience();
+	void	__MWUpdateFogWind(float fElapsed);
+	float	__MWLayerYaw(const SMobileWeatherLayer & c_rkLayer) const;
+
+	bool m_bMWActive;
+	bool m_bMWTransition;
+	bool m_bMWPending;
+	bool m_bMWStopping;
+	float m_fMWProgress;
+	float m_fMWDuration;
+	float m_fMWPendingDuration;
+	int m_iMWDominant;
+	SMobileWeatherLayer m_akMWLayer[2];
+	SMobileWeatherLayer m_kMWPending;
+	TEnvironmentData m_kMWBlend;
+	DWORD m_dwMWLastTime;
+	int m_iMWOverrides;
+	float m_fMWSunAzimuth, m_fMWSunAzimuthTarget;
+	float m_fMWMoonAzimuth, m_fMWMoonAzimuthTarget;
+	float m_fMWSunVisibility;
+
+	int m_iMWPrecipType;
+	int m_iMWPrecipNextType;
+	float m_fMWPrecip;
+	float m_fMWPrecipTarget;
+	float m_fMWPrecipRate;
+	float m_fMWPrecipNextTarget;
+	float m_fMWPrecipNextSeconds;
+	bool m_bMWRainLook;
+	bool m_bMWSnowEnabledByUs;
+	int m_iMWAmbientType;		// weather whose sound loop is playing (0 = none, 1-3 precipitation, 4 = wind)
+	float m_fMWFog, m_fMWFogTarget, m_fMWFogRate;
+	float m_fMWWind, m_fMWWindTarget, m_fMWWindRate;
+	float m_fMWSnowCover, m_fMWSnowCoverTarget, m_fMWSnowCoverRate;
+	DWORD m_dwMWSnowLastTime;
+	DWORD m_dwMWSnowAllowedCheck;
+	bool m_bMWSnowAllowed;
+#endif
+
 protected:
 	void __CreateProperty();
 	bool __IsSame(std::set<int> & rleft, std::set<int> & rright);
@@ -311,4 +420,3 @@ private:
 };
 
 #endif // !defined(AFX_PYTHONBACKGROUND_H__A202CB18_9553_4CF3_8500_5D7062B55432__INCLUDED_)
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075

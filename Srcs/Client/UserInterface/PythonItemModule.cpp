@@ -89,7 +89,7 @@ PyObject * itemGetIconImage(PyObject * poSelf, PyObject * poArgs)
 //	if (CItemData::ITEM_TYPE_SKILLBOOK == pItemData->GetType())
 //	{
 //		char szItemName[64+1];
-//		_snprintf(szItemName, "d:/y2wk work/ui/items/etc/book_%02d.sub", );
+//		_snprintf(szItemName, "d:/world online/ui/items/etc/book_%02d.sub", );
 //		CGraphicImage * pImage = (CGraphicImage *)CResourceManager::Instance().GetResourcePointer(szItemName);
 //	}
 
@@ -1526,7 +1526,7 @@ void initItem()
 	PyModule_AddIntConstant(poModule, "APPLY_CRITICAL_PCT",			CItemData::APPLY_CRITICAL_PCT);
 	PyModule_AddIntConstant(poModule, "APPLY_PENETRATE_PCT",		CItemData::APPLY_PENETRATE_PCT);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_ORC",			CItemData::APPLY_ATTBONUS_ORC);
-	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_MILGYO",		CItemData::APPLY_ATTBONUS_MILGYO);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_ATTBONUS_TMPLEA"),		CItemData::APPLY_ATTBONUS_MILGYO);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_UNDEAD",		CItemData::APPLY_ATTBONUS_UNDEAD);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_DEVIL",		CItemData::APPLY_ATTBONUS_DEVIL);
 	PyModule_AddIntConstant(poModule, "APPLY_STEAL_HP",				CItemData::APPLY_STEAL_HP);
@@ -1633,7 +1633,7 @@ void initItem()
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_UNDEAD_PCT", CItemData::APPLY_ATTBONUS_UNDEAD_PCT);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_DEVIL_PCT", CItemData::APPLY_ATTBONUS_DEVIL_PCT);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_ORC_PCT", CItemData::APPLY_ATTBONUS_ORC_PCT);
-	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_MILGYO_PCT", CItemData::APPLY_ATTBONUS_MILGYO_PCT);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_ATTBONUS_TMPLEA_PCT"), CItemData::APPLY_ATTBONUS_MILGYO_PCT);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_DESERT_PCT", CItemData::APPLY_ATTBONUS_DESERT_PCT);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_INSECT_PCT", CItemData::APPLY_ATTBONUS_INSECT_PCT);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_TREE_PCT", CItemData::APPLY_ATTBONUS_TREE_PCT);
@@ -1682,7 +1682,7 @@ void initItem()
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_PER_HUMAN", CItemData::APPLY_ATTBONUS_PER_HUMAN);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_PER_ANIMAL", CItemData::APPLY_ATTBONUS_PER_ANIMAL);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_PER_ORC", CItemData::APPLY_ATTBONUS_PER_ORC);
-	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_PER_MILGYO", CItemData::APPLY_ATTBONUS_PER_MILGYO);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_ATTBONUS_PER_TMPLEA"), CItemData::APPLY_ATTBONUS_PER_MILGYO);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_PER_UNDEAD", CItemData::APPLY_ATTBONUS_PER_UNDEAD);
 	PyModule_AddIntConstant(poModule, "APPLY_ATTBONUS_PER_DEVIL", CItemData::APPLY_ATTBONUS_PER_DEVIL);
 	PyModule_AddIntConstant(poModule, "APPLY_ENCHANT_PER_ELECT", CItemData::APPLY_ENCHANT_PER_ELECT);
@@ -1707,14 +1707,14 @@ void initItem()
 	PyModule_AddIntConstant(poModule, "APPLY_MONSTER_DEFEND_BONUS", CItemData::APPLY_MONSTER_DEFEND_BONUS);
 #endif
 #ifdef ENABLE_CONQUEROR_LEVEL
-	PyModule_AddIntConstant(poModule, "APPLY_SUNGMA_STR", CItemData::APPLY_SUNGMA_STR);
-	PyModule_AddIntConstant(poModule, "APPLY_SUNGMA_HP", CItemData::APPLY_SUNGMA_HP);
-	PyModule_AddIntConstant(poModule, "APPLY_SUNGMA_MOVE", CItemData::APPLY_SUNGMA_MOVE);
-	PyModule_AddIntConstant(poModule, "APPLY_SUNGMA_INMUNE", CItemData::APPLY_SUNGMA_INMUNE);
-	PyModule_AddIntConstant(poModule, "APPLY_SUNGMA_PER_STR", CItemData::APPLY_SUNGMA_PER_STR);
-	PyModule_AddIntConstant(poModule, "APPLY_SUNGMA_PER_HP", CItemData::APPLY_SUNGMA_PER_HP);
-	PyModule_AddIntConstant(poModule, "APPLY_SUNGMA_PER_MOVE", CItemData::APPLY_SUNGMA_PER_MOVE);
-	PyModule_AddIntConstant(poModule, "APPLY_SUNGMA_PER_INMUNE", CItemData::APPLY_SUNGMA_PER_INMUNE);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_AURAST_STR"), CItemData::APPLY_SUNGMA_STR);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_AURAST_HP"), CItemData::APPLY_SUNGMA_HP);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_AURAST_MOVE"), CItemData::APPLY_SUNGMA_MOVE);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_AURAST_INMUNE"), CItemData::APPLY_SUNGMA_INMUNE);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_AURAST_PER_STR"), CItemData::APPLY_SUNGMA_PER_STR);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_AURAST_PER_HP"), CItemData::APPLY_SUNGMA_PER_HP);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_AURAST_PER_MOVE"), CItemData::APPLY_SUNGMA_PER_MOVE);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_AURAST_PER_INMUNE"), CItemData::APPLY_SUNGMA_PER_INMUNE);
 	PyModule_AddIntConstant(poModule, "APPLY_HIT_BUFF_ENCHANT_FIRE", CItemData::APPLY_HIT_BUFF_ENCHANT_FIRE);
 	PyModule_AddIntConstant(poModule, "APPLY_HIT_BUFF_ENCHANT_ICE", CItemData::APPLY_HIT_BUFF_ENCHANT_ICE);
 	PyModule_AddIntConstant(poModule, "APPLY_HIT_BUFF_ENCHANT_ELEC", CItemData::APPLY_HIT_BUFF_ENCHANT_ELEC);
@@ -1727,10 +1727,10 @@ void initItem()
 	PyModule_AddIntConstant(poModule, "APPLY_HIT_BUFF_RESIST_WIND", CItemData::APPLY_HIT_BUFF_RESIST_WIND);
 	PyModule_AddIntConstant(poModule, "APPLY_HIT_BUFF_RESIST_DARK", CItemData::APPLY_HIT_BUFF_RESIST_DARK);
 	PyModule_AddIntConstant(poModule, "APPLY_HIT_BUFF_RESIST_EARTH", CItemData::APPLY_HIT_BUFF_RESIST_EARTH);
-	PyModule_AddIntConstant(poModule, "APPLY_HIT_BUFF_SUNGMA_STR", CItemData::APPLY_HIT_BUFF_SUNGMA_STR);
-	PyModule_AddIntConstant(poModule, "APPLY_HIT_BUFF_SUNGMA_MOVE", CItemData::APPLY_HIT_BUFF_SUNGMA_MOVE);
-	PyModule_AddIntConstant(poModule, "APPLY_HIT_BUFF_SUNGMA_HP", CItemData::APPLY_HIT_BUFF_SUNGMA_HP);
-	PyModule_AddIntConstant(poModule, "APPLY_HIT_BUFF_SUNGMA_INMUNE", CItemData::APPLY_HIT_BUFF_SUNGMA_INMUNE);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_HIT_BUFF_AURAST_STR"), CItemData::APPLY_HIT_BUFF_SUNGMA_STR);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_HIT_BUFF_AURAST_MOVE"), CItemData::APPLY_HIT_BUFF_SUNGMA_MOVE);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_HIT_BUFF_AURAST_HP"), CItemData::APPLY_HIT_BUFF_SUNGMA_HP);
+	PyModule_AddIntConstant(poModule, YMIR_STR("APPLY_HIT_BUFF_AURAST_INMUNE"), CItemData::APPLY_HIT_BUFF_SUNGMA_INMUNE);
 #endif
 #ifdef ENABLE_SEALBIND_SYSTEM
 	PyModule_AddIntConstant(poModule, "E_SEAL_DATE_DEFAULT_TIMESTAMP",		CItemData::SEAL_DATE_DEFAULT_TIMESTAMP);
@@ -1776,4 +1776,4 @@ void initItem()
 	PyModule_AddIntConstant(poModule, "ITEM_AURA_BOOST_MAX",		CItemData::ITEM_AURA_BOOST_MAX);
 #endif
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

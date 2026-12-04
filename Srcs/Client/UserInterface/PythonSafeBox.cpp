@@ -437,4 +437,4 @@ void initsafebox()
 	PyModule_AddIntConstant(poModule, "SAFEBOX_SLOT_Y_COUNT", CPythonSafeBox::SAFEBOX_SLOT_Y_COUNT);
 	PyModule_AddIntConstant(poModule, "SAFEBOX_PAGE_SIZE", CPythonSafeBox::SAFEBOX_PAGE_SIZE);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

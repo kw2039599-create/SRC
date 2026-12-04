@@ -71,4 +71,3 @@ int tea_decrypt(uint32_t *dest, const uint32_t *src, const uint32_t *key, int si
 
     return (resize);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075

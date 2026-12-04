@@ -396,7 +396,7 @@ void CActorInstance::ChangeMaterial(const char * c_szFileName)
 	std::vector<CRaceData::SSkin>::const_iterator i = c_rkVct_kSkin.begin();
 	const CRaceData::SSkin& c_rkSkinItem = *i;
 
-	std::string dstFileName = YMIR_STR("d:/y2wk work/npc/guild_symbol/guild_symbol.dds");
+	std::string dstFileName = YMIR_STR("d:/world online/npc/guild_symbol/guild_symbol.dds");
 	dstFileName = c_szFileName;
 
 	CResource * pkRes = CResourceManager::Instance().GetResourcePointer(dstFileName.c_str());
@@ -467,4 +467,4 @@ void CActorInstance::SetSpecularInfoForce(BOOL bEnable, int iPart, float fAlpha)
 {
 	CGraphicThingInstance::SetSpecularInfo(iPart, NULL, bEnable, fAlpha);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

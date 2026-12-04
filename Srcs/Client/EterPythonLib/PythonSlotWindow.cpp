@@ -1564,7 +1564,7 @@ void CSlotWindow::__CreateToggleSlotImage()
 	__DestroyToggleSlotImage();
 
 	m_pToggleSlotImage = new CImageBox(NULL);
-	m_pToggleSlotImage->LoadImage(YMIR_STR("d:/y2wk work/ui/public/slot_toggle.sub"));
+	m_pToggleSlotImage->LoadImage(YMIR_STR("d:/world online/ui/public/slot_toggle.sub"));
 	m_pToggleSlotImage->Show();
 }
 
@@ -1573,54 +1573,54 @@ void CSlotWindow::__CreateSlotEnableEffect()
 	__DestroySlotEnableEffect();
 
 	m_pSlotActiveEffect = new CAniImageBox(NULL);
-	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/00.sub"));
-	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/01.sub"));
-	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/02.sub"));
-	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/03.sub"));
-	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/04.sub"));
-	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/05.sub"));
-	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/06.sub"));
-	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/07.sub"));
-	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/08.sub"));
-	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/09.sub"));
-	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/10.sub"));
-	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/11.sub"));
-	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/12.sub"));
+	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/00.sub"));
+	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/01.sub"));
+	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/02.sub"));
+	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/03.sub"));
+	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/04.sub"));
+	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/05.sub"));
+	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/06.sub"));
+	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/07.sub"));
+	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/08.sub"));
+	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/09.sub"));
+	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/10.sub"));
+	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/11.sub"));
+	m_pSlotActiveEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/12.sub"));
 	m_pSlotActiveEffect->SetRenderingMode(CGraphicExpandedImageInstance::RENDERING_MODE_SCREEN);
 	m_pSlotActiveEffect->Show();
 
 #ifdef ENABLE_HIGHLIGHT_NEW_ITEM
 	m_pSlotActiveEffectSlot2 = new CAniImageBox(NULL);
-	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot2/00.sub"));
-	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot2/01.sub"));
-	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot2/02.sub"));
-	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot2/03.sub"));
-	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot2/04.sub"));
-	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot2/05.sub"));
-	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot2/06.sub"));
-	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot2/07.sub"));
-	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot2/08.sub"));
-	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot2/09.sub"));
-	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot2/10.sub"));
-	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot2/11.sub"));
-	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot2/12.sub"));
+	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot2/00.sub"));
+	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot2/01.sub"));
+	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot2/02.sub"));
+	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot2/03.sub"));
+	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot2/04.sub"));
+	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot2/05.sub"));
+	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot2/06.sub"));
+	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot2/07.sub"));
+	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot2/08.sub"));
+	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot2/09.sub"));
+	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot2/10.sub"));
+	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot2/11.sub"));
+	m_pSlotActiveEffectSlot2->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot2/12.sub"));
 	m_pSlotActiveEffectSlot2->SetRenderingMode(CGraphicExpandedImageInstance::RENDERING_MODE_SCREEN);
 	m_pSlotActiveEffectSlot2->Show();
 
 	m_pSlotActiveEffectSlot3 = new CAniImageBox(NULL);
-	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot3/00.sub"));
-	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot3/01.sub"));
-	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot3/02.sub"));
-	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot3/03.sub"));
-	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot3/04.sub"));
-	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot3/05.sub"));
-	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot3/06.sub"));
-	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot3/07.sub"));
-	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot3/08.sub"));
-	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot3/09.sub"));
-	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot3/10.sub"));
-	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot3/11.sub"));
-	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotactiveeffect/slot3/12.sub"));
+	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot3/00.sub"));
+	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot3/01.sub"));
+	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot3/02.sub"));
+	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot3/03.sub"));
+	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot3/04.sub"));
+	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot3/05.sub"));
+	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot3/06.sub"));
+	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot3/07.sub"));
+	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot3/08.sub"));
+	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot3/09.sub"));
+	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot3/10.sub"));
+	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot3/11.sub"));
+	m_pSlotActiveEffectSlot3->AppendImage(YMIR_STR("d:/world online/ui/public/slotactiveeffect/slot3/12.sub"));
 	m_pSlotActiveEffectSlot3->SetRenderingMode(CGraphicExpandedImageInstance::RENDERING_MODE_SCREEN);
 	m_pSlotActiveEffectSlot3->Show();
 #endif
@@ -1631,17 +1631,17 @@ void CSlotWindow::__CreateFinishCoolTimeEffect(TSlot * pSlot)
 	__DestroyFinishCoolTimeEffect(pSlot);
 
 	CAniImageBox * pFinishCoolTimeEffect = new CCoolTimeFinishEffect(this, pSlot->dwSlotNumber);
-	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotfinishcooltimeeffect/00.sub"));
-	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotfinishcooltimeeffect/01.sub"));
-	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotfinishcooltimeeffect/02.sub"));
-	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotfinishcooltimeeffect/03.sub"));
-	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotfinishcooltimeeffect/04.sub"));
-	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotfinishcooltimeeffect/05.sub"));
-	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotfinishcooltimeeffect/06.sub"));
-	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotfinishcooltimeeffect/07.sub"));
-	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotfinishcooltimeeffect/08.sub"));
-	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotfinishcooltimeeffect/09.sub"));
-	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/y2wk work/ui/public/slotfinishcooltimeeffect/10.sub"));
+	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotfinishcooltimeeffect/00.sub"));
+	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotfinishcooltimeeffect/01.sub"));
+	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotfinishcooltimeeffect/02.sub"));
+	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotfinishcooltimeeffect/03.sub"));
+	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotfinishcooltimeeffect/04.sub"));
+	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotfinishcooltimeeffect/05.sub"));
+	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotfinishcooltimeeffect/06.sub"));
+	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotfinishcooltimeeffect/07.sub"));
+	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotfinishcooltimeeffect/08.sub"));
+	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotfinishcooltimeeffect/09.sub"));
+	pFinishCoolTimeEffect->AppendImage(YMIR_STR("d:/world online/ui/public/slotfinishcooltimeeffect/10.sub"));
 	pFinishCoolTimeEffect->SetRenderingMode(CGraphicExpandedImageInstance::RENDERING_MODE_SCREEN);
 	pFinishCoolTimeEffect->ResetFrame();
 	pFinishCoolTimeEffect->SetDelay(2);
@@ -1786,4 +1786,4 @@ CSlotWindow::~CSlotWindow()
 {
 	Destroy();
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

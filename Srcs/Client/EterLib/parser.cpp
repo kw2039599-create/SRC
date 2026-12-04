@@ -8,6 +8,22 @@ using namespace script;
 
 extern DWORD GetDefaultCodePage();
 
+// World Online language layer: one UTF-8 character (a quest script of another language is UTF-8)
+static const char* __Utf8Next(const char* p)
+{
+	const unsigned char c = (unsigned char)*p;
+	int n = 1;
+	if (c >= 0xF0) n = 4;
+	else if (c >= 0xE0) n = 3;
+	else if (c >= 0xC0) n = 2;
+	for (int i = 1; i < n; ++i)
+	{
+		if (((unsigned char)p[i] & 0xC0) != 0x80)
+			return p + i;
+	}
+	return p + n;
+}
+
 const char* LocaleString_FindChar(const char* base, int len, char test)
 {
 	if (!base)
@@ -151,7 +167,9 @@ const char* LocaleString_Skip(DWORD codePage, const char* cur)
 bool Group::GetArg(const char *c_arg_base, int arg_len, TArgList & argList)
 {
     char szName[32 + 1];
-    char szValue[64 + 1];
+    // World Online language layer: an answer of a quest in another language is longer than the
+    // Arabic one (and is UTF-8 when it does not fit the Arabic code page): 255 bytes instead of 64
+    char szValue[255 + 8];
 
     int iNameLen = 0;
     int iValueLen = 0;
@@ -173,9 +191,9 @@ bool Group::GetArg(const char *c_arg_base, int arg_len, TArgList & argList)
 		{
 			if (isValue)
 			{
-				if (iValueLen >= 64)
+				if (iValueLen >= 255)
 				{
-					TraceError("argument value overflow: must be shorter than 64 letters");
+					TraceError("argument value overflow: must be shorter than 255 letters");
 					return false;
 				}
 
@@ -229,9 +247,9 @@ bool Group::GetArg(const char *c_arg_base, int arg_len, TArgList & argList)
 			{
 				if (isValue)
 				{
-					if (iValueLen >= 64)
+					if (iValueLen >= 255)
 					{
-						TraceError("argument value overflow: must be shorter than 64 letters");
+						TraceError("argument value overflow: must be shorter than 255 letters");
 						return false;
 					}
 
@@ -291,6 +309,14 @@ int Group::Create(const std::string & stSource)
 
 	DWORD codePage = GetDefaultCodePage();
 
+	// World Online language layer: "@9999" in front = the whole script is UTF-8
+	m_isUtf8 = false;
+	if (str_len > 5 && 0 == strncmp(str_base, "@9999", 5))
+	{
+		m_isUtf8 = true;
+		str_pos = 5;
+	}
+
 	char box_data[1024 + 1];
 
 	static std::string stLetter;
@@ -300,7 +326,7 @@ int Group::Create(const std::string & stSource)
 		TCmd cmd;
 
 		const char* word = str_base + str_pos;
-		const char* word_next = CharNextExA(codePage, word, 0);
+		const char* word_next = m_isUtf8 ? __Utf8Next(word) : CharNextExA(codePage, word, 0);
 
 		int word_len = word_next - word;
 		if (word_len > 1)
@@ -425,11 +451,11 @@ void Group::SetError(const char * c_pszError)
     m_stError.assign(c_pszError);
 }
 
-Group::Group()
+Group::Group() : m_isUtf8(false)
 {
 }
 
 Group::~Group()
 {
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

@@ -91,4 +91,4 @@ const float	c_afLightGlobalAmbient[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 #ifdef JTX_GPU_LEAF_PLACEMENT
 #define LEAVES_USE_SHADERS
 #endif
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

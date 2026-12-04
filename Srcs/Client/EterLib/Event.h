@@ -67,4 +67,4 @@ class CEventManager : public CSingleton<CEventManager>
 		typedef std::priority_queue<IEvent *, std::vector<IEvent *>, EventComparisonFunc> TEventQueue;
 		TEventQueue	m_eventQueue;
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

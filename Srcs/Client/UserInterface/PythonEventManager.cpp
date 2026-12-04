@@ -12,6 +12,39 @@
 
 #include "PythonMiniMap.h"
 
+// World Online language layer (uilanguage.py) ---------------------------------------------------
+// A quest script of another language than Arabic comes as UTF-8; every line of it is drawn with the
+// renderer's own "@9999" tag. Item and monster names put in by the client follow the same language.
+static std::string __EventLine(bool isUtf8, const std::string& c_rstLine)
+{
+	if (!isUtf8)
+		return c_rstLine;
+	return std::string("@9999") + c_rstLine;
+}
+
+static std::string __EventName(bool isUtf8, const char* c_szName)
+{
+	// uiLanguage.TranslateName(name, utf8) gives the name in the player's language, already in the
+	// encoding of this script (UTF-8 without the tag, or cp1256)
+	std::string stName(c_szName ? c_szName : "");
+	PyObject* poModules = PyImport_GetModuleDict();
+	PyObject* poModule = poModules ? PyDict_GetItemString(poModules, "uiLanguage") : NULL;
+	if (!poModule)
+		return stName;
+
+	PyObject* poRet = PyObject_CallMethod(poModule, (char*)"TranslateName", (char*)"si", stName.c_str(), isUtf8 ? 1 : 0);
+	if (!poRet)
+	{
+		PyErr_Clear();
+		return stName;
+	}
+	if (PyString_Check(poRet))
+		stName.assign(PyString_AS_STRING(poRet), PyString_GET_SIZE(poRet));
+	Py_DECREF(poRet);
+	return stName;
+}
+// -----------------------------------------------------------------------------------------------
+
 const long c_lNormal_Waiting_Time = 1;
 const int c_fLine_Temp = 16;
 
@@ -87,6 +120,8 @@ void CPythonEventManager::__InitEventSet(TEventSet& rEventSet)
 	rEventSet.isConfirmWait = FALSE;
 	rEventSet.pConfirmTimeTextLine = NULL;
 	rEventSet.iConfirmEndTime = 0;
+
+	rEventSet.isUtf8 = rEventSet.ScriptGroup.IsUtf8();
 
 	rEventSet.DiffuseColor = D3DXCOLOR(1, 1, 1, 1);
 	rEventSet.lWaitingTime = c_lNormal_Waiting_Time;
@@ -403,9 +438,9 @@ bool CPythonEventManager::ProcessEventSet(TEventSet * pEventSet)
 		{
 			const std::string& c_rstValue = GetArgumentString("value", ScriptCommand.argList);
 			pEventSet->strCurrentLine.append(c_rstValue);
-			pEventSet->pCurrentTextLine->SetValueString(pEventSet->strCurrentLine);
+			pEventSet->pCurrentTextLine->SetValueString(__EventLine(pEventSet->isUtf8, pEventSet->strCurrentLine));
 			pEventSet->pCurrentTextLine->SetColor(pEventSet->CurrentColor.r,pEventSet->CurrentColor.g,pEventSet->CurrentColor.b);
-			pEventSet->iCurrentLetter+=c_rstValue.length();
+			pEventSet->iCurrentLetter += pEventSet->isUtf8 ? 1 : c_rstValue.length();		// a UTF-8 letter is one letter
 
 			if (pEventSet->iCurrentLetter >= pEventSet->iRestrictedCharacterCount)
 			{
@@ -717,10 +752,11 @@ bool CPythonEventManager::ProcessEventSet(TEventSet * pEventSet)
 			CItemData * pItemData;
 			if (CItemManager::Instance().GetItemDataPointer(iIndex, &pItemData))
 			{
-				pEventSet->strCurrentLine.append(pItemData->GetName());
-				pEventSet->pCurrentTextLine->SetValue(pEventSet->strCurrentLine.c_str());
+				const std::string stItemName = __EventName(pEventSet->isUtf8, pItemData->GetName());
+				pEventSet->strCurrentLine.append(stItemName);
+				pEventSet->pCurrentTextLine->SetValueString(__EventLine(pEventSet->isUtf8, pEventSet->strCurrentLine));
 				pEventSet->pCurrentTextLine->SetColor(1.0f, 0.2f, 0.2f);
-				pEventSet->iCurrentLetter+= strlen(pItemData->GetName());
+				pEventSet->iCurrentLetter+= stItemName.length();
 
 				if (pEventSet->iCurrentLetter >= pEventSet->iRestrictedCharacterCount)
 					__InsertLine(*pEventSet);
@@ -738,9 +774,10 @@ bool CPythonEventManager::ProcessEventSet(TEventSet * pEventSet)
 			CPythonNonPlayer& rkNonPlayer=CPythonNonPlayer::Instance();
 			if (rkNonPlayer.GetName(iIndex, &c_szName))
 			{
-				pEventSet->strCurrentLine.append(c_szName);
-				pEventSet->pCurrentTextLine->SetValue(pEventSet->strCurrentLine.c_str());
-				pEventSet->iCurrentLetter+= strlen(c_szName);
+				const std::string stMobName = __EventName(pEventSet->isUtf8, c_szName);
+				pEventSet->strCurrentLine.append(stMobName);
+				pEventSet->pCurrentTextLine->SetValueString(__EventLine(pEventSet->isUtf8, pEventSet->strCurrentLine));
+				pEventSet->iCurrentLetter+= stMobName.length();
 
 				if (pEventSet->iCurrentLetter >= pEventSet->iRestrictedCharacterCount)
 					__InsertLine(*pEventSet);
@@ -1324,4 +1361,4 @@ CPythonEventManager::CPythonEventManager()
 CPythonEventManager::~CPythonEventManager()
 {
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

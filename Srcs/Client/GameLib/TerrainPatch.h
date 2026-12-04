@@ -246,4 +246,4 @@ inline CGraphicVertexBuffer * CTerrainPatchProxy::GetWaterVertexBufferPointer()
 }
 
 #endif // !defined(AFX_TERRAINPATCH_H__CDD52438_D542_433C_8748_3A15C910A65E__INCLUDED_)
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

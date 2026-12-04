@@ -80,6 +80,11 @@ void Logf(UINT uLevel, const char* c_szFormat, ...)
 	if (uLevel<gs_uLevel)
 		return;
 
+#if defined(__ANDROID__) && !defined(_DEBUG)
+	// Mobile release: log.txt is closed, so the text below would be formatted and thrown away.
+	if (!isLogFile)
+		return;
+#endif
 	char szBuf[DEBUG_STRING_MAX_LEN+1];
 
 	va_list args;
@@ -100,6 +105,11 @@ void Lognf(UINT uLevel, const char* c_szFormat, ...)
 	if (uLevel<gs_uLevel)
 		return;
 
+#if defined(__ANDROID__) && !defined(_DEBUG)
+	// Mobile release: log.txt is closed, so the text below would be formatted and thrown away.
+	if (!isLogFile)
+		return;
+#endif
 	va_list args;
 	va_start(args, c_szFormat);
 
@@ -156,6 +166,11 @@ void Tracen(const char* c_szMsg)
 
 void Tracenf(const char* c_szFormat, ...)
 {
+#if defined(__ANDROID__) && !defined(_DEBUG)
+	// Mobile release: log.txt is closed, so the text below would be formatted and thrown away.
+	if (!isLogFile)
+		return;
+#endif
 	va_list args;
 	va_start(args, c_szFormat);
 
@@ -179,6 +194,11 @@ void Tracenf(const char* c_szFormat, ...)
 
 void Tracef(const char* c_szFormat, ...)
 {
+#if defined(__ANDROID__) && !defined(_DEBUG)
+	// Mobile release: log.txt is closed, so the text below would be formatted and thrown away.
+	if (!isLogFile)
+		return;
+#endif
 	char szBuf[DEBUG_STRING_MAX_LEN+1];
 
 	va_list args;
@@ -323,4 +343,4 @@ void OpenConsoleWindow()
 	freopen("CONOUT$", "a", stdout);
 	freopen("CONIN$", "r", stdin);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

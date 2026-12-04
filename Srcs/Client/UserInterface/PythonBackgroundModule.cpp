@@ -743,7 +743,7 @@ PyObject * backgroundCreatePrivateShopPos(PyObject * poSelf, PyObject * poArgs)
 	if (!PyTuple_GetInteger(poArgs, 0, &iVID))
 		return Py_BadArgument();
 
-	std::string g_strEffectShopPos = YMIR_STR("d:/y2wk work/effect/etc/direction/direction_land2.mse");
+	std::string g_strEffectShopPos = YMIR_STR("d:/world online/effect/etc/direction/direction_land2.mse");
 
 	CInstanceBase * pCharacterInstance = CPythonCharacterManager::Instance().GetInstancePtr(iVID);
 	if (!pCharacterInstance)
@@ -764,10 +764,171 @@ PyObject * backgroundDeletePrivateShopPos(PyObject * poSelf, PyObject * poArgs)
 }
 #endif
 
+#ifdef __ANDROID__
+// ---- Mobile day / weather cycle (see PythonBackgroundMobileWeather.cpp / uiweathercycle.py) ----
+
+// MobileWeatherTransition(envIndex, seconds, profile, celestial, paintedAzimuth, tintR, tintG, tintB, sunVisibility) -> 1 / 0
+PyObject * backgroundMobileWeatherTransition(PyObject * poSelf, PyObject * poArgs)
+{
+	int iIndex = 0, iProfile = 0, iCelestial = 0;
+	float fSeconds = 0.0f, fAzimuth = 0.0f, fR = 1.0f, fG = 1.0f, fB = 1.0f, fSunVisibility = 1.0f;
+	if (!PyTuple_GetInteger(poArgs, 0, &iIndex) || !PyTuple_GetFloat(poArgs, 1, &fSeconds) ||
+		!PyTuple_GetInteger(poArgs, 2, &iProfile) || !PyTuple_GetInteger(poArgs, 3, &iCelestial) ||
+		!PyTuple_GetFloat(poArgs, 4, &fAzimuth) || !PyTuple_GetFloat(poArgs, 5, &fR) ||
+		!PyTuple_GetFloat(poArgs, 6, &fG) || !PyTuple_GetFloat(poArgs, 7, &fB) ||
+		!PyTuple_GetFloat(poArgs, 8, &fSunVisibility))
+		return Py_BadArgument();
+
+	CPythonBackground::SMobileWeatherState kState;
+	kState.iProfile = iProfile;
+	kState.iCelestial = iCelestial;
+	kState.fPaintedAzimuth = fAzimuth;
+	kState.afSkyTint[0] = fR;
+	kState.afSkyTint[1] = fG;
+	kState.afSkyTint[2] = fB;
+	kState.fSunVisibility = fSunVisibility;
+	return Py_BuildValue("i", CPythonBackground::Instance().MobileWeatherTransition(iIndex, fSeconds, kState) ? 1 : 0);
+}
+
+// MobileWeatherSetCelestialAzimuth(sunAzimuth, moonAzimuth, instant)
+PyObject * backgroundMobileWeatherSetCelestialAzimuth(PyObject * poSelf, PyObject * poArgs)
+{
+	float fSun = 0.0f, fMoon = 0.0f;
+	int iInstant = 0;
+	if (!PyTuple_GetFloat(poArgs, 0, &fSun) || !PyTuple_GetFloat(poArgs, 1, &fMoon) || !PyTuple_GetInteger(poArgs, 2, &iInstant))
+		return Py_BadArgument();
+	CPythonBackground::Instance().MobileWeatherSetCelestialAzimuth(fSun, fMoon, iInstant != 0);
+	return Py_BuildNone();
+}
+
+// MobileWeatherSetPrecipitation(type, target, seconds)  type: 0 none, 1 rain, 2 storm, 3 snow
+PyObject * backgroundMobileWeatherSetPrecipitation(PyObject * poSelf, PyObject * poArgs)
+{
+	int iType = 0;
+	float fTarget = 0.0f, fSeconds = 0.0f;
+	if (!PyTuple_GetInteger(poArgs, 0, &iType) || !PyTuple_GetFloat(poArgs, 1, &fTarget) || !PyTuple_GetFloat(poArgs, 2, &fSeconds))
+		return Py_BadArgument();
+	CPythonBackground::Instance().MobileWeatherSetPrecipitation(iType, fTarget, fSeconds);
+	return Py_BuildNone();
+}
+
+// MobileWeatherSetFog(amount, seconds)  amount: 0 normal, 0.35 light haze, 0.65 fog, 1 heavy fog
+PyObject * backgroundMobileWeatherSetFog(PyObject * poSelf, PyObject * poArgs)
+{
+	float fAmount = 0.0f, fSeconds = 0.0f;
+	if (!PyTuple_GetFloat(poArgs, 0, &fAmount) || !PyTuple_GetFloat(poArgs, 1, &fSeconds))
+		return Py_BadArgument();
+	CPythonBackground::Instance().MobileWeatherSetFog(fAmount, fSeconds);
+	return Py_BuildNone();
+}
+
+// MobileWeatherSetWind(strength, seconds)  strength: 0.5 calm ... 1.0 strong wind
+PyObject * backgroundMobileWeatherSetWind(PyObject * poSelf, PyObject * poArgs)
+{
+	float fStrength = 0.5f, fSeconds = 0.0f;
+	if (!PyTuple_GetFloat(poArgs, 0, &fStrength) || !PyTuple_GetFloat(poArgs, 1, &fSeconds))
+		return Py_BadArgument();
+	CPythonBackground::Instance().MobileWeatherSetWind(fStrength, fSeconds);
+	return Py_BuildNone();
+}
+
+// MobileWeatherSetSnowCover(target, seconds[, now])  snow on the ground 0..1; now >= 0 sets it at once first
+PyObject * backgroundMobileWeatherSetSnowCover(PyObject * poSelf, PyObject * poArgs)
+{
+	float fTarget = 0.0f, fSeconds = 0.0f, fNow = -1.0f;
+	if (!PyTuple_GetFloat(poArgs, 0, &fTarget) || !PyTuple_GetFloat(poArgs, 1, &fSeconds))
+		return Py_BadArgument();
+	if (PyTuple_Size(poArgs) > 2 && !PyTuple_GetFloat(poArgs, 2, &fNow))
+		return Py_BadArgument();
+	CPythonBackground::Instance().MobileWeatherSetSnowCover(fTarget, fSeconds, fNow);
+	return Py_BuildNone();
+}
+
+// MobileWeatherGetSnowCover() -> current snow cover 0..1
+PyObject * backgroundMobileWeatherGetSnowCover(PyObject * poSelf, PyObject * poArgs)
+{
+	return Py_BuildValue("f", CPythonBackground::Instance().MobileWeatherGetSnowCover());
+}
+
+// MobileWeatherStop(seconds): fade back to the map's own sky, then hand over
+PyObject * backgroundMobileWeatherStop(PyObject * poSelf, PyObject * poArgs)
+{
+	float fSeconds = 0.0f;
+	if (!PyTuple_GetFloat(poArgs, 0, &fSeconds))
+		return Py_BadArgument();
+	CPythonBackground::Instance().MobileWeatherStop(fSeconds);
+	return Py_BuildNone();
+}
+
+PyObject * backgroundMobileWeatherRelease(PyObject * poSelf, PyObject * poArgs)
+{
+	CPythonBackground::Instance().MobileWeatherRelease();
+	return Py_BuildNone();
+}
+
+// MobileWeatherGetInfo() -> (active, busy, allowedHere, overrideCount, precipitation)
+PyObject * backgroundMobileWeatherGetInfo(PyObject * poSelf, PyObject * poArgs)
+{
+	CPythonBackground & rkBG = CPythonBackground::Instance();
+	return Py_BuildValue("(iiiif)",
+		rkBG.MobileWeatherIsActive() ? 1 : 0,
+		rkBG.MobileWeatherIsBusy() ? 1 : 0,
+		rkBG.MobileWeatherIsAllowedHere() ? 1 : 0,
+		rkBG.MobileWeatherGetOverrideCount(),
+		rkBG.MobileWeatherGetPrecipitation());
+}
+
+// MobileGetGroundInfo(x, y) -> (loaded, height, attr)
+// x, y: local map coordinates like a character's pixel position. loaded is 0 while the terrain under
+// the point is not in memory (height and attr are 0 then). attr is the terrain attribute byte
+// (1 = blocked, 2 = water). The mobile character screens use it to find a free, dry and flat place
+// to put the shown character on the map (uimobileintro.py).
+PyObject * backgroundMobileGetGroundInfo(PyObject * poSelf, PyObject * poArgs)
+{
+	float fx;
+	if (!PyTuple_GetFloat(poArgs, 0, &fx))
+		return Py_BadArgument();
+
+	float fy;
+	if (!PyTuple_GetFloat(poArgs, 1, &fy))
+		return Py_BadArgument();
+
+	int iLoaded = 0;
+	int iAttr = 0;
+	float fz = 0.0f;
+
+	CPythonBackground & rkBG = CPythonBackground::Instance();
+	if (rkBG.IsMapOutdoor() && rkBG.IsMapReady() && fx >= 0.0f && fy >= 0.0f)
+	{
+		BYTE byAttr = 0;
+		if (rkBG.GetMapOutdoorRef().GetAttr(fx, fy, &byAttr))
+		{
+			iLoaded = 1;
+			iAttr = byAttr;
+			fz = rkBG.GetHeight(fx, fy);
+		}
+	}
+	return Py_BuildValue("(ifi)", iLoaded, fz, iAttr);
+}
+#endif
+
 void initBackground()
 {
 	static PyMethodDef s_methods[] =
 	{
+#ifdef __ANDROID__
+		{ "MobileWeatherTransition",			backgroundMobileWeatherTransition,			METH_VARARGS },
+		{ "MobileWeatherSetCelestialAzimuth",	backgroundMobileWeatherSetCelestialAzimuth,	METH_VARARGS },
+		{ "MobileWeatherSetFog",				backgroundMobileWeatherSetFog,				METH_VARARGS },
+		{ "MobileWeatherSetWind",				backgroundMobileWeatherSetWind,				METH_VARARGS },
+		{ "MobileWeatherSetSnowCover",			backgroundMobileWeatherSetSnowCover,		METH_VARARGS },
+		{ "MobileWeatherGetSnowCover",			backgroundMobileWeatherGetSnowCover,		METH_VARARGS },
+		{ "MobileWeatherSetPrecipitation",		backgroundMobileWeatherSetPrecipitation,	METH_VARARGS },
+		{ "MobileWeatherStop",					backgroundMobileWeatherStop,				METH_VARARGS },
+		{ "MobileWeatherRelease",				backgroundMobileWeatherRelease,				METH_VARARGS },
+		{ "MobileWeatherGetInfo",				backgroundMobileWeatherGetInfo,				METH_VARARGS },
+		{ "MobileGetGroundInfo",				backgroundMobileGetGroundInfo,				METH_VARARGS },
+#endif
 		{ "IsSoftwareTiling",					backgroundIsSoftwareTiling,					METH_VARARGS },
 		{ "EnableSoftwareTiling",				backgroundEnableSoftwareTiling,				METH_VARARGS },
 		{ "EnableSnow",							backgroundEnableSnow,						METH_VARARGS },
@@ -912,4 +1073,4 @@ void initBackground()
 	PyModule_AddIntConstant(poModule, "BLOOD_off", CPythonBackground::BLOOD_off);
 	PyModule_AddIntConstant(poModule, "BLOOD_on", CPythonBackground::BLOOD_on);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

@@ -79,6 +79,45 @@ public:
     void                        UploadLeafTables(unsigned int uiLocation) const;
 
     std::list<SpeedTreeWrapperWeakPtr> GetInstances(unsigned int& nCount);
+#ifdef __ANDROID__
+    // Mobile: the forest's render loops walk the instances of every tree type several times per
+    // pass (leaves, fronds, branches, shadows, reflection). GetInstances() builds a new list each
+    // time (one allocation and several reference-count updates per tree). This view offers what
+    // those loops use (range-for, expired(), lock()) directly on the instance array: no copy.
+    // It is only valid while no instance is added or removed, which holds inside those loops.
+    struct SMobileInstanceRef
+    {
+        CSpeedTreeWrapper* m_pInstance;
+        bool expired() const { return m_pInstance == NULL; }
+        CSpeedTreeWrapper* lock() const { return m_pInstance; }
+    };
+    class CMobileInstanceView
+    {
+    public:
+        class const_iterator
+        {
+        public:
+            explicit const_iterator(const SpeedTreeWrapperPtr* pCur) : m_pCur(pCur) {}
+            SMobileInstanceRef operator*() const { SMobileInstanceRef kRef = { m_pCur->get() }; return kRef; }
+            const_iterator& operator++() { ++m_pCur; return *this; }
+            bool operator!=(const const_iterator& c_rkOther) const { return m_pCur != c_rkOther.m_pCur; }
+        private:
+            const SpeedTreeWrapperPtr* m_pCur;
+        };
+        CMobileInstanceView(const SpeedTreeWrapperPtr* pBegin, const SpeedTreeWrapperPtr* pEnd) : m_pBegin(pBegin), m_pEnd(pEnd) {}
+        const_iterator begin() const { return const_iterator(m_pBegin); }
+        const_iterator end() const { return const_iterator(m_pEnd); }
+    private:
+        const SpeedTreeWrapperPtr* m_pBegin;
+        const SpeedTreeWrapperPtr* m_pEnd;
+    };
+    CMobileInstanceView MobileGetInstances(unsigned int& nCount) const
+    {
+        nCount = (unsigned int)m_vInstances.size();
+        const SpeedTreeWrapperPtr* pBegin = m_vInstances.empty() ? NULL : &m_vInstances[0];
+        return CMobileInstanceView(pBegin, pBegin + m_vInstances.size());
+    }
+#endif
     SpeedTreeWrapperPtr InstanceOf(void) const { return m_pInstanceOf; }
     SpeedTreeWrapperPtr MakeInstance();
     void DeleteInstance(SpeedTreeWrapperPtr pInstance);
@@ -133,4 +172,4 @@ private:
     static LPDIRECT3DVERTEXSHADER9 ms_dwBranchVertexShader;
     static LPDIRECT3DVERTEXSHADER9 ms_dwLeafVertexShader;
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

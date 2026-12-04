@@ -1659,4 +1659,4 @@ void CDXTCImage::Time_Decomp5_04(int ntimes, TimingInfo * info)
 	info->m_interval_sum.QuadPart += info->m_end_clk.QuadPart - info->m_start_clk.QuadPart;
 }
 */
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

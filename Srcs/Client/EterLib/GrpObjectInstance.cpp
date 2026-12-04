@@ -88,6 +88,156 @@ void CGraphicObjectInstance::RenderShadow()
 	OnRenderShadow();
 }
 
+#ifdef __ANDROID__
+#include <math.h>
+// ---------------------------------------------------------------------------------------------
+// Mobile shadow passes: choose static casters by where their shadow lands (see GrpObjectInstance.h)
+// ---------------------------------------------------------------------------------------------
+namespace
+{
+	bool		s_bShadowCasterCameraValid = false;
+	float		s_afShadowCasterCameraPlanes[4][4];		// left, right, bottom, top - pointing inwards, normalised
+
+	bool		s_bShadowCasterLightValid = false;
+	float		s_afShadowCasterLightX[4];				// world -> light space x
+	float		s_afShadowCasterLightY[4];				// world -> light space y
+	float		s_afShadowCasterLightDir[3];			// direction the light travels (normalised)
+	float		s_fShadowCasterBoxHalfSize = 0.0f;
+	float		s_fShadowCasterRayPerHeight = 1.0f;		// length of the light ray per unit of caster height
+
+	const float	c_fShadowCasterMaxReach = 9000.0f;		// longest shadow we care about (90 m)
+}
+
+void CGraphicObjectInstance::SetShadowCasterCameraMatrix(const D3DXMATRIX & c_rmatViewProj)
+{
+	// D3D row vectors: clip = p * M  ->  x = p . column 1, w = p . column 4
+	const D3DXMATRIX & m = c_rmatViewProj;
+	const float afPlanes[4][4] =
+	{
+		{ m._14 + m._11, m._24 + m._21, m._34 + m._31, m._44 + m._41 },	// left   (w + x >= 0)
+		{ m._14 - m._11, m._24 - m._21, m._34 - m._31, m._44 - m._41 },	// right  (w - x >= 0)
+		{ m._14 + m._12, m._24 + m._22, m._34 + m._32, m._44 + m._42 },	// bottom (w + y >= 0)
+		{ m._14 - m._12, m._24 - m._22, m._34 - m._32, m._44 - m._42 },	// top    (w - y >= 0)
+	};
+
+	s_bShadowCasterCameraValid = false;
+	for (int i = 0; i < 4; ++i)
+	{
+		const float fLength = sqrtf(afPlanes[i][0] * afPlanes[i][0] + afPlanes[i][1] * afPlanes[i][1] + afPlanes[i][2] * afPlanes[i][2]);
+		if (!(fLength > 1e-6f))
+			return;
+		for (int j = 0; j < 4; ++j)
+			s_afShadowCasterCameraPlanes[i][j] = afPlanes[i][j] / fLength;
+	}
+	s_bShadowCasterCameraValid = true;
+}
+
+void CGraphicObjectInstance::SetShadowCasterLightVolume(const D3DXMATRIX & c_rmatLightView, float fBoxSize)
+{
+	s_bShadowCasterLightValid = false;
+
+	const D3DXMATRIX & m = c_rmatLightView;
+
+	// LookAtRH: the third column is the direction from the scene towards the light
+	float dx = -m._13, dy = -m._23, dz = -m._33;
+	const float fLength = sqrtf(dx * dx + dy * dy + dz * dz);
+	if (!(fLength > 1e-6f) || !(fBoxSize > 1.0f))
+		return;
+	dx /= fLength; dy /= fLength; dz /= fLength;
+
+	s_afShadowCasterLightX[0] = m._11; s_afShadowCasterLightX[1] = m._21; s_afShadowCasterLightX[2] = m._31; s_afShadowCasterLightX[3] = m._41;
+	s_afShadowCasterLightY[0] = m._12; s_afShadowCasterLightY[1] = m._22; s_afShadowCasterLightY[2] = m._32; s_afShadowCasterLightY[3] = m._42;
+	s_afShadowCasterLightDir[0] = dx; s_afShadowCasterLightDir[1] = dy; s_afShadowCasterLightDir[2] = dz;
+	s_fShadowCasterBoxHalfSize = fBoxSize * 0.5f;
+
+	// a point at height h reaches the ground after h / |dz| along the light direction
+	const float fDown = fabsf(dz);
+	s_fShadowCasterRayPerHeight = (fDown > 0.1f) ? (1.0f / fDown) : 10.0f;
+
+	s_bShadowCasterLightValid = true;
+}
+
+void CGraphicObjectInstance::ClearShadowCasterLightVolume()
+{
+	s_bShadowCasterLightValid = false;
+}
+
+bool CGraphicObjectInstance::isShadowCaster()
+{
+	const bool bShown = isShow();
+
+	if (!s_bShadowCasterLightValid)
+		return bShown;	// not inside a mobile shadow pass
+
+	// Characters keep the old rule: a character the camera does not see is not animated.
+	if (GetType() == ACTOR_OBJECT)
+		return bShown;
+
+	if (!m_CullingHandle)
+		return bShown;
+
+	if (!bShown)
+	{
+#ifdef __ENABLE_STEALTH_FIX__
+		if (m_isAlwaysHidden)
+			return false;
+#endif
+		// Only objects the CAMERA culled can come back as casters. Something hidden by the game itself
+		// (no "outside of the view" mark on its culling sphere) stays hidden.
+		if (!s_bShadowCasterCameraValid || !m_CullingHandle->HasSpherePackFlag(SPF_HIDDEN))
+			return false;
+	}
+
+	const float cx = m_CullingHandle->GetCenter().x;
+	const float cy = m_CullingHandle->GetCenter().y;
+	const float cz = m_CullingHandle->GetCenter().z;
+	const float fRadius = m_CullingHandle->GetRadius();
+	if (!(fRadius > 0.0f) || !(fRadius < 50000.0f))
+		return bShown;
+
+	// 1. Does it fall into the shadow map at all? (The map is a box around the camera target in light
+	//    space; whatever is outside of it is clipped away by the GPU anyway - skipping it here saves the
+	//    whole draw.) Generous margin: the culling spheres are a little tighter than the real geometry.
+	const float fMargin = s_fShadowCasterBoxHalfSize + fRadius * 1.3f + 200.0f;
+	const float lx = cx * s_afShadowCasterLightX[0] + cy * s_afShadowCasterLightX[1] + cz * s_afShadowCasterLightX[2] + s_afShadowCasterLightX[3];
+	if (lx > fMargin || lx < -fMargin)
+		return false;
+	const float ly = cx * s_afShadowCasterLightY[0] + cy * s_afShadowCasterLightY[1] + cz * s_afShadowCasterLightY[2] + s_afShadowCasterLightY[3];
+	if (ly > fMargin || ly < -fMargin)
+		return false;
+
+	if (bShown)
+		return true;
+
+	// 2. The camera does not see the object itself. Can it see its shadow? Bound the way from the object
+	//    to the tip of its shadow with one sphere and test that against the sides of the view.
+	float fReach = (fRadius * 2.0f) * s_fShadowCasterRayPerHeight;
+	if (fReach > c_fShadowCasterMaxReach)
+		fReach = c_fShadowCasterMaxReach;
+
+	const float sx = cx + s_afShadowCasterLightDir[0] * (fReach * 0.5f);
+	const float sy = cy + s_afShadowCasterLightDir[1] * (fReach * 0.5f);
+	const float sz = cz + s_afShadowCasterLightDir[2] * (fReach * 0.5f);
+	const float fSweepRadius = fRadius * 1.3f + fReach * 0.5f;
+
+	for (int i = 0; i < 4; ++i)
+	{
+		const float* pfPlane = s_afShadowCasterCameraPlanes[i];
+		if (sx * pfPlane[0] + sy * pfPlane[1] + sz * pfPlane[2] + pfPlane[3] < -fSweepRadius)
+			return false;
+	}
+	return true;
+}
+
+void CGraphicObjectInstance::RenderToShadowMapAsCaster()
+{
+	if (!isShadowCaster())
+		return;
+
+	OnRenderToShadowMap();
+}
+#endif // __ANDROID__
+
 void CGraphicObjectInstance::RenderPCBlocker()
 {
 	if (!isShow())
@@ -565,4 +715,4 @@ void CGraphicObjectInstance::SetAlwaysRender(bool val)
 {
 	m_bIsAlwaysRender = val;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

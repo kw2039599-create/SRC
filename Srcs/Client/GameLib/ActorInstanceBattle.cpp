@@ -1151,7 +1151,7 @@ void CActorInstance::__SetFallingDirection(float fx, float fy)
 {
 	m_PhysicsObject.SetDirection(D3DXVECTOR3(fx, fy, 0.0f));
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+
 float CActorInstance::__GetInvisibleTimeAdjust(const UINT uiSkill, const NRaceData::TAttackData& c_rAttackData) {
     static const int shamanw = 3, shamanm = 7;
     static const int warriorm = 0, warriorw = 4;

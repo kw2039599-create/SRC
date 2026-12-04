@@ -217,4 +217,4 @@ typedef std::vector< Vector3d > Vector3dVector;
 inline Vector3d operator * (float s, const Vector3d &v )
 { Vector3d Scaled(v.x*s, v.y*s, v.z*s);
 return(Scaled); };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

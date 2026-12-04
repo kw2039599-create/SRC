@@ -1,4 +1,4 @@
-﻿#include "StdAfx.h"
+#include "StdAfx.h"
 #include "PythonApplication.h"
 #include "PythonYutnoriManager.h"
 #include "../eterLib/Camera.h"
@@ -143,7 +143,7 @@ bool CPythonYutnoriManager::CreateModelInstance()
 	
 	if (!m_pModelInstance)
 	{
-		TraceError("CPythonYutnoriManager::CreateModelInstance failed.");
+		TraceError(YMIR_STR("CPythonBgameabManager::CreateModelInstance failed."));
 		return false;
 	}
 	

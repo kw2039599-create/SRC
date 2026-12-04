@@ -179,7 +179,7 @@ void CInstanceBase::ProcessDamage()
 		const DWORD num = damage % 10;
 		damage /= 10;
 
-		snprintf(szTexPath, sizeof(szTexPath), YMIR_STR("d:/y2wk work/effect/affect/damagevalue/%s%u.dds"), c_szDamageType, num);
+		snprintf(szTexPath, sizeof(szTexPath), YMIR_STR("d:/world online/effect/affect/damagevalue/%s%u.dds"), c_szDamageType, num);
 		s_vctTextures[0].assign(szTexPath);
 
 		rkEftMgr.SetEffectTextures(dwEffectCRC, s_vctTextures);
@@ -200,17 +200,17 @@ void CInstanceBase::ProcessDamage()
 		if (isCritical && isPenetrate)
 		{
 			pdwPrefixCRC = &gs_dwDamagePrefixMixCRC;
-			c_szPrefixEffectPath = YMIR_STR("d:/y2wk work/effect/affect/damage_mix.mse");
+			c_szPrefixEffectPath = YMIR_STR("d:/world online/effect/affect/damage_mix.mse");
 		}
 		else if (isCritical)
 		{
 			pdwPrefixCRC = &gs_dwDamagePrefixCriticalCRC;
-			c_szPrefixEffectPath = YMIR_STR("d:/y2wk work/effect/affect/damage_critical.mse");
+			c_szPrefixEffectPath = YMIR_STR("d:/world online/effect/affect/damage_critical.mse");
 		}
 		else
 		{
 			pdwPrefixCRC = &gs_dwDamagePrefixPenetrationCRC;
-			c_szPrefixEffectPath = YMIR_STR("d:/y2wk work/effect/affect/damage_penetration.mse");
+			c_szPrefixEffectPath = YMIR_STR("d:/world online/effect/affect/damage_penetration.mse");
 		}
 
 		if (pdwPrefixCRC && *pdwPrefixCRC == 0)
@@ -1266,4 +1266,4 @@ bool CInstanceBase::RegisterTitleColor(UINT uIndex, UINT r, UINT g, UINT b)
 	g_akD3DXClrTitle[uIndex]=__RGBToD3DXColoru(r, g, b);
 	return true;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

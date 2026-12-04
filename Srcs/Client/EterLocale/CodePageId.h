@@ -44,4 +44,4 @@
 
 #define CP_65001			65001		// UTF-8
 //#define CP_UTF8	65001       // UTF-8 translation
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

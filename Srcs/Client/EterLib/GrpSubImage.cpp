@@ -4,7 +4,7 @@
 #include "GrpSubImage.h"
 #include "ResourceManager.h"
 
-char CGraphicSubImage::m_SearchPath[256] = ""; static bool s_bInitSubImgPath = (CGraphicSubImage::SetSearchPath(YMIR_STR("D:/Y2wk Work/UI/")), true);
+char CGraphicSubImage::m_SearchPath[256] = ""; static bool s_bInitSubImgPath = (CGraphicSubImage::SetSearchPath(YMIR_STR("D:/World Online/UI/")), true);
 
 CGraphicSubImage::TType CGraphicSubImage::Type()
 {
@@ -154,4 +154,4 @@ bool CGraphicSubImage::OnIsType(TType type)
 
 	return CGraphicImage::OnIsType(type);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

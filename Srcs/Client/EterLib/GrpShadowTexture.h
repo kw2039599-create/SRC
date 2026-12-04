@@ -33,4 +33,4 @@ class CGraphicShadowTexture : public CGraphicTexture
 		LPDIRECT3DSURFACE8	m_lpd3dOldBackBufferSurface;
 		LPDIRECT3DSURFACE8	m_lpd3dOldDepthBufferSurface;
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

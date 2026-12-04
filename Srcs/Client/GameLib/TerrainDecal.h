@@ -44,4 +44,4 @@ protected:
 };
 
 #endif // !defined(AFX_TERRAINDECAL_H__8E387316_FCCF_446F_AB82_82721F7AC08C__INCLUDED_)
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

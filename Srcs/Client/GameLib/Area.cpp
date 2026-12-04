@@ -124,7 +124,12 @@ void CArea::RenderObjectsDynamicShadow()
 		{
 			if (obj->pThingInstance)
 			{
+#ifdef __ANDROID__
+				// mobile: also buildings the camera has turned away from, as long as their shadow is in view
+				obj->pThingInstance->RenderToShadowMapAsCaster();
+#else
 				obj->pThingInstance->RenderToShadowMap();
+#endif
 			}
 
 		}
@@ -1368,4 +1373,4 @@ CArea::SAmbienceInstance::SAmbienceInstance()
 	iPlaySoundIndex = -1;
 	fNextPlayTime = 0.0f;
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

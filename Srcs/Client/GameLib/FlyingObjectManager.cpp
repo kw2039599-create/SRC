@@ -220,4 +220,4 @@ CFlyingInstance * CFlyingManager::CreateIndexedFlyingInstanceFlyTarget(const DWO
 	const TIndexFlyData& rIndexFlyData = m_kMap_dwIndexFlyData[dwIndex];
 	return CreateFlyingInstanceFlyTarget(rIndexFlyData.dwCRC, D3DXVECTOR3(v3StartPosition.x, v3StartPosition.y, v3StartPosition.z), cr_FlyTarget, true);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

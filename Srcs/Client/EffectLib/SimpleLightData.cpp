@@ -159,4 +159,4 @@ void CLightData::InitializeLight(D3DLIGHT8& light)
 
 	GetRange(0.0f, light.Range);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

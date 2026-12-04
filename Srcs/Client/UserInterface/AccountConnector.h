@@ -79,4 +79,4 @@ class CAccountConnector : public CNetworkStream, public CSingleton<CAccountConne
 		void __BuildClientKey_20050304Myevan();
 		// END_OF_CHINA_CRYPT_KEY
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

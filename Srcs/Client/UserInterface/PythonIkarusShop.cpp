@@ -104,7 +104,7 @@ namespace ikashop
 	}
 	void ShopInstance::LoadShopSkinSettings()
 	{
-		static constexpr char skinSettings[] = "ikashop/ultimate/shop_skins.txt";
+		static const char skinSettings[] = "#default/ultimate/shop_skins.txt";
 		
 		static bool s_loaded = false;
 		if(s_loaded)
@@ -252,7 +252,7 @@ namespace ikashop
 	}
 
 	void ShopInstance::Show(float x, float y, float z) {
-		std::string model = "ikashop/lite/shop.gr2";
+		std::string model = YMIR_STR("mktshop/lite/shop.gr2");
 
 #ifdef EXTEND_IKASHOP_ULTIMATE
 		std::string animation{};
@@ -265,7 +265,7 @@ namespace ikashop
 
 		else if(m_Skin == 999)
 		{
-			model = "ikashop/ultimate/auction_deco/auction.gr2";
+			model = YMIR_STR("mktshop/ultimate/auction_deco/auction.gr2");
 		}
 #endif
 
@@ -324,7 +324,7 @@ namespace ikashop
 		{
 			static const D3DXVECTOR3 position{0.0f, 0.0f, -120.0f};
 			static const D3DXVECTOR3 rotation{};
-			_AttachEffect(YMIR_STR("d:/y2wk work/effect/npc2/p_shop_05.mse"), "", position, rotation);
+			_AttachEffect(YMIR_STR("d:/world online/effect/npc2/p_shop_05.mse"), "", position, rotation);
 		}
 #endif
 	}
@@ -1338,9 +1338,9 @@ std::string GetEntityNameFormat(const char* name
 
 	// getting attr name
 #ifdef EXTEND_IKASHOP_ULTIMATE
-	const std::string attr = isAuction ? "IKASHOP_AUCTION_GUEST_NAME_FORMAT" : "IKASHOP_SHOP_NAME_FORMAT";
+	const std::string attr = isAuction ? YMIR_STR("MKTSHOP_AUCTION_GUEST_NAME_FORMAT") : YMIR_STR("MKTSHOP_SHOP_NAME_FORMAT");
 #else
-	const std::string attr = "IKASHOP_SHOP_NAME_FORMAT";
+	const std::string attr = YMIR_STR("MKTSHOP_SHOP_NAME_FORMAT");
 #endif
 
 	// checking module has attr
@@ -1364,10 +1364,10 @@ std::string GetEntityNameFormat(const char* name
 #ifdef ENABLE_IKASHOP_RENEWAL_TITEL
 void CPythonIkarusShop::SetShopTitle(DWORD dwShopID, DWORD dwOwnerID, const char* szTitle, BYTE bTitleType)
 {
-	PyObject* pyModule = PyImport_ImportModule("uiikashop");
+	PyObject* pyModule = PyImport_ImportModule(YMIR_STR("uimktshop"));
 	if (pyModule)
 	{
-		PyObject* pyFunc = PyObject_GetAttrString(pyModule, "CreateIkaShopTitleBoard");
+		PyObject* pyFunc = PyObject_GetAttrString(pyModule, YMIR_STR("CreateMktShopTitleBoard"));
 		if (pyFunc && PyCallable_Check(pyFunc))
 		{
 			// PASS bTitleType (as integer 'i') to Python's CreateIkaShopTitleBoard function!
@@ -1480,10 +1480,10 @@ void CPythonIkarusShop::InsertEntity(DWORD vid, int type, const char* name, long
 void CPythonIkarusShop::RemoveEntity(DWORD vid)
 {
 #ifdef ENABLE_IKASHOP_RENEWAL_TITEL
-	PyObject* pyModule = PyImport_ImportModule("uiikashop");
+	PyObject* pyModule = PyImport_ImportModule(YMIR_STR("uimktshop"));
 	if (pyModule)
 	{
-		PyObject* pyDeleteFunc = PyObject_GetAttrString(pyModule, "DeleteIkaShopTitleBoard");
+		PyObject* pyDeleteFunc = PyObject_GetAttrString(pyModule, YMIR_STR("DeleteMktShopTitleBoard"));
 		if (pyDeleteFunc && PyCallable_Check(pyDeleteFunc))
 		{
 			PyObject* result = PyObject_CallFunction(pyDeleteFunc, const_cast<char*>("i"), vid);
@@ -1501,10 +1501,10 @@ void CPythonIkarusShop::RemoveEntity(DWORD vid)
 void CPythonIkarusShop::DeleteEntities()
 {
 #ifdef ENABLE_IKASHOP_RENEWAL_TITEL
-	PyObject* pyModule = PyImport_ImportModule("uiikashop");
+	PyObject* pyModule = PyImport_ImportModule(YMIR_STR("uimktshop"));
 	if (pyModule)
 	{
-		PyObject* pyDeleteFunc = PyObject_GetAttrString(pyModule, "DeleteIkaShopTitleBoard");
+		PyObject* pyDeleteFunc = PyObject_GetAttrString(pyModule, YMIR_STR("DeleteMktShopTitleBoard"));
 		if (pyDeleteFunc && PyCallable_Check(pyDeleteFunc))
 		{
 			// Tell Python to destroy all the floating titles before we delete the 3D instances
@@ -2795,7 +2795,7 @@ void initikashop()
 		{ NULL, NULL, NULL },
 	};
 
-	PyObject * poModule = Py_InitModule("ikashop", s_methods);
+	PyObject * poModule = Py_InitModule(YMIR_STR("mktshop"), s_methods);
 	PyModule_AddIntConstant(poModule, "FILTER_ATTRIBUTE_NUM", ITEM_ATTRIBUTE_SLOT_NORM_NUM);
 	PyModule_AddIntConstant(poModule, "FILTER_NAME_MAX_LEN", CItemData::ITEM_NAME_MAX_LEN);
 

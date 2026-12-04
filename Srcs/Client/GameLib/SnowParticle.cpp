@@ -17,8 +17,25 @@ static bool IsRainMode()
 {
     if (std::strcmp(Frustum::Instance().currentMapNameSave.c_str(), "map_n_snowm_01") == 0)
         return false; // Mount Sohan is ALWAYS snow
+
+#ifdef __ANDROID__
+    if (g_kMobileWeatherParticles.iType == 1)
+        return true;
+    if (g_kMobileWeatherParticles.iType == 2)
+        return false;
+#endif
         
     return (Frustum::Instance().selectRainFrustun > 0);
+}
+
+// rain strength used for new drops (the mobile weather cycle starts the drops before the wet look)
+static int GetSpawnRainFrustum()
+{
+#ifdef __ANDROID__
+    if (g_kMobileWeatherParticles.iType == 1 && Frustum::Instance().selectRainFrustun == 0)
+        return g_kMobileWeatherParticles.iRainFrustum;
+#endif
+    return Frustum::Instance().selectRainFrustun;
 }
 // ---------------------------
 
@@ -75,11 +92,11 @@ void CSnowParticle::Update(float fElapsedTime, const D3DXVECTOR3& c_rv3Pos)
                 if (rainController == 3)
                 {
                     CEffectManager& rkEffMgr = CEffectManager::Instance();
-                    DWORD dwEffectID = rkEffMgr.CreateEffect(YMIR_STR("d:/y2wk work/effect/etc/ready/rain2.mse"), D3DXVECTOR3(m_v3Position.x, m_v3Position.y, fGrountHeight), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+                    DWORD dwEffectID = rkEffMgr.CreateEffect(YMIR_STR("d:/world online/effect/etc/ready/rain2.mse"), D3DXVECTOR3(m_v3Position.x, m_v3Position.y, fGrountHeight), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
                     
                     if (Frustum::Instance().selectRainFrustun == 16 || Frustum::Instance().selectRainFrustun == 25)
                     {
-                        DWORD dwEffectID2 = rkEffMgr.CreateEffect(YMIR_STR("d:/y2wk work/effect/background/fog.mse"), D3DXVECTOR3(m_v3Position.x, m_v3Position.y, fGrountHeight), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
+                        DWORD dwEffectID2 = rkEffMgr.CreateEffect(YMIR_STR("d:/world online/effect/background/fog.mse"), D3DXVECTOR3(m_v3Position.x, m_v3Position.y, fGrountHeight), D3DXVECTOR3(0.0f, 0.0f, 0.0f));
                     }
                 }
             }
@@ -185,13 +202,13 @@ void CSnowParticle::Init(const D3DXVECTOR3& c_rv3Pos)
         m_v3Position.z = c_rv3Pos.z + frandom(1500.0f, 2000.0f); 
         m_v3Velocity.x = 0.0f;
         m_v3Velocity.y = 0.0f;
-        if (Frustum::Instance().selectRainFrustun == 8)
+        if (GetSpawnRainFrustum() == 8)
             m_v3Velocity.z = frandom(-2500.0f, -4500.0f);
         else
             m_v3Velocity.z = frandom(-3500.0f, -5000.0f);
 
         m_fHalfWidth = frandom(25.0f, 40.0f);
-        if (Frustum::Instance().selectRainFrustun == 8)
+        if (GetSpawnRainFrustum() == 8)
             m_fHalfHeight = m_fHalfWidth * 1.4f;
         else
             m_fHalfHeight = m_fHalfWidth * 2.2f;

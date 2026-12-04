@@ -35,4 +35,4 @@ namespace NEffectUpdateDecorator
 		d.pInstance->m_fRotation += d.pInstance->m_fRotationSpeed * d.fElapsedTime;
 	}
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

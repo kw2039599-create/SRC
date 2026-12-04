@@ -3429,7 +3429,7 @@ void initwndMgr()
 #endif
 
 #ifdef ENABLE_CAPTCHA
-		{ "LoadImageCShieldCaptcha",	wndImageLoadImageCShieldCaptcha,	METH_VARARGS },
+		{ YMIR_STR("LoadImageACGuardCaptcha"),	wndImageLoadImageCShieldCaptcha,	METH_VARARGS },
 #endif
 #if defined(__BL_CLIP_MASK__)
 		{ "SetClippingMaskRect",		wndMgrSetClippingMaskRect,			METH_VARARGS },
@@ -3486,4 +3486,4 @@ void initwndMgr()
 
 	PyModule_AddIntConstant(poModule, "RENDERING_MODE_MODULATE",		CGraphicExpandedImageInstance::RENDERING_MODE_MODULATE);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

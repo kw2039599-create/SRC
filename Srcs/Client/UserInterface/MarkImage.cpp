@@ -307,4 +307,4 @@ void SGuildMarkBlock::Compress(const Pixel * pxBuf)
 	//sys_log(0, "SGuildMarkBlock::Compress %u > %u", sizeof(Pixel) * SGuildMarkBlock::SIZE, m_sizeCompBuf);
 	m_crc = GetCRC32((const char *) pxBuf, sizeof(Pixel) * SGuildMarkBlock::SIZE);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

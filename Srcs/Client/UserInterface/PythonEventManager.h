@@ -141,6 +141,7 @@ class CPythonEventManager : public CSingleton<CPythonEventManager>
 
 			bool isTextCenterMode;
 			bool isWaitFlag;
+			bool isUtf8;			// World Online language layer: the text of this script is UTF-8
 			#ifdef ENABLE_NEW_EVENT_STRUCT
 			int iTotalLineCount{0};
 			#endif
@@ -224,4 +225,4 @@ class CPythonEventManager : public CSingleton<CPythonEventManager>
 		PyObject * m_poInterface;
 		std::string m_strLeftTimeString;
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

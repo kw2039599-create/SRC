@@ -216,4 +216,4 @@ void StringExceptCharacter(std::string * pstrString, const char * c_szCharacter)
 extern void GetExcutedFileName(std::string & r_str);
 
 #endif
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

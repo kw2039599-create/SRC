@@ -16,4 +16,4 @@ void CPythonNetworkStream::OnScriptEventStart(int iSkin, int iIndex)
 {
 	PyCallClassMemberFunc(m_apoPhaseWnd[PHASE_WINDOW_GAME], "OpenQuestWindow", Py_BuildValue("(ii)", iSkin, iIndex));
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

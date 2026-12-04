@@ -463,4 +463,4 @@ void CRayParticleInstance::Transform(const D3DXMATRIX * c_matLocal, const float 
 {
 	assert(false && "NOT_REACHED");
 }*/
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

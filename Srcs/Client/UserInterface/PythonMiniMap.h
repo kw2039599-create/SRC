@@ -72,6 +72,11 @@ class CPythonMiniMap : public CScreen, public CSingleton<CPythonMiniMap>
 
 		bool GetAtlasInfo(float fScreenX, float fScreenY, std::string & rReturnString, float * pReturnPosX, float * pReturnPosY, DWORD * pdwTextColor, DWORD * pdwGuildID);
 		bool GetAtlasSize(float * pfSizeX, float * pfSizeY);
+#ifdef __ANDROID__
+		// Mobile: a free point of the normal atlas <-> position on the current map (hold view, tap-to-walk).
+		bool MobileAtlasScreenToMap(float fScreenX, float fScreenY, float* pfMapX, float* pfMapY) const;
+		bool MobileAtlasMapToScreen(float fMapX, float fMapY, float* pfScreenX, float* pfScreenY) const;
+#endif
 
 		void AddObserver(DWORD dwVID, float fSrcX, float fSrcY);
 		void MoveObserver(DWORD dwVID, float fDstX, float fDstY);
@@ -334,4 +339,4 @@ class CPythonMiniMap : public CScreen, public CSingleton<CPythonMiniMap>
 	CGraphicExpandedImageInstance m_AtlasHelperMyPositionMarks[ATLAS_HELPER_MY_POSITION_IMAGE_COUNT];
 #endif
 };
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

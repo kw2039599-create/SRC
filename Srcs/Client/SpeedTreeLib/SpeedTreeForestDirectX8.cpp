@@ -45,6 +45,16 @@
 #include "SpeedTreeConfig.h"
 #include "VertexShaders.h"
 
+// Which tree instances a pass of Render() draws.
+// Mobile: inside a shadow pass a tree counts when its SHADOW is in view, even if the camera has turned
+// away from the tree itself (CGraphicObjectInstance::isShadowCaster); in every other pass that function
+// is the plain "does the camera see it" test. PC: unchanged, always isShow().
+#ifdef __ANDROID__
+#define SPEEDTREE_INSTANCE_IN_PASS(pInstance) ((pInstance)->isShadowCaster())
+#else
+#define SPEEDTREE_INSTANCE_IN_PASS(pInstance) ((pInstance)->isShow())
+#endif
+
 ///////////////////////////////////////////////////////////////////////
 // CSpeedTreeForestDirectX8::CSpeedTreeForestDirectX8
 
@@ -214,7 +224,7 @@ void CSpeedTreeForestDirectX8::RenderReflection(unsigned long ulRenderBitVector)
 		while (itor != m_pMainTreeMap.end())
 		{
 			SpeedTreeWrapperPtr pMainTree = (itor++)->second;
-			std::list<CSpeedTreeForest::SpeedTreeWrapperWeakPtr> ppInstances = pMainTree->GetInstances(uiCount);
+			TSpeedTreeInstanceList ppInstances = SPEEDTREE_GET_INSTANCES(pMainTree, uiCount);
 
 			pMainTree->SetupLeafForTreeType();
 
@@ -249,7 +259,7 @@ void CSpeedTreeForestDirectX8::RenderReflection(unsigned long ulRenderBitVector)
 		while (itor != m_pMainTreeMap.end())
 		{
 			SpeedTreeWrapperPtr pMainTree = (itor++)->second;
-			std::list<CSpeedTreeForest::SpeedTreeWrapperWeakPtr> ppInstances = pMainTree->GetInstances(uiCount);
+			TSpeedTreeInstanceList ppInstances = SPEEDTREE_GET_INSTANCES(pMainTree, uiCount);
 
 			pMainTree->SetupFrondForTreeType();
 
@@ -282,7 +292,7 @@ void CSpeedTreeForestDirectX8::RenderReflection(unsigned long ulRenderBitVector)
 		while (itor != m_pMainTreeMap.end())
 		{
 			SpeedTreeWrapperPtr pMainTree = (itor++)->second;
-			std::list<CSpeedTreeForest::SpeedTreeWrapperWeakPtr> ppInstances = pMainTree->GetInstances(uiCount);
+			TSpeedTreeInstanceList ppInstances = SPEEDTREE_GET_INSTANCES(pMainTree, uiCount);
 
 			pMainTree->SetupBranchForTreeType();
 
@@ -354,7 +364,7 @@ void CSpeedTreeForestDirectX8::Render(unsigned long ulRenderBitVector)
 	while (itor != m_pMainTreeMap.end())
 	{
 		SpeedTreeWrapperPtr pMainTree = (itor++)->second;
-		std::list<CSpeedTreeForest::SpeedTreeWrapperWeakPtr> ppInstances = pMainTree->GetInstances(uiCount);
+		TSpeedTreeInstanceList ppInstances = SPEEDTREE_GET_INSTANCES(pMainTree, uiCount);
 
 		for (auto it : ppInstances)
 		{
@@ -362,7 +372,7 @@ void CSpeedTreeForestDirectX8::Render(unsigned long ulRenderBitVector)
 				continue;
 
 			auto pInstance = it.lock();
-			if (!pInstance->isShow())
+			if (!SPEEDTREE_INSTANCE_IN_PASS(pInstance))
 				continue;
 
 
@@ -436,7 +446,7 @@ void CSpeedTreeForestDirectX8::Render(unsigned long ulRenderBitVector)
 		while (itor != m_pMainTreeMap.end())
 		{
 			SpeedTreeWrapperPtr pMainTree = (itor++)->second;
-			std::list<CSpeedTreeForest::SpeedTreeWrapperWeakPtr> ppInstances = pMainTree->GetInstances(uiCount);
+			TSpeedTreeInstanceList ppInstances = SPEEDTREE_GET_INSTANCES(pMainTree, uiCount);
 
 			pMainTree->SetupLeafForTreeType();
 
@@ -446,7 +456,7 @@ void CSpeedTreeForestDirectX8::Render(unsigned long ulRenderBitVector)
 					continue;
 
 				auto pInstance = it.lock();
-				if (!pInstance->isShow())
+				if (!SPEEDTREE_INSTANCE_IN_PASS(pInstance))
 					continue;
 
 
@@ -471,7 +481,7 @@ void CSpeedTreeForestDirectX8::Render(unsigned long ulRenderBitVector)
 		while (itor != m_pMainTreeMap.end())
 		{
 			SpeedTreeWrapperPtr pMainTree = (itor++)->second;
-			std::list<CSpeedTreeForest::SpeedTreeWrapperWeakPtr> ppInstances = pMainTree->GetInstances(uiCount);
+			TSpeedTreeInstanceList ppInstances = SPEEDTREE_GET_INSTANCES(pMainTree, uiCount);
 
 			pMainTree->SetupFrondForTreeType();
 
@@ -481,7 +491,7 @@ void CSpeedTreeForestDirectX8::Render(unsigned long ulRenderBitVector)
 					continue;
 
 				auto pInstance = it.lock();
-				if (!pInstance->isShow())
+				if (!SPEEDTREE_INSTANCE_IN_PASS(pInstance))
 					continue;
 
 				pInstance->RenderFronds();
@@ -501,7 +511,7 @@ void CSpeedTreeForestDirectX8::Render(unsigned long ulRenderBitVector)
 		while (itor != m_pMainTreeMap.end())
 		{
 			SpeedTreeWrapperPtr pMainTree = (itor++)->second;
-			std::list<CSpeedTreeForest::SpeedTreeWrapperWeakPtr> ppInstances = pMainTree->GetInstances(uiCount);
+			TSpeedTreeInstanceList ppInstances = SPEEDTREE_GET_INSTANCES(pMainTree, uiCount);
 
 			pMainTree->SetupBranchForTreeType();
 
@@ -511,7 +521,7 @@ void CSpeedTreeForestDirectX8::Render(unsigned long ulRenderBitVector)
 					continue;
 
 				auto pInstance = it.lock();
-				if (!pInstance->isShow())
+				if (!SPEEDTREE_INSTANCE_IN_PASS(pInstance))
 					continue;
 
 #ifdef __ANDROID__
@@ -546,7 +556,7 @@ void CSpeedTreeForestDirectX8::Render(unsigned long ulRenderBitVector)
 		while (itor != m_pMainTreeMap.end())
 		{
 			SpeedTreeWrapperPtr pMainTree = (itor++)->second;
-			std::list<CSpeedTreeForest::SpeedTreeWrapperWeakPtr> ppInstances = pMainTree->GetInstances(uiCount);
+			TSpeedTreeInstanceList ppInstances = SPEEDTREE_GET_INSTANCES(pMainTree, uiCount);
 
 			pMainTree->SetupBranchForTreeType();
 
@@ -556,7 +566,7 @@ void CSpeedTreeForestDirectX8::Render(unsigned long ulRenderBitVector)
 					continue;
 
 				auto pInstance = it.lock();
-				if (!pInstance->isShow())
+				if (!SPEEDTREE_INSTANCE_IN_PASS(pInstance))
 					continue;
 
 
@@ -648,7 +658,7 @@ void CSpeedTreeForestDirectX8::Render2(unsigned long ulRenderBitVector)
 	{
 
 		SpeedTreeWrapperPtr pMainTree = (itor++)->second;
-		std::list<CSpeedTreeForest::SpeedTreeWrapperWeakPtr> ppInstances = pMainTree->GetInstances(uiCount);
+		TSpeedTreeInstanceList ppInstances = SPEEDTREE_GET_INSTANCES(pMainTree, uiCount);
 
 
 		STATEMANAGER.SetFVF(D3DFVF_SPEEDTREE_BRANCH_VERTEX);
@@ -743,7 +753,7 @@ void CSpeedTreeForestDirectX8::Render3(unsigned long ulRenderBitVector)
 	while (itor != m_pMainTreeMap.end())
 	{
 		SpeedTreeWrapperPtr pMainTree = (itor++)->second;
-		std::list<CSpeedTreeForest::SpeedTreeWrapperWeakPtr> ppInstances = pMainTree->GetInstances(uiCount);
+		TSpeedTreeInstanceList ppInstances = SPEEDTREE_GET_INSTANCES(pMainTree, uiCount);
 
 
 		STATEMANAGER.SetFVF(D3DFVF_SPEEDTREE_LEAF_VERTEX);
@@ -767,4 +777,4 @@ void CSpeedTreeForestDirectX8::Render3(unsigned long ulRenderBitVector)
 
 	STATEMANAGER.SetVertexShader((LPDIRECT3DVERTEXSHADER9)NULL);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

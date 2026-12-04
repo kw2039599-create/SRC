@@ -77,4 +77,4 @@ void AdjustNearestPoints(float A1x, float A1y, float A1z,
                          float &PointOnSegBx, float &PointOnSegBy, float &PointOnSegBz);
 
 #endif // _lineintersect_utils_h
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

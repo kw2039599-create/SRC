@@ -331,4 +331,4 @@ LRESULT CPythonApplication::WindowProcedure(HWND hWnd, UINT uiMsg, WPARAM wParam
 
 	return CMSApplication::WindowProcedure(hWnd, uiMsg, wParam, lParam);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

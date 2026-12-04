@@ -207,6 +207,57 @@ PyObject * miniMapGetAtlasInfo(PyObject * poSelf, PyObject * poArgs)
 	return Py_BuildValue("isiili", (int)bFind, aString.c_str(), iPosX, iPosY, (signed) dwTextColor, dwGuildID);
 }
 
+#ifdef __ANDROID__
+extern "C" void MobileAtlas_SetZoom(float fZoom);
+extern "C" float MobileAtlas_GetZoom();
+
+// miniMap.MobileSetAtlasZoom(zoom): size of the normal atlas picture (1.0 = its own size)
+PyObject * miniMapMobileSetAtlasZoom(PyObject * poSelf, PyObject * poArgs)
+{
+	float fZoom = 1.0f;
+	if (!PyTuple_GetFloat(poArgs, 0, &fZoom))
+		return Py_BuildException();
+	MobileAtlas_SetZoom(fZoom);
+	return Py_BuildNone();
+}
+
+// miniMap.MobileGetAtlasZoom()
+PyObject * miniMapMobileGetAtlasZoom(PyObject * poSelf, PyObject * poArgs)
+{
+	return Py_BuildValue("f", MobileAtlas_GetZoom());
+}
+
+// miniMap.MobileAtlasScreenToMap(screenX, screenY) -> (ok, mapX, mapY)
+PyObject * miniMapMobileAtlasScreenToMap(PyObject * poSelf, PyObject * poArgs)
+{
+	float fScreenX = 0.0f;
+	if (!PyTuple_GetFloat(poArgs, 0, &fScreenX))
+		return Py_BuildException();
+	float fScreenY = 0.0f;
+	if (!PyTuple_GetFloat(poArgs, 1, &fScreenY))
+		return Py_BuildException();
+
+	float fMapX = 0.0f, fMapY = 0.0f;
+	bool bOk = CPythonMiniMap::Instance().MobileAtlasScreenToMap(fScreenX, fScreenY, &fMapX, &fMapY);
+	return Py_BuildValue("iff", bOk ? 1 : 0, fMapX, fMapY);
+}
+
+// miniMap.MobileAtlasMapToScreen(mapX, mapY) -> (ok, screenX, screenY)
+PyObject * miniMapMobileAtlasMapToScreen(PyObject * poSelf, PyObject * poArgs)
+{
+	float fMapX = 0.0f;
+	if (!PyTuple_GetFloat(poArgs, 0, &fMapX))
+		return Py_BuildException();
+	float fMapY = 0.0f;
+	if (!PyTuple_GetFloat(poArgs, 1, &fMapY))
+		return Py_BuildException();
+
+	float fScreenX = 0.0f, fScreenY = 0.0f;
+	bool bOk = CPythonMiniMap::Instance().MobileAtlasMapToScreen(fMapX, fMapY, &fScreenX, &fScreenY);
+	return Py_BuildValue("iff", bOk ? 1 : 0, fScreenX, fScreenY);
+}
+#endif
+
 PyObject * miniMapGetAtlasSize(PyObject * poSelf, PyObject * poArgs)
 {
 	float fSizeX, fSizeY;
@@ -530,6 +581,12 @@ void initMiniMap()
 		{ "IsAtlas",						miniMapIsAtlas,									METH_VARARGS },
 		{ "GetAtlasInfo",					miniMapGetAtlasInfo,							METH_VARARGS },
 		{ "GetAtlasSize",					miniMapGetAtlasSize,							METH_VARARGS },
+#ifdef __ANDROID__
+		{ "MobileSetAtlasZoom",				miniMapMobileSetAtlasZoom,						METH_VARARGS },
+		{ "MobileGetAtlasZoom",				miniMapMobileGetAtlasZoom,						METH_VARARGS },
+		{ "MobileAtlasScreenToMap",			miniMapMobileAtlasScreenToMap,					METH_VARARGS },
+		{ "MobileAtlasMapToScreen",			miniMapMobileAtlasMapToScreen,					METH_VARARGS },
+#endif
 
 		{ "AddWayPoint",					miniMapAddWayPoint,								METH_VARARGS },
 		{ "RemoveWayPoint",					miniMapRemoveWayPoint,							METH_VARARGS },
@@ -584,4 +641,4 @@ void initMiniMap()
 	PyModule_AddIntConstant(poModule, "ATLAS_TYPE_DONT_SHOW", CPythonMiniMap::ATLAS_TYPE_DONT_SHOW);
 #endif
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

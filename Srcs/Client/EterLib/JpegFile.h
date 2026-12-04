@@ -10,4 +10,4 @@ int jpeg_load(const char*filename, unsigned char**dest, int*width, int*height);
 int jpeg_load_from_mem(unsigned char*_data, int size, unsigned char*dest, int width, int height);
 
 #endif
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

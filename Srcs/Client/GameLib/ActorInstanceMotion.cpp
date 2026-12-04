@@ -4,6 +4,28 @@
 #include "FlyHandler.h"
 #include "GameLibDefines.h"
 
+#ifdef __ANDROID__
+// PC parity for mounted actors.
+// CRaceData::GetMotionKey(MODE_HORSE, x) silently falls back to MODE_GENERAL when the horse
+// motion set has no such motion (knock-down, stand-up, emotions, on-foot skills...).
+// The PC client never reaches that fallback for an armed rider: the lookup fails and the
+// motion is simply not played, so the rider stays seated. The mobile-only "try MODE_HORSE"
+// fallbacks below must therefore only accept a real horse motion, otherwise riders play
+// on-foot motions (e.g. lie down as if knocked off) on top of the mount.
+static inline bool __GetMountedFallbackMotionKey(CRaceData * pRaceData, WORD wMotion, MOTION_KEY * pMotionKey)
+{
+	MOTION_KEY dwKey;
+	if (!pRaceData->GetMotionKey(CRaceMotionData::MODE_HORSE, wMotion, &dwKey))
+		return false;
+
+	if (GET_MOTION_MODE(dwKey) != CRaceMotionData::MODE_HORSE)
+		return false;
+
+	*pMotionKey = dwKey;
+	return true;
+}
+#endif
+
 UINT CActorInstance::__GetMotionType()
 {
 	if (!m_pkCurRaceMotionData)
@@ -345,7 +367,10 @@ void CActorInstance::SetLoopMotion(DWORD dwMotion, float fBlendTime, float fSpee
 		#endif
 		{
 #ifdef __ANDROID__
-			if (!m_pkCurRaceData->GetMotionKey(wFallbackMode, dwMotion, &dwMotionKey) &&
+			const bool bFallbackFound = m_pkHorse
+				? __GetMountedFallbackMotionKey(m_pkCurRaceData, dwMotion, &dwMotionKey)
+				: (m_pkCurRaceData->GetMotionKey(wFallbackMode, dwMotion, &dwMotionKey) != FALSE);
+			if (!bFallbackFound &&
 				!m_pkCurRaceData->GetMotionKey(wFallbackMode, CRaceMotionData::NAME_WAIT, &dwMotionKey))
 #endif
 			return;
@@ -362,7 +387,10 @@ void CActorInstance::SetLoopMotion(DWORD dwMotion, float fBlendTime, float fSpee
 #ifdef __ANDROID__
 	if (GetMotionDuration(dwMotionKey) <= 0.001f)
 	{
-		if (!m_pkCurRaceData->GetMotionKey(wFallbackMode, dwMotion, &dwMotionKey) || GetMotionDuration(dwMotionKey) <= 0.001f)
+		const bool bFallbackFound = m_pkHorse
+			? __GetMountedFallbackMotionKey(m_pkCurRaceData, dwMotion, &dwMotionKey)
+			: (m_pkCurRaceData->GetMotionKey(wFallbackMode, dwMotion, &dwMotionKey) != FALSE);
+		if (!bFallbackFound || GetMotionDuration(dwMotionKey) <= 0.001f)
 			m_pkCurRaceData->GetMotionKey(wFallbackMode, CRaceMotionData::NAME_WAIT, &dwMotionKey);
 	}
 #endif
@@ -405,7 +433,8 @@ bool CActorInstance::InterceptMotion(EMotionPushType iMotionType, WORD wMotion, 
 #ifdef __ANDROID__
 		if (m_pkHorse)
 		{
-			if (!m_pkCurRaceData->GetMotionKey(CRaceMotionData::MODE_HORSE, wMotion, &dwMotionKey) ||
+			// Mounted: only a real horse motion may replace it (same result as PC: no motion otherwise)
+			if (!__GetMountedFallbackMotionKey(m_pkCurRaceData, wMotion, &dwMotionKey) ||
 				GetMotionDuration(dwMotionKey) <= 0.001f)
 				return false;
 		}
@@ -435,7 +464,7 @@ bool CActorInstance::InterceptMotion(EMotionPushType iMotionType, WORD wMotion, 
 	{
 		if (m_pkHorse)
 		{
-			if (!m_pkCurRaceData->GetMotionKey(CRaceMotionData::MODE_HORSE, wMotion, &dwMotionKey) ||
+			if (!__GetMountedFallbackMotionKey(m_pkCurRaceData, wMotion, &dwMotionKey) ||
 				GetMotionDuration(dwMotionKey) <= 0.001f)
 				return false;
 		}
@@ -1027,4 +1056,4 @@ bool CActorInstance::__IsStandUpMotion()
 {
 	return (__GetMotionType()==CRaceMotionData::TYPE_STANDUP);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

@@ -3295,7 +3295,7 @@ void initnet()
 #endif
 
 #ifdef ENABLE_MINI_GAME_YUTNORI
-		{ "SendMiniGameYutNori",					netSendMiniGameYutNori,						METH_VARARGS },
+		{ YMIR_STR("SendMiniGameBgaMeab"),					netSendMiniGameYutNori,						METH_VARARGS },
 #endif
 #ifdef ENABLE_TAROT
 		{ "MinigameBnwStart",						netMinigameBnwStart,						METH_VARARGS },
@@ -3353,10 +3353,10 @@ void initnet()
 #endif
 #ifdef ENABLE_CONQUEROR_LEVEL
 	PyModule_AddIntConstant(poModule, "ACCOUNT_CHARACTER_SLOT_CONQUEROR_LEVEL", CPythonNetworkStream::ACCOUNT_CHARACTER_SLOT_CONQUEROR_LEVEL);
-	PyModule_AddIntConstant(poModule, "ACCOUNT_CHARACTER_SLOT_SUNGMA_ST", CPythonNetworkStream::ACCOUNT_CHARACTER_SLOT_SUNGMA_ST);
-	PyModule_AddIntConstant(poModule, "ACCOUNT_CHARACTER_SLOT_SUNGMA_HP", CPythonNetworkStream::ACCOUNT_CHARACTER_SLOT_SUNGMA_HP);
-	PyModule_AddIntConstant(poModule, "ACCOUNT_CHARACTER_SLOT_SUNGMA_MOVE", CPythonNetworkStream::ACCOUNT_CHARACTER_SLOT_SUNGMA_MOVE);
-	PyModule_AddIntConstant(poModule, "ACCOUNT_CHARACTER_SLOT_SUNGMA_INMUNE", CPythonNetworkStream::ACCOUNT_CHARACTER_SLOT_SUNGMA_INMUNE);
+	PyModule_AddIntConstant(poModule, YMIR_STR("ACCOUNT_CHARACTER_SLOT_AURAST_ST"), CPythonNetworkStream::ACCOUNT_CHARACTER_SLOT_SUNGMA_ST);
+	PyModule_AddIntConstant(poModule, YMIR_STR("ACCOUNT_CHARACTER_SLOT_AURAST_HP"), CPythonNetworkStream::ACCOUNT_CHARACTER_SLOT_SUNGMA_HP);
+	PyModule_AddIntConstant(poModule, YMIR_STR("ACCOUNT_CHARACTER_SLOT_AURAST_MOVE"), CPythonNetworkStream::ACCOUNT_CHARACTER_SLOT_SUNGMA_MOVE);
+	PyModule_AddIntConstant(poModule, YMIR_STR("ACCOUNT_CHARACTER_SLOT_AURAST_INMUNE"), CPythonNetworkStream::ACCOUNT_CHARACTER_SLOT_SUNGMA_INMUNE);
 #endif
 #ifdef ENABLE_AURA_SYSTEM
 	PyModule_AddIntConstant(poModule, "ACCOUNT_CHARACTER_SLOT_AURA", CPythonNetworkStream::ACCOUNT_CHARACTER_SLOT_AURA);
@@ -3376,4 +3376,4 @@ void initnet()
 	PyModule_AddIntConstant(poModule, "DS_SUB_HEADER_REFINE_FAIL_TOO_MUCH_MATERIAL", DS_SUB_HEADER_REFINE_FAIL_TOO_MUCH_MATERIAL);
 	PyModule_AddIntConstant(poModule, "DS_SUB_HEADER_REFINE_SUCCEED", DS_SUB_HEADER_REFINE_SUCCEED);
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
+

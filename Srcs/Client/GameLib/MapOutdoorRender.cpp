@@ -1,4 +1,4 @@
-﻿#include "StdAfx.h"
+#include "StdAfx.h"
 #include "MapOutdoor.h"
 #include "TerrainPatch.h"
 #include "AreaTerrain.h"
@@ -52,6 +52,9 @@ void CMapOutdoor::RenderTerrain()
 		else
 			__RenderTerrain_RenderHardwareTransformPatchOriginal();
 	}
+#ifdef __ANDROID__
+	__MobileSnowEndTerrain();	// mobile snow cover: back to the normal shader programs
+#endif
 }
 
 void CMapOutdoor::RenderTerrainReflect()
@@ -678,7 +681,7 @@ void CMapOutdoor::RenderAreaOriginal(bool bRenderAmbience)
 	m_dwRenderedGraphicThingInstanceNum = 0;
 	m_dwRenderedCRCWithNumberVector.clear();
 
-	// NOTE - 20041201.levites.던젼 그림자 추가
+	// NOTE - 20041201.levites.?? ??? ??
 	for (int j = 0; j < AROUND_AREA_NUM; ++j)
 	{
 		CArea* pArea;
@@ -1217,4 +1220,3 @@ void CMapOutdoor::DrawPatchAttr(long patchnum)
 	STATEMANAGER.DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, m_iPatchTerrainVertexCount, 0, m_wNumIndices[0] - 2);
 #endif
 }
-//martysama0134's fb0d8d5d0566583187a94f9a823b2075
