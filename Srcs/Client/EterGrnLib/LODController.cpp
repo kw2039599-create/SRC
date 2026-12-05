@@ -12,6 +12,15 @@ static const float LOD_APPLY_MIN = 500.0f;
 
 bool ms_isMinLODModeEnable=false;
 
+#if defined(__ANDROID__) || defined(ANDROID)
+// Mobile power saver (EterLib/GrpMobilePerf.cpp): characters further than this from the player animate at
+// 30 updates per second instead of every frame. 0 = off. The player, the mount and everything close keep
+// the full rate. A model is only re-skinned when its animation frame changes (ModelInstanceUpdate.cpp),
+// so this halves the animation and skinning work of distant characters.
+extern "C" float g_fMobileAniLodDistance;
+float g_fMobileAniLodDistance = 0.0f;
+#endif
+
 enum
 {
 	SHARED_VB_500	= 0,
@@ -475,6 +484,12 @@ void CGrannyLODController::UpdateLODLevel(float fDistanceFromCenter, float fDist
 	{
 		m_dwLODAniFPS = CGrannyModelInstance::ANIFPS_MAX;
 	}
+
+#if defined(__ANDROID__) || defined(ANDROID)
+	if (g_fMobileAniLodDistance > 0.0f && fDistanceFromCenter > g_fMobileAniLodDistance &&
+		m_dwLODAniFPS > (DWORD)CGrannyModelInstance::ANIFPS_MIN)
+		m_dwLODAniFPS = CGrannyModelInstance::ANIFPS_MIN;
+#endif
 
 	// Keep character/object parts on their primary model instance so linked parts (PART_HAIR)
 	// never deform against a mismatched low-LOD skeleton or pop when crossing 500 units

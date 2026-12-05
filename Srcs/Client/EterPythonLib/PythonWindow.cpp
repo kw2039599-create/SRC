@@ -836,8 +836,16 @@ struct SWindowBaseLayout
 		TWindowContainer::iterator itor = std::find(m_pChildList.begin(), m_pChildList.end(), pWin);
 		if (m_pChildList.end() != itor)
 		{
+#if defined(__ANDROID__) || defined(ANDROID)
+			// Mobile: move the node instead of copying it and freeing the old one. SetTop() is called from
+			// Python while this list is being walked (a window's OnRender / OnUpdate, e.g. the intro splash):
+			// Render() and Update() then step from a freed list node, which crashed iOS right after the
+			// "WORLD ONLINE" animation. splice() keeps the node alive, so the walk stays on valid memory.
+			m_pChildList.splice(m_pChildList.end(), m_pChildList, itor);
+#else
 			m_pChildList.push_back(*itor);
 			m_pChildList.erase(itor);
+#endif
 
 			pWin->OnTop();
 		}

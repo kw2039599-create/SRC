@@ -24,6 +24,16 @@ static inline bool __GetMountedFallbackMotionKey(CRaceData * pRaceData, WORD wMo
 	*pMotionKey = dwKey;
 	return true;
 }
+
+// Surfboard (standing mount, IS_SURFBOARD): the rider's attacks live in the MODE_HORSE_STAND_* sets, which no
+// MODE_HORSE motion can stand in for. The mobile-only fallbacks below (lookup failed / zero-length motion ->
+// take the horse motion or nothing) dropped those attacks, so surfboard riders swung at nothing on mobile.
+// For them the motion code behaves exactly like the PC client: the current mode's motion is played as is.
+#ifdef ENABLE_STANDING_MOUNT
+#define MOBILE_IS_STANDING_MOUNT_RIDER() (m_pkHorse != NULL && IS_SURFBOARD(m_pkHorse->GetRace()))
+#else
+#define MOBILE_IS_STANDING_MOUNT_RIDER() false
+#endif
 #endif
 
 UINT CActorInstance::__GetMotionType()
@@ -354,6 +364,7 @@ void CActorInstance::SetLoopMotion(DWORD dwMotion, float fBlendTime, float fSpee
 	const WORD wFallbackMode = m_pkHorse ? CRaceMotionData::MODE_HORSE : CRaceMotionData::MODE_GENERAL;
 	MOTION_KEY dwMotionKey;
 #ifdef __ANDROID__
+	const bool bStandingMount = MOBILE_IS_STANDING_MOUNT_RIDER();
 	if (dwMotion == CRaceMotionData::NAME_INTRO_WAIT)
 	{
 		if (!m_pkCurRaceData->GetMotionKey(m_wcurMotionMode, dwMotion, &dwMotionKey) || !CheckMotionThingIndex(dwMotionKey))
@@ -367,11 +378,11 @@ void CActorInstance::SetLoopMotion(DWORD dwMotion, float fBlendTime, float fSpee
 		#endif
 		{
 #ifdef __ANDROID__
-			const bool bFallbackFound = m_pkHorse
+			const bool bFallbackFound = !bStandingMount && (m_pkHorse
 				? __GetMountedFallbackMotionKey(m_pkCurRaceData, dwMotion, &dwMotionKey)
-				: (m_pkCurRaceData->GetMotionKey(wFallbackMode, dwMotion, &dwMotionKey) != FALSE);
-			if (!bFallbackFound &&
-				!m_pkCurRaceData->GetMotionKey(wFallbackMode, CRaceMotionData::NAME_WAIT, &dwMotionKey))
+				: (m_pkCurRaceData->GetMotionKey(wFallbackMode, dwMotion, &dwMotionKey) != FALSE));
+			if (bStandingMount || (!bFallbackFound &&
+				!m_pkCurRaceData->GetMotionKey(wFallbackMode, CRaceMotionData::NAME_WAIT, &dwMotionKey)))
 #endif
 			return;
 		}
@@ -385,7 +396,7 @@ void CActorInstance::SetLoopMotion(DWORD dwMotion, float fBlendTime, float fSpee
 		#endif
 	}
 #ifdef __ANDROID__
-	if (GetMotionDuration(dwMotionKey) <= 0.001f)
+	if (!bStandingMount && GetMotionDuration(dwMotionKey) <= 0.001f)
 	{
 		const bool bFallbackFound = m_pkHorse
 			? __GetMountedFallbackMotionKey(m_pkCurRaceData, dwMotion, &dwMotionKey)
@@ -428,9 +439,14 @@ bool CActorInstance::InterceptMotion(EMotionPushType iMotionType, WORD wMotion, 
 	}
 
 	MOTION_KEY dwMotionKey;
+#ifdef __ANDROID__
+	const bool bStandingMount = MOBILE_IS_STANDING_MOUNT_RIDER();
+#endif
 	if (!m_pkCurRaceData->GetMotionKey(m_wcurMotionMode, wMotion, &dwMotionKey))
 	{
 #ifdef __ANDROID__
+		if (bStandingMount)
+			return false;	// PC: no motion
 		if (m_pkHorse)
 		{
 			// Mounted: only a real horse motion may replace it (same result as PC: no motion otherwise)
@@ -460,7 +476,7 @@ bool CActorInstance::InterceptMotion(EMotionPushType iMotionType, WORD wMotion, 
 #endif
 	}
 #ifdef __ANDROID__
-	if (GetMotionDuration(dwMotionKey) <= 0.001f)
+	if (!bStandingMount && GetMotionDuration(dwMotionKey) <= 0.001f)
 	{
 		if (m_pkHorse)
 		{

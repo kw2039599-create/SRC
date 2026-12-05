@@ -17,6 +17,7 @@
 #define ANDROID_HAS_RENDERTARGET_MGR 1
 #endif
 #include "../EterLib/GrpMobilePostFX.h"
+#include "../EterLib/GrpMobilePerf.h"
 #include "Locale.h"
 #ifdef ENABLE_VOICE_CHAT
 #include "VoiceChat.h"
@@ -3661,6 +3662,7 @@ struct SMobilePointerSlot {
     bool joyCandidate = false;   // started on free ground inside the stick zone
     bool joyFloating = false;    // this slot owns the floating stick
     bool joyMoved = false;       // the finger left the dead zone at least once
+    DWORD joyPromoteMs = 0;      // when this finger became the floating stick
 };
 
 struct SScaledWindowRect {
@@ -4168,6 +4170,19 @@ static bool s_bJoyActive = false;
 static bool s_bJoyFloating = false;
 static int s_iJoyFloatZoneRight = 0;
 static int s_iJoyFloatZoneTop = 0;
+// The floating stick that is held right now (the anchor follows the finger when it is dragged beyond the
+// stick radius, so turning back is instant), and the finger position for the movement animation in Python.
+static bool s_bJoyFloatingNow = false;
+static int s_iJoyFingerX = 0;
+static int s_iJoyFingerY = 0;
+// A finger on free ground in the zone becomes the stick only when it is dragged this far (logical px^2).
+// Holding still never moves the character: a resting finger can always become a pinch. Must stay below the
+// camera-drag start (14 px, 196): a finger that has started turning the camera never becomes the stick.
+static const int kJoyFloatPromoteDistSq = 12 * 12;
+// A second finger that lands this soon after the stick came up (and before the stick finger travelled far)
+// means the player is pinching: the stick is put back to a camera finger.
+static const DWORD kJoyFloatPinchGraceMs = 220;
+static const int kJoyFloatPinchGraceDistSq = 56 * 56;
 static bool s_bJoyMovingPlayer = false;
 static float s_fJoyNormX = 0.0f;
 static float s_fJoyNormY = 0.0f;
@@ -4577,10 +4592,23 @@ static void UpdateUiTouchDownFlag() {
 }
 
 static void UpdateJoystickFromPoint(int x, int y) {
+    s_iJoyFingerX = x;
+    s_iJoyFingerY = y;
     float dx = (float)(x - s_iJoyCenterX);
     float dy = (float)(y - s_iJoyCenterY);
     float dist = sqrtf(dx * dx + dy * dy);
     float maxR = (float)(s_iJoyRadius > 10 ? s_iJoyRadius : 84);
+
+    // Floating stick: the anchor is pulled along behind the finger, so it never sits further away than the
+    // radius (pushing the other way turns the character at once, like PUBG Mobile).
+    if (s_bJoyFloatingNow && dist > maxR && dist > 0.001f) {
+        const float pull = dist - maxR;
+        s_iJoyCenterX += (int)lroundf(dx / dist * pull);
+        s_iJoyCenterY += (int)lroundf(dy / dist * pull);
+        dx = (float)(x - s_iJoyCenterX);
+        dy = (float)(y - s_iJoyCenterY);
+        dist = sqrtf(dx * dx + dy * dy);
+    }
 
     if (dist > maxR) {
         dx = (dx / dist) * maxR;
@@ -4594,6 +4622,7 @@ static void UpdateJoystickFromPoint(int x, int y) {
 
 static void ResetJoystickState() {
     s_bJoyActive = false;
+    s_bJoyFloatingNow = false;
     s_fJoyNormX = 0.0f;
     s_fJoyNormY = 0.0f;
     s_fJoyRawDx = 0.0f;
@@ -4618,9 +4647,11 @@ static void PromoteWorldSlotToFloatingStick(SMobilePointerSlot& slot) {
     slot.joyCandidate = false;
     slot.joyFloating = true;
     slot.joyMoved = false;
+    slot.joyPromoteMs = ELTimer_GetMSec();
     s_iJoyCenterX = slot.startX;
     s_iJoyCenterY = slot.startY;
     s_bJoyActive = true;
+    s_bJoyFloatingNow = true;
     s_fLastPinchSpan = -1.0f;
     UpdateJoystickFromPoint(slot.curX, slot.curY);
     UI::CWindowManager::Instance().RunMouseMove(-5000, -5000);
@@ -4896,9 +4927,10 @@ static PyObject* mobileInput_SetJoystickFloating(PyObject* self, PyObject* args)
     return Py_BuildValue("i", 1);
 }
 
-// mobileInput.GetJoystickCenter() -> (x, y, floating): where the stick is drawn while it is held
+// mobileInput.GetJoystickCenter() -> (x, y, floating, fingerX, fingerY): the stick anchor while it is held
+// and the finger that steers it (older scripts read only the first three values)
 static PyObject* mobileInput_GetJoystickCenter(PyObject* self, PyObject* args) {
-    return Py_BuildValue("(iii)", s_iJoyCenterX, s_iJoyCenterY, s_bJoyFloating ? 1 : 0);
+    return Py_BuildValue("(iiiii)", s_iJoyCenterX, s_iJoyCenterY, s_bJoyFloating ? 1 : 0, s_iJoyFingerX, s_iJoyFingerY);
 }
 
 static PyObject* mobileInput_GetJoystickState(PyObject* self, PyObject* args) {
@@ -5545,6 +5577,8 @@ void initmobileInput(void) {
 
 JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env, jobject obj) {
     if (s_bEngineReady && CPythonApplication::InstancePtr() && CStateManager::InstancePtr()) {
+        // Performance governor (EterLib/GrpMobilePerf.h): frame timing, idle frame rate, adaptive resolution
+        MobilePerf_FrameBegin();
         while (true) {
             pthread_mutex_lock(&s_inputQueueMutex);
             if (s_touchTail == s_touchHead) {
@@ -5554,6 +5588,7 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
             AndroidTouchEvt ev = s_touchQueue[s_touchTail];
             s_touchTail = (s_touchTail + 1) & 255;
             pthread_mutex_unlock(&s_inputQueueMutex);
+            MobilePerf_NotifyTouch();
 
             static bool s_bMouseModuleChecked = false;
             if (!s_bMouseModuleChecked) {
@@ -5734,6 +5769,27 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
                     s_bLastTouchSnappedToButton = false;
                     slot.role = TOUCH_ROLE_WORLD;
                     slot.joyCandidate = (bInGameWorld && IsInFloatingStickZone(ev.x, ev.y));
+                    // A second finger right after a floating stick came up: the player is pinching, not walking.
+                    if (s_bJoyActive && s_bJoyFloatingNow) {
+                        const DWORD nowDownMs = ELTimer_GetMSec();
+                        for (int i = 0; i < 4; ++i) {
+                            SMobilePointerSlot& js = s_pointers[i];
+                            if (i == pid || !js.active || js.role != TOUCH_ROLE_JOYSTICK || !js.joyFloating)
+                                continue;
+                            const int travelDx = js.curX - js.startX;
+                            const int travelDy = js.curY - js.startY;
+                            if ((nowDownMs - js.joyPromoteMs) <= kJoyFloatPinchGraceMs &&
+                                travelDx * travelDx + travelDy * travelDy <= kJoyFloatPinchGraceDistSq) {
+                                ResetJoystickState();
+                                js.role = TOUCH_ROLE_WORLD;
+                                js.joyFloating = false;
+                                js.joyCandidate = false;
+                                js.joyMoved = false;
+                                js.isDraggingCamera = true;   // its release is not a tap on the ground
+                                s_fLastPinchSpan = -1.0f;
+                            }
+                        }
+                    }
                     s_fCamVelRoll *= 0.25f;
                     s_fCamVelPitch *= 0.25f;
                     PyRun_SimpleString(
@@ -5861,19 +5917,19 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
                     g_AndroidMouseY = ev.y;
                     UI::CWindowManager::Instance().RunMouseMove(ev.x, ev.y);
 
-                    // Floating stick: a drag that starts on free ground in the left zone becomes the stick.
-                    // Two fingers that both started in the zone are still a pinch.
+                    // Floating stick: a drag that starts on free ground in the stick zone becomes the stick.
+                    // While another finger is on the 3D world the two fingers are a pinch, wherever they are.
                     if (slot.joyCandidate && !s_bJoyActive && !slot.isDraggingCamera) {
-                        bool otherCandidate = false;
+                        bool otherWorldFinger = false;
                         for (int i = 0; i < 4; ++i) {
-                            if (i != targetSlot && s_pointers[i].active && s_pointers[i].role == TOUCH_ROLE_WORLD && s_pointers[i].joyCandidate) {
-                                otherCandidate = true;
+                            if (i != targetSlot && s_pointers[i].active && s_pointers[i].role == TOUCH_ROLE_WORLD) {
+                                otherWorldFinger = true;
                                 break;
                             }
                         }
                         int fdx = ev.x - slot.startX;
                         int fdy = ev.y - slot.startY;
-                        if (!otherCandidate && (fdx * fdx + fdy * fdy > 144)) {
+                        if (!otherWorldFinger && (fdx * fdx + fdy * fdy > kJoyFloatPromoteDistSq)) {
                             PromoteWorldSlotToFloatingStick(slot);
                             slot.joyMoved = true;
                             continue;
@@ -5882,10 +5938,9 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
 
                     int wIdx0 = -1, wIdx1 = -1;
                     int worldTouchCount = CountActiveWorldPointers(&wIdx0, &wIdx1);
-                    // A finger waiting in the stick zone and a finger outside of it are not a pinch:
-                    // the first one is about to become the stick, the second one turns the camera.
-                    bool bPinchPair = (worldTouchCount >= 2 && wIdx0 >= 0 && wIdx1 >= 0 &&
-                        (s_bJoyActive || s_pointers[wIdx0].joyCandidate == s_pointers[wIdx1].joyCandidate));
+                    // Any two fingers on the 3D world are a pinch (zoom works from anywhere on the screen);
+                    // a finger that already steers the stick is not counted here.
+                    bool bPinchPair = (worldTouchCount >= 2 && wIdx0 >= 0 && wIdx1 >= 0);
                     if (bPinchPair) {
                         // Two-finger Pinch-to-Zoom on the 3D World
                         s_pointers[wIdx0].isDraggingCamera = true;
@@ -5986,20 +6041,8 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
             }
         }
 
-        // Floating stick: a finger resting on free ground in the stick zone brings the stick up under it
-        if (s_bJoyFloating && !s_bJoyActive) {
-            int holdIdx = -1;
-            int worldCount = 0;
-            for (int i = 0; i < 4; ++i) {
-                if (s_pointers[i].active && s_pointers[i].role == TOUCH_ROLE_WORLD) {
-                    ++worldCount;
-                    if (s_pointers[i].joyCandidate && !s_pointers[i].isDraggingCamera)
-                        holdIdx = i;
-                }
-            }
-            if (holdIdx >= 0 && worldCount == 1 && (ELTimer_GetMSec() - s_pointers[holdIdx].downTimeMs) >= 220)
-                PromoteWorldSlotToFloatingStick(s_pointers[holdIdx]);
-        }
+        // Floating stick: a finger resting still in the stick zone does nothing (no hold-to-walk), so the
+        // player can put a second finger down and pinch to zoom from anywhere. Only a drag brings the stick up.
 
         // 2. Verify Joystick Ownership & Drive Character + Delayed Camera Follow-Up
         if (s_bJoyActive) {
@@ -6043,7 +6086,10 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
                 if (vx < 0.0f) ret = 360.0f - ret;
                 float fDeg = 360.0f - ret;
 
-                if (!pMain->IsUsingSkill()) {
+                // While a moving skill runs (horse charge and other dashes) the stick steers it, like WASD on
+                // PC: CPythonPlayer::NEW_MoveToDirection then only turns the character towards the stick.
+                // Other skills keep ignoring the stick, as on PC.
+                if (!pMain->IsUsingSkill() || pMain->GetGraphicThingInstanceRef().IsUsingMovingSkill()) {
                     rkPlayer.NEW_MoveToDirection(fDeg);
                 }
                 s_bJoyMovingPlayer = true;
@@ -6228,6 +6274,7 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
             AndroidKeyEvt kev = s_keyQueue[s_keyTail];
             s_keyTail = (s_keyTail + 1) & 63;
             pthread_mutex_unlock(&s_inputQueueMutex);
+            MobilePerf_NotifyTouch();
             // NOTE: In Android KeyEvent, KEYCODE_DEL is 67 (8 is KEYCODE_1!). Only check keyCode == 67 or unicodeChar 8/127.
             if (kev.keyCode == 67 || kev.unicodeChar == 8 || kev.unicodeChar == 127) {
                 PyRun_SimpleString("import ime\nime.PasteBackspace()\n");
@@ -6246,6 +6293,17 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
                 PasteUnicodeCharToMetin2IME(ch);
                 SyncMobileLiveTypingToPython();
             }
+        }
+        {
+            // a finger resting on the screen (steering, aiming, holding a button) keeps the full frame rate
+            bool bAnyFingerDown = false;
+            for (int i = 0; i < 4; ++i) {
+                if (s_pointers[i].active) {
+                    bAnyFingerDown = true;
+                    break;
+                }
+            }
+            MobilePerf_SetTouchHeld(bAnyFingerDown);
         }
         #ifdef ENABLE_MOBILE_PERF_DEBUGGER
         const bool bInGameWorldNow = (CPythonCharacterManager::InstancePtr() &&
@@ -6465,6 +6523,17 @@ JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_render(JNIEnv* env,
      }
 #endif
  }
+}
+
+// Frame rate the Java / iOS layer paces the game to: 60, or 30 while nobody touches the screen (power saver).
+JNIEXPORT jint JNICALL Java_com_worldonline_client_NativeLib_getTargetFps(JNIEnv* env, jobject obj) {
+    return (jint)MobilePerf_GetTargetFps();
+}
+
+// Thermal state of the phone: status 0 (none) .. 6 (shutdown) as in android.os.PowerManager, headroom
+// from PowerManager.getThermalHeadroom (1.0 = throttling starts) or a negative value when unknown.
+JNIEXPORT void JNICALL Java_com_worldonline_client_NativeLib_setThermalState(JNIEnv* env, jobject obj, jint status, jfloat headroom) {
+    MobilePerf_SetThermal((int)status, (float)headroom);
 }
 
 static inline int MapPhysXToLogical(float x) {

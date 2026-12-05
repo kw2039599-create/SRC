@@ -496,17 +496,20 @@ file(GLOB ETER_IMAGE_LIB_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/EterImageLib/*.cpp
 file(GLOB GAME_LIB_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/GameLib/*.cpp")
 list(FILTER GAME_LIB_SOURCES EXCLUDE REGEX ".*(CRenderTarget|RenderTargetManager)\\.cpp$")
 
-file(GLOB ETER_LIB_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/EterLib/*.cpp")
+# CONFIGURE_DEPENDS: a new .cpp file in EterLib or UserInterface (for example EterLib/GrpMobilePerf.cpp) is
+# picked up by the next build without clearing the .cxx folder by hand.
+file(GLOB ETER_LIB_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/EterLib/*.cpp")
 list(FILTER ETER_LIB_SOURCES EXCLUDE REGEX ".*(CRenderTarget|RenderTargetManager)\\.cpp$")
 # Notes:
-#  - EterLib/GrpMobilePostFX.cpp (mobile light shafts / bloom / cinematic colours) is picked up by the glob above.
+#  - EterLib/GrpMobilePostFX.cpp (mobile light shafts / bloom / cinematic colours) and EterLib/GrpMobilePerf.cpp
+#    (adaptive resolution / power saver) are picked up by the glob above.
 #  - UserInterface/PythonBackgroundMobileWeather.cpp (mobile day / weather cycle) is picked up by the UserInterface
 #    glob below; the whole file is inside #ifdef __ANDROID__ (Android and iOS).
 #  - The render target (3D model preview) code is UserInterface/CRenderTarget*.cpp - the same files the PC project
 #    builds. The EterLib copies are empty leftovers and stay excluded.
 
 # Grab all the UserInterface files FIRST and ensure VoiceChat.cpp is included
-file(GLOB USER_INTERFACE_SOURCES 
+file(GLOB USER_INTERFACE_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/UserInterface/*.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/UserInterface/VoiceChat.cpp"
 )

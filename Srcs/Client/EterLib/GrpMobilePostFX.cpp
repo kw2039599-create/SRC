@@ -1,6 +1,7 @@
 #include "StdAfx.h"
 #include "GrpOpenGL.h"
 #include "GrpMobilePostFX.h"
+#include "GrpMobilePerf.h"
 
 #if defined(ENABLE_OPENGL) && defined(ANDROID)
 
@@ -64,12 +65,15 @@ namespace
 		"weather_cycle",
 		"render_scale",
 		"sharpen",
+		"adaptive_resolution",
+		"power_saver",
 	};
 
-	float s_afOptions[MOBILE_POSTFX_OPTION_COUNT] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.85f, 0.6f };
+	float s_afOptions[MOBILE_POSTFX_OPTION_COUNT] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.85f, 0.6f, 1.0f, 1.0f };
 
 	const float c_fMinRenderScale = 0.5f;
 	const int c_iMinSceneLines = 720;		// the scaled scene never gets fewer lines than this (or than the screen has)
+	const int c_iMinSceneLinesAdaptive = 540;	// ... while the adaptive resolution is holding 50 fps on a slow phone
 	float s_fSunVisibility = 1.0f;
 	bool s_bOptionsLoaded = false;
 
@@ -300,7 +304,8 @@ namespace
 		if (!(fValue == fValue)) // NaN
 			return 1.0f;
 
-		if (iOption <= MOBILE_POSTFX_CINEMATIC || iOption == MOBILE_POSTFX_WEATHER_CYCLE)
+		if (iOption <= MOBILE_POSTFX_CINEMATIC || iOption == MOBILE_POSTFX_WEATHER_CYCLE ||
+			iOption == MOBILE_POSTFX_ADAPTIVE_RES || iOption == MOBILE_POSTFX_POWER_SAVER)
 			return (fValue >= 0.5f) ? 1.0f : 0.0f;
 
 		if (iOption == MOBILE_POSTFX_RENDER_SCALE)
@@ -633,13 +638,19 @@ namespace
 		riWidth = iScreenWidth;
 		riHeight = iScreenHeight;
 
-		const float fScale = s_afOptions[MOBILE_POSTFX_RENDER_SCALE];
+		// the player's render scale, times the step of the adaptive resolution / power saver (GrpMobilePerf.h)
+		const bool bGovernorStep = (MobilePerf_GetLevel() > 0);
+		float fScale = s_afOptions[MOBILE_POSTFX_RENDER_SCALE];
+		if (fScale > 1.0f)
+			fScale = 1.0f;
+		fScale *= MobilePerf_GetSceneScaleFactor();
 		if (!(fScale < 0.98f))
 			return;
 
 		const int iShort = (iScreenWidth < iScreenHeight) ? iScreenWidth : iScreenHeight;
 		int iShortScaled = (int)((float)iShort * fScale + 0.5f);
-		const int iFloor = (iShort < c_iMinSceneLines) ? iShort : c_iMinSceneLines;
+		const int iMinLines = bGovernorStep ? c_iMinSceneLinesAdaptive : c_iMinSceneLines;
+		const int iFloor = (iShort < iMinLines) ? iShort : iMinLines;
 		if (iShortScaled < iFloor)
 			iShortScaled = iFloor;
 		if (iShortScaled >= iShort - 8)
@@ -705,6 +716,7 @@ float MobilePostFX_GetOption(int iOption)
 
 void MobilePostFX_BeginScene()
 {
+	MobilePerf_MarkWorldFrame();	// the governor measures only frames that draw the game world
 	s_kState.bActive = false;
 	s_kState.bSunValid = false;
 
@@ -1034,7 +1046,10 @@ void MobilePostFX_EndScene()
 				// weight of the neighbours: 0 (plain bilinear) .. -0.2 (strong, the CAS maximum; keeps the
 				// divisor 1 + 4w at 0.2 or more). The default 0.6 (-0.12) gives the scaled picture the same edge
 				// contrast as the full resolution picture (measured off-device).
-				const float fSharpen = s_afOptions[MOBILE_POSTFX_SHARPEN];
+				// the adaptive resolution sharpens its lower steps a little more
+				float fSharpen = s_afOptions[MOBILE_POSTFX_SHARPEN] + MobilePerf_GetSharpenBoost();
+				if (fSharpen > 1.0f)
+					fSharpen = 1.0f;
 				const float fPeak = -0.2f * fSharpen;
 				glUniform3f(rkProgram.iSharp, 1.0f / (float)s_kState.iScreenWidth, 1.0f / (float)s_kState.iScreenHeight, (fSharpen > 0.001f) ? fPeak : 0.0f);
 			}

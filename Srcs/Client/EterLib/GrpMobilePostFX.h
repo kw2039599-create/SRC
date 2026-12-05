@@ -31,6 +31,8 @@ enum EMobilePostFXOption
 											// resolution and sharpened back up; the UI always stays at full resolution.
 											// 1.0 = off. Default 0.85. Never goes below 720 lines.
 	MOBILE_POSTFX_SHARPEN = 9,				// 0.0 .. 1.0 - how much the upscaled world is sharpened (default 0.6 = same edge contrast as full resolution)
+	MOBILE_POSTFX_ADAPTIVE_RES = 10,		// 0 / 1 - adaptive resolution: draws the world smaller when below ~48 fps (GrpMobilePerf.h)
+	MOBILE_POSTFX_POWER_SAVER = 11,			// 0 / 1 - power saver: idle 30 fps, far animations at 30, heat steps (GrpMobilePerf.h)
 	MOBILE_POSTFX_OPTION_COUNT
 };
 

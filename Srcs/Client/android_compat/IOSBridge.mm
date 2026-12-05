@@ -17,6 +17,8 @@
 extern "C" {
     void Java_com_worldonline_client_NativeLib_init(void* env, void* obj, void* assetManager, int width, int height);
     void Java_com_worldonline_client_NativeLib_render(void* env, void* obj);
+    int Java_com_worldonline_client_NativeLib_getTargetFps(void* env, void* obj);
+    void Java_com_worldonline_client_NativeLib_setThermalState(void* env, void* obj, int status, float headroom);
     void Java_com_worldonline_client_NativeLib_multiTouchEvent(void* env, void* obj, int pointerId, int action, float x, float y);
     void Java_com_worldonline_client_NativeLib_keyEvent(void* env, void* obj, int keyCode, int unicodeChar);
 }
@@ -588,6 +590,29 @@ static CGFloat IOSLimitedContentScale()
         return;
     }
     Java_com_worldonline_client_NativeLib_render(nullptr, nullptr);
+
+    // Power saver (EterLib/GrpMobilePerf.h): 30 fps while nobody touches the screen, 60 otherwise.
+    {
+        const int targetFps = Java_com_worldonline_client_NativeLib_getTargetFps(nullptr, nullptr);
+        if (targetFps >= 10 && targetFps <= 120 && targetFps != (int)self.preferredFramesPerSecond)
+            self.preferredFramesPerSecond = targetFps;
+
+        // the phone's heat, every 2 s: nominal 0, fair 1, serious 3, critical 4 (Android thermal status scale)
+        static NSTimeInterval s_nextThermalCheck = 0.0;
+        const NSTimeInterval now = [NSProcessInfo processInfo].systemUptime;
+        if (now >= s_nextThermalCheck) {
+            s_nextThermalCheck = now + 2.0;
+            int status = 0;
+            switch ([NSProcessInfo processInfo].thermalState) {
+                case NSProcessInfoThermalStateFair:     status = 1; break;
+                case NSProcessInfoThermalStateSerious:  status = 3; break;
+                case NSProcessInfoThermalStateCritical: status = 4; break;
+                default:                                status = 0; break;
+            }
+            Java_com_worldonline_client_NativeLib_setThermalState(nullptr, nullptr, status, -1.0f);
+        }
+    }
+
     static int s_renderedFrames = 0;
     if (s_renderedFrames < 5) {
         ++s_renderedFrames;
